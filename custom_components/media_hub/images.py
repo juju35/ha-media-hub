@@ -22,6 +22,7 @@ _FILE = re.compile(r"^[A-Za-z0-9_-]{6,64}\.(?:jpg|jpeg|png|svg|webp)$")
 _TYPES = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "svg": "image/svg+xml", "webp": "image/webp"}
 _TIMEOUT = aiohttp.ClientTimeout(total=20)
 _MAX_BYTES = 8 * 1024 * 1024
+_CHUNK = 64 * 1024
 
 
 class MediaHubImageView(HomeAssistantView):
@@ -40,13 +41,16 @@ class MediaHubImageView(HomeAssistantView):
             async with session.get(f"{IMAGE_HOST}/{size}/{name}", timeout=_TIMEOUT) as resp:
                 if resp.status != HTTPStatus.OK:
                     return web.Response(status=HTTPStatus.NOT_FOUND)
-                body = await resp.content.read(_MAX_BYTES + 1)
+                # read(n) may return fewer bytes than the whole file before EOF: read up to EOF in chunks.
+                body = bytearray()
+                async for chunk in resp.content.iter_chunked(_CHUNK):
+                    if len(body) + len(chunk) > _MAX_BYTES:
+                        return web.Response(status=HTTPStatus.NOT_FOUND)
+                    body.extend(chunk)
         except (aiohttp.ClientError, TimeoutError):
             return web.Response(status=HTTPStatus.BAD_GATEWAY)
-        if len(body) > _MAX_BYTES:
-            return web.Response(status=HTTPStatus.NOT_FOUND)
         kind = _TYPES[name.rsplit(".", 1)[1].lower()]
         # A poster never changes for a given file name: the browser keeps it a week.
         return web.Response(
-            body=body, content_type=kind, headers={"Cache-Control": "public, max-age=604800, immutable"}
+            body=bytes(body), content_type=kind, headers={"Cache-Control": "public, max-age=604800, immutable"}
         )

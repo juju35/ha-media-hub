@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-13
+
+### Fixes
+
+- Posters: the image proxy reads TMDB's answer up to its end, so a poster is no longer served (and kept a week by the browser) cut off with a gray area below
+
 ## 1.1.0 - 2026-12-13
 
 ### Features

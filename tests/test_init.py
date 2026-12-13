@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import aiohttp
 import pytest
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import Unauthorized
@@ -50,6 +52,56 @@ async def test_image_view(hass: HomeAssistant, aioclient_mock) -> None:
         assert (await view.get(SimpleNamespace(), size, name)).status == 404
     aioclient_mock.get("https://image.tmdb.org/t/p/w185/missing12.jpg", status=404)
     assert (await view.get(SimpleNamespace(), "w185", "missing12.jpg")).status == 404
+
+
+class _Chunks:
+    """A TMDB answer that arrives in pieces, optionally cut off after them."""
+
+    def __init__(self, chunks: list[bytes], error: Exception | None = None) -> None:
+        self.status = 200
+        self.content = self
+        self._chunks, self._error = chunks, error
+
+    def iter_chunked(self, _size: int):
+        async def gen():
+            for chunk in self._chunks:
+                yield chunk
+            if self._error:
+                raise self._error
+
+        return gen()
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_exc) -> None:
+        return None
+
+
+async def _fetch(hass: HomeAssistant, answer: _Chunks):
+    session = SimpleNamespace(get=lambda *_args, **_kwargs: answer)
+    with patch("custom_components.media_hub.images.async_get_clientsession", return_value=session):
+        return await MediaHubImageView(hass).get(SimpleNamespace(), "w342", "abcdef123.jpg")
+
+
+async def test_image_view_reads_every_chunk(hass: HomeAssistant) -> None:
+    """A short first read is not the whole image: every chunk up to EOF is kept."""
+    ok = await _fetch(hass, _Chunks([b"a" * 16384, b"b" * 16384, b"c" * 17216]))
+    assert ok.status == 200 and ok.body == b"a" * 16384 + b"b" * 16384 + b"c" * 17216
+
+
+async def test_image_view_size_limit(hass: HomeAssistant) -> None:
+    limit = 8 * 1024 * 1024
+    ok = await _fetch(hass, _Chunks([b"x" * (limit - 1), b"x"]))
+    assert ok.status == 200 and len(ok.body) == limit
+    too_big = await _fetch(hass, _Chunks([b"x" * limit, b"x"]))
+    assert too_big.status == 404 and "Cache-Control" not in too_big.headers
+
+
+async def test_image_view_interrupted_transfer(hass: HomeAssistant) -> None:
+    """A transfer cut off midway is never served (nor cached) as a whole image."""
+    cut = await _fetch(hass, _Chunks([b"x" * 16384], aiohttp.ClientPayloadError("connection lost")))
+    assert cut.status == 502 and "Cache-Control" not in cut.headers
 
 
 async def test_panel_needs_the_frontend(hass: HomeAssistant) -> None:
