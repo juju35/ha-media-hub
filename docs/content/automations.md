@@ -39,14 +39,14 @@ They are for automations, scripts and administrators.
 
 ## Events
 
-Fired when a reading finds a change, with `request_id`, `title`, `media_type`, `tmdb_id`, `requested_by` and `status`:
+Media Hub fires an event each time it sees a request move on:
 
-| Event | When |
-|---|---|
-| `media_hub_request_created` | A new request |
-| `media_hub_request_approved` | A request approved, by hand or automatically |
-| `media_hub_request_declined` | A request declined |
-| `media_hub_available` | A requested title is available |
+- someone asks for a title: `media_hub_request_created`;
+- it is approved, by an administrator or by Seerr itself: `media_hub_request_approved`;
+- it is turned down: `media_hub_request_declined`;
+- the title can be watched: `media_hub_available`.
+
+Each one carries the request's `request_id`, its `title`, `media_type` and `tmdb_id`, who asked (`requested_by`) and its `status`.
 
 > [!EXAMPLE]
 > Announce new films in the living room, but only in the evening:
