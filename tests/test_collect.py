@@ -33,7 +33,9 @@ async def test_streams_and_tautulli(hass: HomeAssistant) -> None:
     _entity(hass, "tautulli", "sensor.tautulli_bw", "14.2", {"unit_of_measurement": "Mbit/s"}, key="total_bandwidth")
     entry = MockConfigEntry(domain="tautulli")
     entry.add_to_hass(hass)
-    dev = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("tautulli", "sam")}, name="Sam")
+    dev = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("tautulli", "sam")}, name="Sam"
+    )
     _entity(hass, "tautulli", "sensor.sam_state", "playing", key="state", device_id=dev.id)
     _entity(hass, "tautulli", "sensor.sam_title", "Glass Garden", key="full_title", device_id=dev.id)
     _entity(hass, "tautulli", "sensor.sam_decision", "Direct Play", key="transcode_decision", device_id=dev.id)
@@ -43,7 +45,14 @@ async def test_streams_and_tautulli(hass: HomeAssistant) -> None:
     assert session["episode"] == "The Junction" and session["progress"] == 50.0 and session["controls"]
     assert out["tautulli"] == {"count": 2.0, "transcode": 1.0, "bandwidth": 14.2, "bandwidth_unit": "Mbit/s"}
     assert out["users"] == [
-        {"user": "Sam", "title": "Glass Garden", "paused": False, "progress": None, "decision": "direct_play", "resolution": ""}
+        {
+            "user": "Sam",
+            "title": "Glass Garden",
+            "paused": False,
+            "progress": None,
+            "decision": "direct_play",
+            "resolution": "",
+        }
     ]
 
 
@@ -57,7 +66,8 @@ def test_items_of_shapes() -> None:
     assert listed[0]["title"] == "North Line" and listed[0]["episode"] == "Pilot" and listed[0]["season"] == 1
     assert listed[0]["date"].startswith("2026-12-13T20:00")
     keyed = collect.items_of(
-        {"all_torrents": {"qBittorrent": {"Film Pack": {"percent_done": "45.50", "status": "downloading", "eta": "00:10:00"}}}},
+        {"all_torrents": {"qBittorrent": {"Film Pack": {"percent_done": "45.50", "status": "downloading",
+                                                        "eta": "00:10:00"}}}},
         "torrent", "qbittorrent",
     )  # fmt: skip
     assert keyed == [
@@ -71,7 +81,9 @@ def test_items_of_shapes() -> None:
 
 async def test_lists_from_sensors(hass: HomeAssistant) -> None:
     """Without the apps' actions: what their sensors list."""
-    _entity(hass, "sonarr", "sensor.sonarr_upcoming", "1", {"North Line": "S02E05", "friendly_name": "x"}, key="upcoming")
+    _entity(
+        hass, "sonarr", "sensor.sonarr_upcoming", "1", {"North Line": "S02E05", "friendly_name": "x"}, key="upcoming"
+    )
     _entity(hass, "sonarr", "sensor.sonarr_queue", "1", {"Paper Kites S01E08": "41.00%"}, key="queue")
     _entity(hass, "qbittorrent", "sensor.qb_speed", "2.5", {"unit_of_measurement": "MB/s"}, key="download_speed")
     upcoming = await collect.upcoming(hass, 7)
@@ -106,7 +118,13 @@ async def test_actions_preferred(hass: HomeAssistant, monkeypatch) -> None:
 
 async def test_server(hass: HomeAssistant) -> None:
     _entity(hass, "sonarr", "sensor.sonarr_disk", "1", {"/data": "120.50/931.51GB (12.94%)"}, key="diskspace")
-    _entity(hass, "radarr", "sensor.radarr_disk_space_movies", "300", {"unit_of_measurement": "GB", "friendly_name": "Radarr movies"})
+    _entity(
+        hass,
+        "radarr",
+        "sensor.radarr_disk_space_movies",
+        "300",
+        {"unit_of_measurement": "GB", "friendly_name": "Radarr movies"},
+    )
     _entity(hass, "radarr", "sensor.radarr_movies", "842", key="movies")
     _entity(hass, "plex", "sensor.plex_library_films", "120", {"friendly_name": "Plex films", "library_type": "movie"})
     assert collect.disks(hass) == [
@@ -116,5 +134,7 @@ async def test_server(hass: HomeAssistant) -> None:
     assert sorted((lib["app"], lib["count"]) for lib in collect.libraries(hass)) == [("plex", 120), ("radarr", 842)]
     entry = MockConfigEntry(domain="jellyfin", title="Home server")
     entry.add_to_hass(hass)
-    assert collect.services(hass) == [{"domain": "jellyfin", "name": "Jellyfin", "title": "Home server", "state": "error"}]
+    assert collect.services(hass) == [
+        {"domain": "jellyfin", "name": "Jellyfin", "title": "Home server", "state": "error"}
+    ]
     assert collect.found(hass) == []

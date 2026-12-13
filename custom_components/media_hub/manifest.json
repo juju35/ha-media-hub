@@ -2,7 +2,7 @@
   "domain": "media_hub",
   "name": "Media Hub",
   "after_dependencies": ["calendar", "frontend", "http", "lovelace", "media_player", "websocket_api"],
-  "categories": ["media.media_players"],
+  "categories": ["media_entertainment.tv_streaming"],
   "codeowners": ["@juju35"],
   "config_flow": true,
   "documentation": "https://github.com/juju35/ha-media-hub",

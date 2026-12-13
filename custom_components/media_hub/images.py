@@ -47,4 +47,6 @@ class MediaHubImageView(HomeAssistantView):
             return web.Response(status=HTTPStatus.NOT_FOUND)
         kind = _TYPES[name.rsplit(".", 1)[1].lower()]
         # A poster never changes for a given file name: the browser keeps it a week.
-        return web.Response(body=body, content_type=kind, headers={"Cache-Control": "public, max-age=604800, immutable"})
+        return web.Response(
+            body=body, content_type=kind, headers={"Cache-Control": "public, max-age=604800, immutable"}
+        )

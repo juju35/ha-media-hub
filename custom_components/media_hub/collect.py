@@ -321,21 +321,21 @@ async def upcoming(hass: HomeAssistant, days: int) -> list[dict[str, Any]]:
             "get_events",
             {"entity_id": entry.entity_id, "start_date_time": now, "end_date_time": now + timedelta(days=days)},
         )
-        for event in ((resp or {}).get(entry.entity_id) or {}).get("events", []):
-            out.append(
-                {
-                    "app": entry.platform,
-                    "kind": "upcoming",
-                    "title": event.get("summary") or "",
-                    "episode": "",
-                    "season": None,
-                    "number": None,
-                    "date": event.get("start"),
-                    "progress": None,
-                    "status": "",
-                    "eta": None,
-                }
-            )
+        out.extend(
+            {
+                "app": entry.platform,
+                "kind": "upcoming",
+                "title": event.get("summary") or "",
+                "episode": "",
+                "season": None,
+                "number": None,
+                "date": event.get("start"),
+                "progress": None,
+                "status": "",
+                "eta": None,
+            }
+            for event in ((resp or {}).get(entry.entity_id) or {}).get("events", [])
+        )
         done.add(entry.platform)
     rest = tuple(a for a in ARR_APPS if a not in done)
     if rest:
@@ -365,7 +365,9 @@ async def downloads(hass: HomeAssistant) -> dict[str, Any]:
         items.extend(items_of(resp, "torrent", "qbittorrent") if resp else [])
     if hass.services.has_service("transmission", "get_torrents"):
         for entry_id in _loaded(hass, "transmission"):
-            resp = await _action(hass, "transmission", "get_torrents", {"entry_id": entry_id, "torrent_filter": "active"})
+            resp = await _action(
+                hass, "transmission", "get_torrents", {"entry_id": entry_id, "torrent_filter": "active"}
+            )
             items.extend(items_of(resp, "torrent", "transmission") if resp else [])
     speeds = []
     queued = []
@@ -465,7 +467,11 @@ def services(hass: HomeAssistant) -> list[dict[str, Any]]:
                     "domain": domain,
                     "name": NAMES.get(domain, domain),
                     "title": entry.title,
-                    "state": "ok" if state is ConfigEntryState.LOADED else "retry" if state is ConfigEntryState.SETUP_RETRY else "error",
+                    "state": "ok"
+                    if state is ConfigEntryState.LOADED
+                    else "retry"
+                    if state is ConfigEntryState.SETUP_RETRY
+                    else "error",
                 }
             )
     return out

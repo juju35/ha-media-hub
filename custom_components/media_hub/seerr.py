@@ -39,8 +39,7 @@ class SeerrAuthError(SeerrError):
 def normalize_url(url: str) -> str:
     """The base URL as typed, without a trailing slash nor the /api/v1 suffix."""
     url = str(url or "").strip().rstrip("/")
-    if url.endswith("/api/v1"):
-        url = url[: -len("/api/v1")]
+    url = url.removesuffix("/api/v1")
     if url and "://" not in url:
         url = f"http://{url}"
     return url
@@ -80,7 +79,9 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
     out = title_of({**data, "mediaType": media_type})
     videos = [v for v in data.get("relatedVideos") or [] if v.get("type") == "Trailer" and v.get("url")]
     info = data.get("mediaInfo") or {}
-    season_status = {s.get("seasonNumber"): MEDIA_STATUS.get(s.get("status"), "unknown") for s in info.get("seasons") or []}
+    season_status = {
+        s.get("seasonNumber"): MEDIA_STATUS.get(s.get("status"), "unknown") for s in info.get("seasons") or []
+    }
     out.update(
         {
             "genres": [g.get("name") for g in data.get("genres") or [] if g.get("name")],
@@ -203,7 +204,9 @@ class SeerrClient:
         data = await self._call(
             "GET", "/media", params={"filter": "allavailable", "take": take, "skip": 0, "sort": "mediaAdded"}
         )
-        media = [m for m in (data or {}).get("results", []) if m.get("tmdbId") and m.get("mediaType") in ("movie", "tv")]
+        media = [
+            m for m in (data or {}).get("results", []) if m.get("tmdbId") and m.get("mediaType") in ("movie", "tv")
+        ]
         found = await asyncio.gather(
             *(self.details(m["mediaType"], m["tmdbId"], language) for m in media), return_exceptions=True
         )
@@ -266,7 +269,7 @@ class SeerrClient:
         return {"id": (result or {}).get("id"), "status": REQUEST_STATUS.get((result or {}).get("status"), "pending")}
 
     async def services(self, media_type: str) -> list[dict[str, Any]]:
-        """The Radarr (films) or Sonarr (series) servers Seerr sends to, with their quality profiles and root folders."""
+        """The Radarr (films) or Sonarr (series) servers Seerr sends to, with their profiles and root folders."""
         kind = "radarr" if media_type == "movie" else "sonarr"
 
         async def fetch() -> list[dict[str, Any]]:

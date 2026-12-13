@@ -35,7 +35,9 @@ async def test_state_and_browse(hass: HomeAssistant, aioclient_mock, hass_ws_cli
     assert [u["name"] for u in users["seerr"]] == ["Admin", "Sam"]
 
 
-async def test_request_for_the_linked_account(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+async def test_request_for_the_linked_account(
+    hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user
+) -> None:
     mock_seerr(aioclient_mock)
     await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}})
     client = await hass_ws_client(hass)
@@ -78,7 +80,9 @@ async def test_moderate_and_save(hass: HomeAssistant, aioclient_mock, hass_ws_cl
     assert (await _ws(client, type="media_hub/moderate", request_id=42, approve=False))["success"]
     posts = [str(c[1]) for c in aioclient_mock.mock_calls if c[0] == "POST"]
     assert posts[-2].endswith("/request/42/approve") and posts[-1].endswith("/request/42/decline")
-    saved = await _ws(client, type="media_hub/save", requests_for="admins", upcoming_days=21, users={"u1": 3, "u2": None})
+    saved = await _ws(
+        client, type="media_hub/save", requests_for="admins", upcoming_days=21, users={"u1": 3, "u2": None}
+    )
     assert saved["success"]
     await hass.async_block_till_done()
     assert entry.options[CONF_REQUESTS] == "admins" and entry.options[CONF_USERS] == {"u1": 3}

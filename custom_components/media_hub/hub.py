@@ -185,7 +185,8 @@ class MediaHub:
             "now": dt_util.now().isoformat(),
             "seerr": {k: v for k, v in self.seerr.items() if admin or k != "url"},
             "admin": admin,
-            "can_request": self.client is not None and (admin or opts.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE),
+            "can_request": self.client is not None
+            and (admin or opts.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE),
             "days": self.days,
             "counts": {"streams": self.streaming, "pending": self.pending, "downloads": self.downloading},
             **self.data,
@@ -268,9 +269,8 @@ class MediaHub:
         body: dict[str, Any] = {"mediaType": media_type, "mediaId": int(tmdb_id), "is4k": bool(is_4k)}
         if media_type == "tv":
             body["seasons"] = sorted({int(s) for s in seasons}) if seasons else "all"
-        for key, value in (("serverId", server_id), ("profileId", profile_id), ("rootFolder", root_folder)):
-            if value not in (None, ""):
-                body[key] = value
+        extra = (("serverId", server_id), ("profileId", profile_id), ("rootFolder", root_folder))
+        body.update({key: value for key, value in extra if value not in (None, "")})
         if (seerr_user := self.seerr_user(user_id)) is not None:
             body["userId"] = seerr_user
         try:

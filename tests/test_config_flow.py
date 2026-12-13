@@ -49,11 +49,15 @@ async def test_errors(hass: HomeAssistant, aioclient_mock) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SEERR_KEY: "k"})
     assert result["errors"] == {CONF_SEERR_URL: "url_required"}
     aioclient_mock.get(f"{API}/status", status=401)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"}
+    )
     assert result["errors"] == {"base": "invalid_auth"}
     aioclient_mock.clear_requests()
     aioclient_mock.get(f"{API}/status", exc=TimeoutError())
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"}
+    )
     assert result["errors"] == {"base": "cannot_connect"}
 
 

@@ -58,12 +58,12 @@ def _clean(data: dict[str, Any]) -> dict[str, Any]:
 
 def _seerr_schema(values: dict[str, Any]) -> dict[Any, Any]:
     return {
-        vol.Optional(CONF_SEERR_URL, description={"suggested_value": values.get(CONF_SEERR_URL, "")}): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
-        ),
-        vol.Optional(CONF_SEERR_KEY, description={"suggested_value": values.get(CONF_SEERR_KEY, "")}): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-        ),
+        vol.Optional(
+            CONF_SEERR_URL, description={"suggested_value": values.get(CONF_SEERR_URL, "")}
+        ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL)),
+        vol.Optional(
+            CONF_SEERR_KEY, description={"suggested_value": values.get(CONF_SEERR_KEY, "")}
+        ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
         vol.Optional(CONF_VERIFY_SSL, default=values.get(CONF_VERIFY_SSL, True)): bool,
     }
 
