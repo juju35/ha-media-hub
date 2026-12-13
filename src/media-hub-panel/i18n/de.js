@@ -186,4 +186,5 @@ export default {
   webhook_note: "In Seerr → Einstellungen → Benachrichtigungen → Webhook diese URL einfügen (und die Benachrichtigungsarten anhaken): Das Panel folgt jeder Änderung sofort statt jede Minute.",
   copy: "Kopieren",
   copied: "Kopiert",
+  issues_hint: "Um ein Problem zu melden, öffne den Titel (Suche oder Stöbern) und wähle Problem melden.",
 };

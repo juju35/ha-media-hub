@@ -13,6 +13,8 @@ export var MHP_STYLES = `
   .night .ground { background: repeating-linear-gradient(90deg, #3e2f2a 0 26px, #4a3830 26px 52px); }
   .scene { position: absolute; right: 150px; bottom: 10px; height: 80px; width: 200px; max-width: 45%; }
   @media (max-width: 700px) { .scene { right: 96px; opacity: .45; } }
+  /* A phone: the room would cover the title and its line, which carry the news. */
+  @media (max-width: 600px) { .scene-box { display: none; } }
   .bar { position: absolute; left: 24px; right: 24px; top: 0; bottom: 10px; display: flex; align-items: center; gap: 12px; }
   .head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
   .btns, .menu-slot { flex: none; display: flex; align-items: center; gap: 12px; }
@@ -42,6 +44,10 @@ export var MHP_STYLES = `
   .round:focus-visible, .tab:focus-visible, .btn:focus-visible, .chip:focus-visible, .poster:focus-visible, .thumb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tabbar { display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.2)); background: var(--card-background-color, #fff); }
   .tabs { flex: 1; min-width: 0; display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; }
+  /* More tabs past an edge: that edge fades out, to show the bar scrolls. */
+  .tabs.fade-end { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .tabs.fade-start { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+  .tabs.fade-start.fade-end { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   .tab { font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; padding: 14px 0; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
          color: var(--secondary-text-color); border-bottom: 3px solid transparent; }
   .tab.on { color: var(--primary-text-color); border-bottom-color: var(--accent); }
@@ -121,6 +127,13 @@ export var MHP_STYLES = `
          color: color-mix(in srgb, var(--tc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--tc) 16%, transparent); }
   .t-ok { --tc: var(--ok); } .t-bad { --tc: var(--bad); } .t-warn { --tc: var(--warn); } .t-idle { --tc: var(--idle); } .t-info { --tc: var(--info); } .t-play { --tc: var(--play); }
   .acts, .confirm { display: flex; align-items: center; gap: 8px; justify-self: end; }
+  .ends { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; justify-self: end; }
+  /* A phone: a row waiting for an answer puts its buttons under the title, which keeps its width. */
+  @media (max-width: 760px) {
+    .row:has(> .ends .acts, > .ends .confirm, > .acts) { grid-template-columns: 44px minmax(0, 1fr); }
+    .row:has(> .ends .acts, > .ends .confirm, > .acts) > .thumb-btn { grid-row: span 2; align-self: start; }
+    .row > .ends:has(.acts, .confirm), .row > .acts { grid-column: 2; justify-self: start; justify-content: flex-start; }
+  }
   .confirm .sub { white-space: normal; max-width: 220px; }
   /* No filled button (ha-* charter): an outline on a see-through face; the main action with an accent outline, a
      danger with a red one. */
@@ -183,21 +196,26 @@ export var MHP_STYLES = `
   .season.taken { cursor: default; opacity: .7; }
   .adv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .adv .check { grid-column: 1 / -1; }
-  .dact { display: flex; justify-content: flex-end; padding-top: 4px; }
+  .dact { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+  .dact .btn.link { align-self: center; }
+  .btn.disclose { align-self: flex-start; }
   /* Browse by genre or platform, people, reports, the request editor, the settings' extra rows. */
   .browse { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .browse .sel { min-width: 160px; }
+  .browse .sel { min-width: 160px; flex: 1 1 160px; max-width: 260px; }
   .grid.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px 10px; }
   .strip.small { grid-auto-columns: 110px; gap: 10px; }
   .actions.center { justify-content: center; }
   button.person { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; min-width: 0; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+  button.person .nm { text-decoration: underline dotted color-mix(in srgb, var(--secondary-text-color) 60%, transparent); text-underline-offset: 3px; }
   button.person:hover .nm { color: var(--accent); text-decoration: underline; }
+  .poster .role { font-size: 12px; font-style: italic; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.person:focus-visible { outline: 2px solid var(--accent); }
   .btn.back { align-self: flex-start; margin-top: 12px; }
   .hero > .round.back-x { right: auto; left: 12px; }
   .dhead.plain { margin-top: 0; align-items: center; }
   .art.face { width: 96px; border-radius: 50%; aspect-ratio: 1; }
-  .clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  /* flex-shrink 0: in the drawer's column a short screen would squeeze the clamped text to nothing. */
+  .clamp { flex-shrink: 0; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
   .dact { flex-wrap: wrap; align-items: center; gap: 10px; }
   .dact .grow { flex: 1; }
   .dact .report { flex: 1 0 100%; order: -1; }

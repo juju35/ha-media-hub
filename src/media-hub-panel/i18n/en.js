@@ -186,4 +186,5 @@ export default {
   webhook_note: "In Seerr → Settings → Notifications → Webhook, paste this URL (and tick the notification types): the panel follows each change at once instead of every minute.",
   copy: "Copy",
   copied: "Copied",
+  issues_hint: "To report a problem, open the title (search or browse) and choose Report a problem.",
 };

@@ -43,7 +43,7 @@ export function mhxPerson(panel, det, t) {
     <div class="dhead plain">${photo ? `<span class="art big face"><img src="${mhpEsc(photo)}" alt="" loading="lazy"></span>` : ""}
       <div class="dtxt"><h1>${mhpEsc(p.name)}</h1><span class="sub">${mhpEsc(p.known_for || "")}</span></div></div>
     ${p.biography ? `<p class="overview clamp">${mhpEsc(p.biography)}</p>` : ""}
-    <div class="block"><h3>${mhpEsc(t.filmography)}</h3><div class="grid small">${(p.titles || []).map((i) => panel._poster(i, t)).join("") || `<p class="text">${mhpEsc(t.nothing_here)}</p>`}</div></div>
+    <div class="block"><h3>${mhpEsc(t.filmography)}</h3><div class="grid small">${(p.titles || []).map((i) => (i.role ? panel._poster(i, t).replace(/<\/button>\s*$/, `<span class="role">${mhpEsc(i.role)}</span></button>`) : panel._poster(i, t))).join("") || `<p class="text">${mhpEsc(t.nothing_here)}</p>`}</div></div>
   </aside>`;
 }
 
@@ -91,7 +91,7 @@ export function mhxIssues(panel, d, t) {
         <span class="cell">${mhpEsc(i.user)}${when ? ` · ${mhpEsc(when)}` : ""}</span>${end}</div>`;
     })
     .join("");
-  return `${panel._seerrNote(d, t)}<div class="chips">${chips}</div><div class="list">${rows || `<div class="empty">${mhpEsc(t.no_issues)}</div>`}</div>`;
+  return `${panel._seerrNote(d, t)}<div class="chips">${chips}</div><p class="text">${mhpEsc(t.issues_hint)}</p><div class="list">${rows || `<div class="empty">${mhpEsc(t.no_issues)}</div>`}</div>`;
 }
 
 /** An administrator's editor of a request, under its row: seasons (series), server, quality profile, root folder. */

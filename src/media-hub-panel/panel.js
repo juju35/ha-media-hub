@@ -631,9 +631,8 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "torrent") {
       const start = el.dataset.start === "true";
       this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
-    } else if (act === "notify-toggle") {
-      const now = this._draft.notify_requester ?? this._data?.options?.notify_requester ?? true;
-      this._draft.notify_requester = !now;
+    } else if (act === "notify-set") {
+      this._draft.notify_requester = el.dataset.on === "true";
       this._render();
     } else if (act === "copy") {
       navigator.clipboard?.writeText(el.dataset.text || "").then(() => this._toastShow(t.copied), () => {});
@@ -688,6 +687,29 @@ export class MediaHubPanel extends HTMLElement {
     });
   }
 
+  // The tab bar scrolls on a narrow screen: the open tab brought into view (once per tab), and a fade on each edge
+  // that has more tabs past it.
+  _tabEdges() {
+    const nav = this.shadowRoot.querySelector(".tabs");
+    if (!nav) return;
+    if (!nav._mhEdges) {
+      nav._mhEdges = () => {
+        const more = nav.scrollWidth - nav.clientWidth;
+        nav.classList.toggle("fade-start", more > 1 && nav.scrollLeft > 1);
+        nav.classList.toggle("fade-end", more > 1 && nav.scrollLeft < more - 1);
+      };
+      nav.addEventListener("scroll", nav._mhEdges, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(nav._mhEdges).observe(nav);
+    }
+    const on = nav.querySelector(".tab.on");
+    if (on && this._centered !== this._tab) {
+      this._centered = this._tab;
+      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+      nav.scrollLeft = left - (nav.clientWidth - on.offsetWidth) / 2;
+    }
+    nav._mhEdges();
+  }
+
   _render(fromLoad = false) {
     if (!this._hass) return;
     const t = this._t();
@@ -731,6 +753,7 @@ export class MediaHubPanel extends HTMLElement {
         .map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? " on" : ""}" aria-selected="${tab === this._tab}" tabindex="${tab === this._tab ? 0 : -1}" data-act="tab" data-tab="${tab}">${mhpEsc(t[`tab_${tab}`])}${badge[tab] ? `<span class="cnt">${badge[tab] > 99 ? "99+" : badge[tab]}</span>` : ""}</button>`)
         .join(""),
     );
+    this._tabEdges();
     const body = !d ? `<div class="empty">${mhpEsc(this._error || t.loading)}</div>` : this._tab === "issues" ? mhxIssues(this, d, t) : this[`_${this._tab}`](d, t);
     // A refresh leaves the Settings form alone while it is being edited (the field typed in keeps its focus).
     const active = this.shadowRoot.activeElement;
@@ -1031,7 +1054,7 @@ export class MediaHubPanel extends HTMLElement {
       <div class="card"><h3>${mhpEsc(t.settings_requests)}</h3><div class="chips">${radios}</div><p class="text">${mhpEsc(t.req_note)}</p></div>
       <div class="card"><h3>${mhpEsc(t.settings_days)}</h3><input class="num" type="number" min="1" max="30" step="1" data-opt="upcoming_days" value="${mhpEsc(opts.upcoming_days || 14)}"></div>
       <div class="card"><h3>${mhpEsc(t.settings_notify)}</h3>
-        <button type="button" class="chip${opts.notify_requester !== false ? " on" : ""}" data-act="notify-toggle" aria-pressed="${opts.notify_requester !== false}">${mhpEsc(opts.notify_requester !== false ? t.on : t.off)}</button>
+        <div class="chips">${[true, false].map((v) => `<button type="button" class="chip${(opts.notify_requester !== false) === v ? " on" : ""}" data-act="notify-set" data-on="${v}" aria-pressed="${(opts.notify_requester !== false) === v}">${mhpEsc(v ? t.on : t.off)}</button>`).join("")}</div>
         <p class="text">${mhpEsc(t.notify_note)}</p></div>
       <div class="card"><h3>${mhpEsc(t.settings_disk)}</h3><span class="inline"><input class="num" type="number" min="0" step="10" data-opt="disk_alert_gb" value="${mhpEsc(opts.disk_alert_gb || 0)}"> GB</span>
         <p class="text">${mhpEsc(t.disk_note)}</p></div>
@@ -1079,7 +1102,7 @@ export class MediaHubPanel extends HTMLElement {
     let advanced = "";
     if (can && this._admin() && !requested && x.status !== "available") {
       const o = det.options;
-      if (!o) advanced = `<button type="button" class="btn" data-act="advanced">${mhpEsc(t.advanced)}</button>`;
+      if (!o) advanced = `<button type="button" class="btn disclose" data-act="advanced" aria-expanded="false">${mhpEsc(t.advanced)}${mhpIcon("down")}</button>`;
       else if (o.loading) advanced = `<p class="text">${mhpEsc(t.loading)}</p>`;
       else if (o.servers?.length) {
         const pick = det.pick || {};

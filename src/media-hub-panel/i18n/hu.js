@@ -186,4 +186,5 @@ export default {
   webhook_note: "Illeszd be ezt az URL-t a Seerr → Beállítások → Értesítések → Webhook részbe (és jelöld be az értesítéstípusokat): a panel minden változást azonnal követ, nem percenként.",
   copy: "Másolás",
   copied: "Másolva",
+  issues_hint: "Hiba bejelentéséhez nyisd meg a címet (keresés vagy böngészés), és válaszd a Hiba bejelentése lehetőséget.",
 };

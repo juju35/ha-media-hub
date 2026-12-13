@@ -186,4 +186,5 @@ export default {
   webhook_note: "U Seerr → Podešavanja → Obaveštenja → Webhook nalepite ovaj URL (i označite tipove obaveštenja): panel prati svaku promenu odmah umesto svakog minuta.",
   copy: "Kopiraj",
   copied: "Kopirano",
+  issues_hint: "Da biste prijavili problem, otvorite naslov (pretraga ili pregledanje) i izaberite Prijavi problem.",
 };

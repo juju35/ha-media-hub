@@ -186,4 +186,5 @@ export default {
   webhook_note: "V Seerr → Nastavení → Oznámení → Webhook vložte tuto URL (a zaškrtněte typy oznámení): panel sleduje každou změnu hned, ne každou minutu.",
   copy: "Kopírovat",
   copied: "Zkopírováno",
+  issues_hint: "Chcete-li nahlásit problém, otevřete titul (hledání nebo procházení) a zvolte Nahlásit problém.",
 };

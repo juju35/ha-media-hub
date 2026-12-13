@@ -186,4 +186,5 @@ export default {
   webhook_note: "Klistra in denna URL i Seerr → Inställningar → Aviseringar → Webhook (och kryssa i aviseringstyperna): panelen följer varje ändring direkt i stället för varje minut.",
   copy: "Kopiera",
   copied: "Kopierat",
+  issues_hint: "För att rapportera ett problem öppnar du titeln (sök eller bläddra) och väljer Rapportera ett problem.",
 };

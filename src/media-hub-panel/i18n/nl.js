@@ -186,4 +186,5 @@ export default {
   webhook_note: "Plak deze URL in Seerr → Instellingen → Meldingen → Webhook (en vink de meldingstypes aan): het paneel volgt elke wijziging meteen in plaats van elke minuut.",
   copy: "Kopiëren",
   copied: "Gekopieerd",
+  issues_hint: "Om een probleem te melden, open je de titel (zoeken of bladeren) en kies je Probleem melden.",
 };

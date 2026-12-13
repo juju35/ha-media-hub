@@ -186,4 +186,5 @@ export default {
   webhook_note: "Seerr → Iestatījumi → Paziņojumi → Webhook ielīmējiet šo URL (un atzīmējiet paziņojumu veidus): panelis seko katrai izmaiņai uzreiz, nevis ik minūti.",
   copy: "Kopēt",
   copied: "Nokopēts",
+  issues_hint: "Lai ziņotu par problēmu, atveriet nosaukumu (meklēšana vai pārlūkošana) un izvēlieties Ziņot par problēmu.",
 };

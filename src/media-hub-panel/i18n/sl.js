@@ -186,4 +186,5 @@ export default {
   webhook_note: "V Seerr → Nastavitve → Obvestila → Webhook prilepite ta URL (in označite vrste obvestil): plošča sledi vsaki spremembi takoj namesto vsako minuto.",
   copy: "Kopiraj",
   copied: "Kopirano",
+  issues_hint: "Če želite prijaviti težavo, odprite naslov (iskanje ali brskanje) in izberite Prijavi težavo.",
 };

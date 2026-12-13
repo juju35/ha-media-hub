@@ -186,4 +186,5 @@ export default {
   webhook_note: "Indsæt denne URL i Seerr → Indstillinger → Notifikationer → Webhook (og markér notifikationstyperne): panelet følger hver ændring med det samme i stedet for hvert minut.",
   copy: "Kopiér",
   copied: "Kopieret",
+  issues_hint: "For at rapportere et problem skal du åbne titlen (søgning eller gennemsyn) og vælge Rapportér et problem.",
 };

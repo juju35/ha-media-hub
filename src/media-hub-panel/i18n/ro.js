@@ -186,4 +186,5 @@ export default {
   webhook_note: "În Seerr → Setări → Notificări → Webhook, lipește acest URL (și bifează tipurile de notificare): panoul urmărește fiecare schimbare imediat, nu în fiecare minut.",
   copy: "Copiază",
   copied: "Copiat",
+  issues_hint: "Pentru a raporta o problemă, deschide titlul (căutare sau răsfoire) și alege Raportează o problemă.",
 };

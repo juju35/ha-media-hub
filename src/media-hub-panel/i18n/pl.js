@@ -186,4 +186,5 @@ export default {
   webhook_note: "W Seerr → Ustawienia → Powiadomienia → Webhook wklej ten adres URL (i zaznacz typy powiadomień): panel śledzi każdą zmianę od razu zamiast co minutę.",
   copy: "Kopiuj",
   copied: "Skopiowano",
+  issues_hint: "Aby zgłosić problem, otwórz tytuł (wyszukiwanie lub przeglądanie) i wybierz Zgłoś problem.",
 };

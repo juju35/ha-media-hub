@@ -186,4 +186,5 @@ export default {
   webhook_note: "Em Seerr → Definições → Notificações → Webhook, cole este URL (e marque os tipos de notificação): o painel acompanha cada alteração de imediato em vez de a cada minuto.",
   copy: "Copiar",
   copied: "Copiado",
+  issues_hint: "Para comunicar um problema, abra o título (pesquisa ou navegação) e escolha Comunicar um problema.",
 };
