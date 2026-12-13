@@ -49,16 +49,24 @@ Fired when a reading finds a change, with `request_id`, `title`, `media_type`, `
 | `media_hub_available` | A requested title is available |
 
 > [!EXAMPLE]
-> Say it on the living-room TV:
+> Announce new films in the living room, but only in the evening:
 >
 > ```yaml
 > triggers:
 >   - trigger: event
 >     event_type: media_hub_available
+>     event_data:
+>       media_type: movie
+> conditions:
+>   - condition: time
+>     after: "18:00:00"
 > actions:
->   - action: notify.living_room_tv
+>   - action: tts.speak
+>     target:
+>       entity_id: tts.home_assistant_cloud
 >     data:
->       message: "{{ trigger.event.data.title }} is ready to watch"
+>       media_player_entity_id: media_player.living_room
+>       message: "New film tonight: {{ trigger.event.data.title }}"
 > ```
 
 > [!NOTE]
