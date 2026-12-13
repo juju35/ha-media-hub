@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub приказује шта ваш медијски сервер пушта, преузима и припрема, на основу интеграција које су већ у Home Assistant-у. Додајте Seerr (Overseerr, Jellyseerr) да бисте из панела прегледали, претраживали и тражили филмове и серије; оставите празно да бисте то урадили касније.",
+        "data": {
+          "seerr_url": "Адреса Seerr-а",
+          "seerr_api_key": "API кључ Seerr-а",
+          "verify_ssl": "Провери SSL сертификат"
+        },
+        "data_description": {
+          "seerr_url": "На пример http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Искључите за самопотписани сертификат"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr није доступан на овој адреси",
+      "invalid_auth": "Seerr је одбио овај API кључ",
+      "url_required": "Унесите адресу Seerr-а заједно са API кључем",
+      "key_required": "Унесите API кључ Seerr-а заједно са адресом"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub је већ подешен"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Адреса Seerr-а",
+          "seerr_api_key": "API кључ Seerr-а",
+          "verify_ssl": "Провери SSL сертификат",
+          "requests_for": "Ко може да тражи",
+          "upcoming_days": "Дана у календару"
+        },
+        "data_description": {
+          "seerr_url": "Оставите празно да бисте користили панел без Seerr-а",
+          "requests_for": "Одобравање и одбијање увек су посао администратора",
+          "upcoming_days": "Од 1 до 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr није доступан на овој адреси",
+      "invalid_auth": "Seerr је одбио овај API кључ",
+      "url_required": "Унесите адресу Seerr-а заједно са API кључем",
+      "key_required": "Унесите API кључ Seerr-а заједно са адресом"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Сви",
+        "admins": "Само администратори"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Филм",
+        "tv": "Серија"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Захтеви на чекању"
+      },
+      "streams": {
+        "name": "Пуштања"
+      },
+      "downloads": {
+        "name": "Преузимања"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Затражи",
+      "description": "Тражи филм или серију у Seerr-у.",
+      "fields": {
+        "media_type": {
+          "name": "Тип",
+          "description": "Филм или серија."
+        },
+        "tmdb_id": {
+          "name": "TMDB ID",
+          "description": "TMDB ID наслова."
+        },
+        "seasons": {
+          "name": "Сезоне",
+          "description": "Сезоне серије (све ако је празно)."
+        },
+        "is_4k": {
+          "name": "4К",
+          "description": "Затражи 4К верзију."
+        },
+        "server_id": {
+          "name": "Сервер",
+          "description": "ID Radarr или Sonarr сервера у Seerr-у."
+        },
+        "profile_id": {
+          "name": "Профил квалитета",
+          "description": "ID профила квалитета."
+        },
+        "root_folder": {
+          "name": "Основна фасцикла",
+          "description": "Фасцикла у коју се чува наслов."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Одобри захтев",
+      "description": "Одобрава Seerr захтев на чекању.",
+      "fields": {
+        "request_id": {
+          "name": "ID захтева",
+          "description": "ID захтева у Seerr-у."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Одбиј захтев",
+      "description": "Одбија Seerr захтев на чекању.",
+      "fields": {
+        "request_id": {
+          "name": "ID захтева",
+          "description": "ID захтева у Seerr-у."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub није подешен."
+    },
+    "no_seerr": {
+      "message": "Seerr није подешен у опцијама Media Hub-а."
+    },
+    "bad_media_type": {
+      "message": "Тип мора бити movie или tv."
+    }
+  }
+}

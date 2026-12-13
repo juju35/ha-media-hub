@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub toont wat je mediaserver afspeelt, downloadt en klaarzet, op basis van de integraties die al in Home Assistant zitten. Voeg Seerr (Overseerr, Jellyseerr) toe om vanuit het paneel films en series te bekijken, te zoeken en aan te vragen; laat leeg om dat later te doen.",
+        "data": {
+          "seerr_url": "Adres van Seerr",
+          "seerr_api_key": "API-sleutel van Seerr",
+          "verify_ssl": "SSL-certificaat controleren"
+        },
+        "data_description": {
+          "seerr_url": "Bijvoorbeeld http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Uitzetten voor een zelfondertekend certificaat"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr is op dit adres niet bereikbaar",
+      "invalid_auth": "Seerr weigerde deze API-sleutel",
+      "url_required": "Vul het adres van Seerr samen met de API-sleutel in",
+      "key_required": "Vul de API-sleutel van Seerr samen met het adres in"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub is al ingesteld"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Adres van Seerr",
+          "seerr_api_key": "API-sleutel van Seerr",
+          "verify_ssl": "SSL-certificaat controleren",
+          "requests_for": "Wie mag aanvragen",
+          "upcoming_days": "Dagen in de kalender"
+        },
+        "data_description": {
+          "seerr_url": "Leeg laten om het paneel zonder Seerr te gebruiken",
+          "requests_for": "Goedkeuren en afwijzen blijft altijd aan de beheerders",
+          "upcoming_days": "Van 1 tot 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr is op dit adres niet bereikbaar",
+      "invalid_auth": "Seerr weigerde deze API-sleutel",
+      "url_required": "Vul het adres van Seerr samen met de API-sleutel in",
+      "key_required": "Vul de API-sleutel van Seerr samen met het adres in"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Iedereen",
+        "admins": "Alleen beheerders"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "tv": "Serie"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Openstaande verzoeken"
+      },
+      "streams": {
+        "name": "Streams"
+      },
+      "downloads": {
+        "name": "Downloads"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Aanvragen",
+      "description": "Vraagt een film of serie aan in Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Type",
+          "description": "Een film of een serie."
+        },
+        "tmdb_id": {
+          "name": "TMDB-ID",
+          "description": "Het TMDB-ID van de titel."
+        },
+        "seasons": {
+          "name": "Seizoenen",
+          "description": "De seizoenen van een serie (allemaal als leeg)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "De 4K-versie aanvragen."
+        },
+        "server_id": {
+          "name": "Server",
+          "description": "Het ID van de Radarr- of Sonarr-server in Seerr."
+        },
+        "profile_id": {
+          "name": "Kwaliteitsprofiel",
+          "description": "Het ID van het kwaliteitsprofiel."
+        },
+        "root_folder": {
+          "name": "Hoofdmap",
+          "description": "De map waarin de titel wordt opgeslagen."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Verzoek goedkeuren",
+      "description": "Keurt een openstaand Seerr-verzoek goed.",
+      "fields": {
+        "request_id": {
+          "name": "Verzoek-ID",
+          "description": "Het ID van het verzoek in Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Verzoek afwijzen",
+      "description": "Wijst een openstaand Seerr-verzoek af.",
+      "fields": {
+        "request_id": {
+          "name": "Verzoek-ID",
+          "description": "Het ID van het verzoek in Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub is niet ingesteld."
+    },
+    "no_seerr": {
+      "message": "Seerr is niet ingesteld in de opties van Media Hub."
+    },
+    "bad_media_type": {
+      "message": "Het type moet movie of tv zijn."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "sensor": {
+      "pending_requests": { "default": "mdi:movie-open-plus" },
+      "streams": { "default": "mdi:play-network" },
+      "downloads": { "default": "mdi:download-network" }
+    }
+  },
+  "services": {
+    "request": { "service": "mdi:movie-open-plus" },
+    "approve_request": { "service": "mdi:check-circle-outline" },
+    "decline_request": { "service": "mdi:close-circle-outline" }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub visar vad din mediaserver spelar, laddar ner och har på gång, utifrån integrationerna som redan finns i Home Assistant. Lägg till Seerr (Overseerr, Jellyseerr) för att bläddra, söka och önska filmer och serier från panelen; lämna tomt för att göra det senare.",
+        "data": {
+          "seerr_url": "Seerrs adress",
+          "seerr_api_key": "Seerrs API-nyckel",
+          "verify_ssl": "Kontrollera SSL-certifikatet"
+        },
+        "data_description": {
+          "seerr_url": "Till exempel http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Stäng av för ett självsignerat certifikat"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr går inte att nå på den här adressen",
+      "invalid_auth": "Seerr avvisade den här API-nyckeln",
+      "url_required": "Ange Seerrs adress tillsammans med API-nyckeln",
+      "key_required": "Ange Seerrs API-nyckel tillsammans med adressen"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub är redan konfigurerat"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Seerrs adress",
+          "seerr_api_key": "Seerrs API-nyckel",
+          "verify_ssl": "Kontrollera SSL-certifikatet",
+          "requests_for": "Vem får önska",
+          "upcoming_days": "Dagar i kalendern"
+        },
+        "data_description": {
+          "seerr_url": "Lämna tomt för att använda panelen utan Seerr",
+          "requests_for": "Att godkänna och avböja är alltid administratörernas sak",
+          "upcoming_days": "Från 1 till 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr går inte att nå på den här adressen",
+      "invalid_auth": "Seerr avvisade den här API-nyckeln",
+      "url_required": "Ange Seerrs adress tillsammans med API-nyckeln",
+      "key_required": "Ange Seerrs API-nyckel tillsammans med adressen"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Alla",
+        "admins": "Endast administratörer"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "tv": "Serie"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Väntande önskemål"
+      },
+      "streams": {
+        "name": "Uppspelningar"
+      },
+      "downloads": {
+        "name": "Nedladdningar"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Önska",
+      "description": "Önskar en film eller serie i Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Typ",
+          "description": "En film eller en serie."
+        },
+        "tmdb_id": {
+          "name": "TMDB-ID",
+          "description": "Titelns TMDB-ID."
+        },
+        "seasons": {
+          "name": "Säsonger",
+          "description": "Seriens säsonger (alla om tomt)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Önska 4K-versionen."
+        },
+        "server_id": {
+          "name": "Server",
+          "description": "ID för Radarr- eller Sonarr-servern i Seerr."
+        },
+        "profile_id": {
+          "name": "Kvalitetsprofil",
+          "description": "Kvalitetsprofilens ID."
+        },
+        "root_folder": {
+          "name": "Rotmapp",
+          "description": "Mappen som titeln sparas i."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Godkänn ett önskemål",
+      "description": "Godkänner ett väntande Seerr-önskemål.",
+      "fields": {
+        "request_id": {
+          "name": "Önskemålets ID",
+          "description": "Önskemålets ID i Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Avböj ett önskemål",
+      "description": "Avböjer ett väntande Seerr-önskemål.",
+      "fields": {
+        "request_id": {
+          "name": "Önskemålets ID",
+          "description": "Önskemålets ID i Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub är inte konfigurerat."
+    },
+    "no_seerr": {
+      "message": "Seerr är inte konfigurerat i Media Hubs alternativ."
+    },
+    "bad_media_type": {
+      "message": "Typen måste vara movie eller tv."
+    }
+  }
+}

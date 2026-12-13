@@ -1,0 +1,233 @@
+# ha-media-hub
+
+<!-- ha-marketplace:exclude-start -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![HACS Validation](https://github.com/juju35/ha-media-hub/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-media-hub/actions/workflows/hacs.yml)
+[![Validate](https://github.com/juju35/ha-media-hub/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-media-hub/actions/workflows/validate.yml)
+[![Lint](https://github.com/juju35/ha-media-hub/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-media-hub/actions/workflows/lint.yml)
+[![Release](https://img.shields.io/github/v/release/juju35/ha-media-hub)](https://github.com/juju35/ha-media-hub/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-media-hub/blob/main/LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/custom_components/media_hub/brand/icon.png" alt="Media Hub" width="120">
+</p>
+
+<p align="center">
+  <a href="https://jellyfin.org"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/jellyfin.png" alt="Jellyfin" height="24"></a>&nbsp;&nbsp;
+  <a href="https://www.plex.tv"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/plex.png" alt="Plex" height="24"></a>&nbsp;&nbsp;
+  <a href="https://emby.media"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/emby.png" alt="Emby" height="24"></a>&nbsp;&nbsp;
+  <a href="https://tautulli.com"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/tautulli.png" alt="Tautulli" height="24"></a>&nbsp;&nbsp;
+  <a href="https://sonarr.tv"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/sonarr.png" alt="Sonarr" height="24"></a>&nbsp;&nbsp;
+  <a href="https://radarr.video"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/radarr.png" alt="Radarr" height="24"></a>&nbsp;&nbsp;
+  <a href="https://lidarr.audio"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/lidarr.png" alt="Lidarr" height="24"></a>&nbsp;&nbsp;
+  <a href="https://github.com/seerr-team/seerr"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/overseerr.png" alt="Seerr" height="24"></a>
+</p>
+
+Home Assistant integration with a **sidebar panel for your whole media server**: browse what is new and trending, search, open a title's page and **request** it from Seerr in one click; see what is playing (and pause it), what is coming up, what is downloading, and the server's health — without leaving Home Assistant, for the whole household.
+
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-media-hub&category=integration)
+
+<img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-home.png" alt="Media Hub panel, Home" width="800">
+
+## Features
+
+- **Home** — a search bar, what is **playing now** (with play / pause), then the carousels: **Recently added**, **Trending**, **Popular films**, **Popular series** and **Coming to cinemas**, each poster with its availability (*Available*, *Pending*, *Downloading*…)
+- **A title's page** — in a drawer: backdrop and poster, year, runtime, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked)
+- **Advanced request** (administrators) — the Radarr / Sonarr server, the quality profile, the root folder and 4K, as Seerr offers them
+- **Requests** — every request with who asked and when, filtered by status; administrators **approve** or **decline** (asked first) right in the list
+- **Calendar** — the episodes, films and albums coming up in the next days (14 by default), by day and time
+- **Downloads** — the Sonarr / Radarr / Lidarr queues and the active transfers of qBittorrent and Transmission, with their progress and time left, and the clients' download speeds
+- **Server** — four counters (streams, pending requests, downloads, free space), the streams with Tautulli's direct play / direct stream / transcode and bandwidth, the storage of each folder, the libraries' counts and whether each integration is connected
+- **Modular** — each section only shows what Home Assistant has: no Seerr, no carousels (the rest still works); no Tautulli, no transcode figures
+- **For the household** — the panel is open to every user: they browse and request (or only the administrators, an option); approving, declining and the settings stay the administrators'
+- **Each user requests as themselves** — link each Home Assistant user to their Seerr account (Settings tab): their requests follow that account's permissions (auto-approval, limits)
+- **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB
+- **Actions** — `media_hub.request`, `media_hub.approve_request` and `media_hub.decline_request` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
+- **Sensors** — pending requests, streams and downloads, for automations; a badge on the sidebar item counts the requests waiting for an administrator
+- **Illustrated header** — the living room of ha-media-server-card: the television's picture breathes while something plays and goes dark when idle; the dark theme dims the room and lights the lamp
+- Light and dark themes, 22 languages
+
+## Supported integrations
+
+Media Hub talks to Seerr itself (search, details, requests); everything else is read from the integrations already in Home Assistant:
+
+| | Integration | What the panel shows |
+|:---:|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/overseerr.png" alt="Seerr" height="16"> | [Seerr](https://github.com/seerr-team/seerr) (Overseerr, Jellyseerr), through its own connection | Search, carousels, titles' pages, requests, approve and decline |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/jellyfin.png" alt="Jellyfin" height="16"> | [Jellyfin](https://www.home-assistant.io/integrations/jellyfin/) (built in) | Sessions: what is playing, on which device, how far; play / pause |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/plex.png" alt="Plex" height="16"> | [Plex](https://www.home-assistant.io/integrations/plex/) (built in) | Sessions; the libraries' counts |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/emby.png" alt="Emby" height="16"> | [Emby](https://www.home-assistant.io/integrations/emby/) (built in) | Sessions |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/tautulli.png" alt="Tautulli" height="16"> | [Tautulli](https://www.home-assistant.io/integrations/tautulli/) (built in) | Streams per user, direct play / direct stream / transcode, bandwidth |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/sonarr.png" alt="Sonarr" height="16"> | [Sonarr](https://www.home-assistant.io/integrations/sonarr/) (built in) | Upcoming episodes, queue, disk space, series count |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/radarr.png" alt="Radarr" height="16"> | [Radarr](https://www.home-assistant.io/integrations/radarr/) (built in) | Upcoming films (calendar), queue, disk space, films count |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/lidarr.png" alt="Lidarr" height="16"> | [Lidarr](https://www.home-assistant.io/integrations/lidarr/) (built in) | Upcoming albums, queue, disk space, albums count |
+| | [qBittorrent](https://www.home-assistant.io/integrations/qbittorrent/), [Transmission](https://www.home-assistant.io/integrations/transmission/), [SABnzbd](https://www.home-assistant.io/integrations/sabnzbd/), [Deluge](https://www.home-assistant.io/integrations/deluge/), [NZBGet](https://www.home-assistant.io/integrations/nzbget/) (built in) | Active transfers (qBittorrent, Transmission), download speeds, connection |
+
+Where an app has a list action in Home Assistant (`sonarr.get_upcoming`, `radarr.get_queue`…), Media Hub uses it; otherwise it reads what the app's sensors list.
+
+## Prerequisites
+
+- Home Assistant 2024.12 or later
+- For the browsing and the requests: [Seerr](https://github.com/seerr-team/seerr) (or Overseerr, Jellyseerr) and its API key (Seerr → Settings → General → API Key)
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Via the Marketplace (recommended)
+
+Click the button below to add the repository directly:
+
+[![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-media-hub&category=integration)
+
+Then click **Install** and restart Home Assistant.
+
+Or manually:
+
+1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
+2. Add `https://github.com/juju35/ha-media-hub` — Type: **Integration**
+3. Open **Media Hub** and click **Install**
+4. Restart Home Assistant
+
+The panel is **part of the integration** (served at `/media_hub_static/media-hub-panel.js`): nothing to add to the dashboard resources. After an update, refresh the browser (clear the companion app cache if needed).
+
+### Manual
+
+Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+## Configuration
+
+### Integration
+
+**Settings → Devices and services → Add integration → Media Hub**. Enter Seerr's address (`http://192.168.1.10:5055`) and API key — or leave both empty to set Seerr up later: the panel then shows what is playing, coming up and downloading.
+
+**Configure** (options): Seerr's address, API key and certificate check, who may request (**Everyone** or **Administrators only**) and the days ahead in the Calendar tab (1 to 30, default 14).
+
+### The Settings tab (administrators)
+
+| Setting | Default | Description |
+|---|---|---|
+| Who may request | Everyone | Everyone, or the administrators only. Approving and declining are always the administrators' |
+| Days ahead in Calendar | `14` | 1 to 30 |
+| Seerr accounts | none | Each Home Assistant user's Seerr account: their requests are made for it, with its own permissions (auto-approval, limits). **Everyone else** is the account of the users left unlinked; unset, they request as the API key's account (Seerr's administrator: auto-approved) |
+
+### Actions
+
+| Action | Fields | Description |
+|---|---|---|
+| `media_hub.request` | `media_type` (`movie` / `tv`), `tmdb_id`, optional `seasons`, `is_4k`, `server_id`, `profile_id`, `root_folder` | Requests a title (administrators and automations). Returns the request's `id` and `status` |
+| `media_hub.approve_request` | `request_id` | Approves a pending request (administrators and automations) |
+| `media_hub.decline_request` | `request_id` | Declines a pending request (administrators and automations) |
+
+With [ha-media-server-card](https://github.com/juju35/ha-media-server-card), its approve / decline buttons can call them directly:
+
+```yaml
+type: custom:media-server-card
+requests_actions: true
+approve_action:
+  action: perform-action
+  perform_action: media_hub.approve_request
+decline_action:
+  action: perform-action
+  perform_action: media_hub.decline_request
+```
+
+### Entities
+
+| Entity | Description |
+|---|---|
+| `sensor.media_hub_pending_requests` | Seerr requests waiting for an administrator |
+| `sensor.media_hub_streams` | Streams playing now (sessions, or Tautulli's count) |
+| `sensor.media_hub_downloads` | Items downloading (queues and active transfers) |
+
+## Screenshots
+
+### Panel
+
+| Tab | Light | Dark |
+|---|---|---|
+| Home | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-home.png" alt="Home" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-home-dark.png" alt="Home, dark" width="400"> |
+| A title's page | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-details.png" alt="A title's page" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-details-dark.png" alt="A title's page, dark" width="400"> |
+| Search | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-search.png" alt="Search" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-search-dark.png" alt="Search, dark" width="400"> |
+| Requests | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-requests.png" alt="Requests" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-requests-dark.png" alt="Requests, dark" width="400"> |
+| Calendar | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-calendar.png" alt="Calendar" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-calendar-dark.png" alt="Calendar, dark" width="400"> |
+| Downloads | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads.png" alt="Downloads" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads-dark.png" alt="Downloads, dark" width="400"> |
+| Server | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server.png" alt="Server" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server-dark.png" alt="Server, dark" width="400"> |
+| Settings | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |
+
+### Animation
+
+The header's television while something plays: its picture breathes; idle, the screen goes dark.
+
+<img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-playing.gif" alt="Header, something playing" width="800">
+
+The posters and logos in the screenshots are drawn placeholders; the panel shows the real posters.
+
+## How it works
+
+1. Every minute (and after each request, approval or decline), the hub reads the sessions, queues, calendars, disks and libraries from the integrations in Home Assistant, and the requests from Seerr. When something changed, the sensors and the open panels follow.
+2. The carousels, the search and the titles' pages are asked of Seerr when the panel shows them, in the user's language; the discover lists are kept 30 minutes, the titles' details 12 hours.
+3. A request goes to Seerr with the user's linked Seerr account, so Seerr applies that account's permissions.
+
+## Development
+
+The panel's source is split into ES modules under `src/media-hub-panel/` (entry `src/media-hub-panel/index.js`). `node scripts/build-frontend.mjs` (or `npm run build`) assembles them into `custom_components/media_hub/frontend/media-hub-panel.js`, not committed: build before the tests, the screenshots and the release. Modules share one scope once assembled, so top-level names stay unique; a new module must be listed in `index.js`.
+
+```bash
+npm ci && npm run build          # assembles the panel from src/ (not committed)
+pip install -r requirements_test.txt && pytest
+pip install playwright pillow && playwright install chromium
+python scripts/screenshots.py    # renders the stills and the GIF (needs ffmpeg) into screenshots/
+python scripts/layout_check.py   # the panel patches its DOM in place on state updates
+```
+
+### Releasing
+
+1. Bump the version in `custom_components/media_hub/manifest.json`, `const.py` (`VERSION`) and `MEDIA_HUB_PANEL_VERSION` in `src/media-hub-panel/base.js` (the **Version consistency** check compares them)
+2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-media-hub/blob/main/CHANGELOG.md)
+3. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the GitHub release with the changelog sections as notes
+
+## Translations
+
+The integration and the panel follow the language of Home Assistant; the titles' metadata (synopsis, genres) comes from Seerr in that language. Currently supported:
+
+| Language | Code |
+|---|---|
+| English | `en` |
+| Français | `fr` |
+| Deutsch | `de` |
+| Español | `es` |
+| Српски | `sr` |
+| Srpski (latinica) | `sr-Latn` |
+| Italiano | `it` |
+| Nederlands | `nl` |
+| Português (Portugal) | `pt` |
+| Polski | `pl` |
+| Română | `ro` |
+| Dansk | `da` |
+| Svenska | `sv` |
+| Български | `bg` |
+| Русский | `ru` |
+| Українська | `uk` |
+| Magyar | `hu` |
+| Slovenčina | `sk` |
+| Čeština | `cs` |
+| Slovenščina | `sl` |
+| Latviešu | `lv` |
+| Ελληνικά | `el` |
+
+Brazilian Portuguese (`pt-BR`): pt-BR uses the European Portuguese texts.
+
+Contributions for additional languages are welcome!
+
+## License
+
+[MIT](https://github.com/juju35/ha-media-hub/blob/main/LICENSE)
+
+## Support
+
+If you find this project useful, you can support its development:
+
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>

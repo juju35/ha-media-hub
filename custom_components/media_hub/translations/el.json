@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Το Media Hub δείχνει τι παίζει, τι κατεβάζει και τι ετοιμάζει ο διακομιστής πολυμέσων σας, από τις ενσωματώσεις που υπάρχουν ήδη στο Home Assistant. Προσθέστε το Seerr (Overseerr, Jellyseerr) για να περιηγείστε, να αναζητάτε και να ζητάτε ταινίες και σειρές από τον πίνακα· αφήστε το κενό για να το κάνετε αργότερα.",
+        "data": {
+          "seerr_url": "Διεύθυνση του Seerr",
+          "seerr_api_key": "Κλειδί API του Seerr",
+          "verify_ssl": "Έλεγχος του πιστοποιητικού SSL"
+        },
+        "data_description": {
+          "seerr_url": "Για παράδειγμα http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Απενεργοποιήστε το για αυτοϋπογεγραμμένο πιστοποιητικό"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Το Seerr δεν είναι προσβάσιμο σε αυτή τη διεύθυνση",
+      "invalid_auth": "Το Seerr απέρριψε αυτό το κλειδί API",
+      "url_required": "Εισαγάγετε τη διεύθυνση του Seerr μαζί με το κλειδί API",
+      "key_required": "Εισαγάγετε το κλειδί API του Seerr μαζί με τη διεύθυνση"
+    },
+    "abort": {
+      "single_instance_allowed": "Το Media Hub έχει ήδη ρυθμιστεί"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Διεύθυνση του Seerr",
+          "seerr_api_key": "Κλειδί API του Seerr",
+          "verify_ssl": "Έλεγχος του πιστοποιητικού SSL",
+          "requests_for": "Ποιος μπορεί να ζητά",
+          "upcoming_days": "Ημέρες στο ημερολόγιο"
+        },
+        "data_description": {
+          "seerr_url": "Αφήστε το κενό για να χρησιμοποιείτε τον πίνακα χωρίς Seerr",
+          "requests_for": "Η έγκριση και η απόρριψη ανήκουν πάντα στους διαχειριστές",
+          "upcoming_days": "Από 1 έως 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Το Seerr δεν είναι προσβάσιμο σε αυτή τη διεύθυνση",
+      "invalid_auth": "Το Seerr απέρριψε αυτό το κλειδί API",
+      "url_required": "Εισαγάγετε τη διεύθυνση του Seerr μαζί με το κλειδί API",
+      "key_required": "Εισαγάγετε το κλειδί API του Seerr μαζί με τη διεύθυνση"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Όλοι",
+        "admins": "Μόνο οι διαχειριστές"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Ταινία",
+        "tv": "Σειρά"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Εκκρεμή αιτήματα"
+      },
+      "streams": {
+        "name": "Αναπαραγωγές"
+      },
+      "downloads": {
+        "name": "Λήψεις"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Αίτημα",
+      "description": "Ζητά μια ταινία ή σειρά στο Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Τύπος",
+          "description": "Ταινία ή σειρά."
+        },
+        "tmdb_id": {
+          "name": "TMDB ID",
+          "description": "Το TMDB ID του τίτλου."
+        },
+        "seasons": {
+          "name": "Σεζόν",
+          "description": "Οι σεζόν μιας σειράς (όλες αν είναι κενό)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Αίτημα για την έκδοση 4K."
+        },
+        "server_id": {
+          "name": "Διακομιστής",
+          "description": "Το ID του διακομιστή Radarr ή Sonarr στο Seerr."
+        },
+        "profile_id": {
+          "name": "Προφίλ ποιότητας",
+          "description": "Το ID του προφίλ ποιότητας."
+        },
+        "root_folder": {
+          "name": "Ριζικός φάκελος",
+          "description": "Ο φάκελος όπου αποθηκεύεται ο τίτλος."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Έγκριση αιτήματος",
+      "description": "Εγκρίνει ένα εκκρεμές αίτημα του Seerr.",
+      "fields": {
+        "request_id": {
+          "name": "ID αιτήματος",
+          "description": "Το ID του αιτήματος στο Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Απόρριψη αιτήματος",
+      "description": "Απορρίπτει ένα εκκρεμές αίτημα του Seerr.",
+      "fields": {
+        "request_id": {
+          "name": "ID αιτήματος",
+          "description": "Το ID του αιτήματος στο Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Το Media Hub δεν έχει ρυθμιστεί."
+    },
+    "no_seerr": {
+      "message": "Το Seerr δεν έχει ρυθμιστεί στις επιλογές του Media Hub."
+    },
+    "bad_media_type": {
+      "message": "Ο τύπος πρέπει να είναι movie ή tv."
+    }
+  }
+}

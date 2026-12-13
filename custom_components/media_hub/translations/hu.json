@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "A Media Hub megmutatja, mit játszik, tölt le és készít elő a médiaszervered, a Home Assistantban már meglévő integrációk alapján. Add hozzá a Seerrt (Overseerr, Jellyseerr), hogy a panelről böngészhess, kereshess és kérhess filmeket és sorozatokat; hagyd üresen, ha később tennéd.",
+        "data": {
+          "seerr_url": "Seerr címe",
+          "seerr_api_key": "Seerr API-kulcsa",
+          "verify_ssl": "SSL-tanúsítvány ellenőrzése"
+        },
+        "data_description": {
+          "seerr_url": "Például http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Kapcsold ki önaláírt tanúsítványnál"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A Seerr nem érhető el ezen a címen",
+      "invalid_auth": "A Seerr elutasította ezt az API-kulcsot",
+      "url_required": "Add meg a Seerr címét az API-kulccsal együtt",
+      "key_required": "Add meg a Seerr API-kulcsát a címmel együtt"
+    },
+    "abort": {
+      "single_instance_allowed": "A Media Hub már be van állítva"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Seerr címe",
+          "seerr_api_key": "Seerr API-kulcsa",
+          "verify_ssl": "SSL-tanúsítvány ellenőrzése",
+          "requests_for": "Ki kérhet",
+          "upcoming_days": "Napok a naptárban"
+        },
+        "data_description": {
+          "seerr_url": "Hagyd üresen, ha Seerr nélkül használod a panelt",
+          "requests_for": "A jóváhagyás és az elutasítás mindig a rendszergazdák dolga",
+          "upcoming_days": "1 és 30 között"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A Seerr nem érhető el ezen a címen",
+      "invalid_auth": "A Seerr elutasította ezt az API-kulcsot",
+      "url_required": "Add meg a Seerr címét az API-kulccsal együtt",
+      "key_required": "Add meg a Seerr API-kulcsát a címmel együtt"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Mindenki",
+        "admins": "Csak a rendszergazdák"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "tv": "Sorozat"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Függő kérések"
+      },
+      "streams": {
+        "name": "Lejátszások"
+      },
+      "downloads": {
+        "name": "Letöltések"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Kérés",
+      "description": "Filmet vagy sorozatot kér a Seerrben.",
+      "fields": {
+        "media_type": {
+          "name": "Típus",
+          "description": "Film vagy sorozat."
+        },
+        "tmdb_id": {
+          "name": "TMDB-azonosító",
+          "description": "A cím TMDB-azonosítója."
+        },
+        "seasons": {
+          "name": "Évadok",
+          "description": "A sorozat évadai (üresen mind)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "A 4K-változat kérése."
+        },
+        "server_id": {
+          "name": "Szerver",
+          "description": "A Radarr- vagy Sonarr-szerver azonosítója a Seerrben."
+        },
+        "profile_id": {
+          "name": "Minőségi profil",
+          "description": "A minőségi profil azonosítója."
+        },
+        "root_folder": {
+          "name": "Gyökérmappa",
+          "description": "A mappa, ahová a cím kerül."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Kérés jóváhagyása",
+      "description": "Jóváhagy egy függő Seerr-kérést.",
+      "fields": {
+        "request_id": {
+          "name": "Kérésazonosító",
+          "description": "A kérés azonosítója a Seerrben."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Kérés elutasítása",
+      "description": "Elutasít egy függő Seerr-kérést.",
+      "fields": {
+        "request_id": {
+          "name": "Kérésazonosító",
+          "description": "A kérés azonosítója a Seerrben."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "A Media Hub nincs beállítva."
+    },
+    "no_seerr": {
+      "message": "A Seerr nincs beállítva a Media Hub beállításaiban."
+    },
+    "bad_media_type": {
+      "message": "A típus csak movie vagy tv lehet."
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub ukazuje, co váš mediální server přehrává, stahuje a chystá, na základě integrací, které už v Home Assistantu jsou. Přidejte Seerr (Overseerr, Jellyseerr) a z panelu můžete procházet, hledat a žádat filmy a seriály; nechte prázdné a udělejte to později.",
+        "data": {
+          "seerr_url": "Adresa Seerr",
+          "seerr_api_key": "Klíč API Seerr",
+          "verify_ssl": "Ověřovat certifikát SSL"
+        },
+        "data_description": {
+          "seerr_url": "Například http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Vypněte pro certifikát podepsaný sám sebou"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr je na této adrese nedostupný",
+      "invalid_auth": "Seerr odmítl tento klíč API",
+      "url_required": "Zadejte adresu Seerr spolu s klíčem API",
+      "key_required": "Zadejte klíč API Seerr spolu s adresou"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub je už nastaven"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Adresa Seerr",
+          "seerr_api_key": "Klíč API Seerr",
+          "verify_ssl": "Ověřovat certifikát SSL",
+          "requests_for": "Kdo může žádat",
+          "upcoming_days": "Dny v kalendáři"
+        },
+        "data_description": {
+          "seerr_url": "Nechte prázdné a používejte panel bez Seerr",
+          "requests_for": "Schvalování a zamítání vždy patří správcům",
+          "upcoming_days": "Od 1 do 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr je na této adrese nedostupný",
+      "invalid_auth": "Seerr odmítl tento klíč API",
+      "url_required": "Zadejte adresu Seerr spolu s klíčem API",
+      "key_required": "Zadejte klíč API Seerr spolu s adresou"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Všichni",
+        "admins": "Jen správci"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "tv": "Seriál"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Čekající žádosti"
+      },
+      "streams": {
+        "name": "Přehrávání"
+      },
+      "downloads": {
+        "name": "Stahování"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Vyžádat",
+      "description": "Vyžádá film nebo seriál v Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Typ",
+          "description": "Film nebo seriál."
+        },
+        "tmdb_id": {
+          "name": "ID TMDB",
+          "description": "ID TMDB titulu."
+        },
+        "seasons": {
+          "name": "Řady",
+          "description": "Řady seriálu (všechny, je-li prázdné)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Vyžádat verzi 4K."
+        },
+        "server_id": {
+          "name": "Server",
+          "description": "ID serveru Radarr nebo Sonarr v Seerr."
+        },
+        "profile_id": {
+          "name": "Profil kvality",
+          "description": "ID profilu kvality."
+        },
+        "root_folder": {
+          "name": "Kořenová složka",
+          "description": "Složka, kam se titul uloží."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Schválit žádost",
+      "description": "Schválí čekající žádost Seerr.",
+      "fields": {
+        "request_id": {
+          "name": "ID žádosti",
+          "description": "ID žádosti v Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Zamítnout žádost",
+      "description": "Zamítne čekající žádost Seerr.",
+      "fields": {
+        "request_id": {
+          "name": "ID žádosti",
+          "description": "ID žádosti v Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub není nastaven."
+    },
+    "no_seerr": {
+      "message": "Seerr není nastaven v možnostech Media Hub."
+    },
+    "bad_media_type": {
+      "message": "Typ musí být movie nebo tv."
+    }
+  }
+}

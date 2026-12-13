@@ -1,0 +1,96 @@
+"""Shared helpers: a Seerr answering with canned data (aioclient_mock), and a loaded Media Hub."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.media_hub.const import CONF_SEERR_KEY, CONF_SEERR_URL, DOMAIN
+
+URL = "http://seerr.test:5055"
+API = f"{URL}/api/v1"
+
+MOVIE = {
+    "id": 603,
+    "title": "Glass Garden",
+    "overview": "A gardener finds a door.",
+    "posterPath": "/abcdef123.jpg",
+    "releaseDate": "2025-04-02",
+    "voteAverage": 7.43,
+    "runtime": 112,
+    "genres": [{"name": "Drama"}],
+    "credits": {"cast": [{"name": "Robin Vale", "character": "Ivy", "profilePath": "/robin123.jpg"}]},
+    "relatedVideos": [{"type": "Trailer", "url": "https://www.youtube.com/watch?v=xyz", "site": "YouTube"}],
+    "mediaInfo": {"status": 5, "requests": [{"id": 7}]},
+}
+SERIES = {
+    "id": 1399,
+    "name": "North Line",
+    "firstAirDate": "2024-09-10",
+    "posterPath": "/north12345.jpg",
+    "seasons": [
+        {"seasonNumber": 0, "name": "Specials", "episodeCount": 2},
+        {"seasonNumber": 1, "name": "Season 1", "episodeCount": 8},
+        {"seasonNumber": 2, "name": "Season 2", "episodeCount": 8},
+    ],
+    "mediaInfo": {"status": 4, "seasons": [{"seasonNumber": 1, "status": 5}]},
+}
+REQUESTS = {
+    "results": [
+        {
+            "id": 42,
+            "status": 1,
+            "type": "tv",
+            "createdAt": "2026-12-12T18:00:00.000Z",
+            "media": {"tmdbId": 1399, "mediaType": "tv", "status": 2},
+            "requestedBy": {"displayName": "Sam"},
+            "seasons": [{"seasonNumber": 2}],
+        },
+        {
+            "id": 7,
+            "status": 2,
+            "type": "movie",
+            "media": {"tmdbId": 603, "mediaType": "movie", "status": 5},
+            "requestedBy": {"displayName": "Alex"},
+        },
+    ]
+}
+
+
+def mock_seerr(aioclient_mock: AiohttpClientMocker, **over: Any) -> None:
+    """Every endpoint Media Hub reads, with canned answers (`over`: path → answer)."""
+    answers: dict[str, Any] = {
+        "/status": {"version": "2.7.3"},
+        "/auth/me": {"id": 1, "displayName": "Admin"},
+        "/request/count": {"total": 2, "pending": 1, "approved": 1},
+        "/request": REQUESTS,
+        "/movie/603": MOVIE,
+        "/tv/1399": SERIES,
+        "/media": {"results": [{"tmdbId": 603, "mediaType": "movie", "mediaAddedAt": "2026-12-10T10:00:00Z"}]},
+        "/discover/trending": {"results": [{**SERIES, "mediaType": "tv"}, {"mediaType": "person", "name": "X"}]},
+        "/discover/movies": {"results": [MOVIE]},
+        "/discover/tv": {"results": [SERIES]},
+        "/discover/movies/upcoming": {"results": []},
+        "/search": {"results": [{**MOVIE, "mediaType": "movie"}, {"mediaType": "person", "name": "Robin"}]},
+        "/service/radarr": [{"id": 0, "name": "Radarr", "isDefault": True, "activeProfileId": 4}],
+        "/service/radarr/0": {"profiles": [{"id": 4, "name": "HD-1080p"}], "rootFolders": [{"path": "/movies"}]},
+        "/user": {"results": [{"id": 1, "displayName": "Admin"}, {"id": 3, "displayName": "Sam"}]},
+        **over,
+    }
+    for path, answer in answers.items():
+        aioclient_mock.get(f"{API}{path}", json=answer)
+    aioclient_mock.post(f"{API}/request", json={"id": 99, "status": 1})
+    aioclient_mock.post(f"{API}/request/42/approve", json={})
+    aioclient_mock.post(f"{API}/request/42/decline", json={})
+
+
+async def setup_hub(hass: HomeAssistant, seerr: bool = True, options: dict[str, Any] | None = None) -> MockConfigEntry:
+    data = {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "secret"} if seerr else {CONF_SEERR_URL: "", CONF_SEERR_KEY: ""}
+    entry = MockConfigEntry(domain=DOMAIN, title="Media Hub", data=data, options=options or {})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry

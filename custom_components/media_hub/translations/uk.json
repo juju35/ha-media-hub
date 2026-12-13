@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub показує, що ваш медіасервер відтворює, завантажує й готує, на основі інтеграцій, які вже є в Home Assistant. Додайте Seerr (Overseerr, Jellyseerr), щоб переглядати, шукати й запитувати фільми та серіали з панелі; залиште порожнім, щоб зробити це пізніше.",
+        "data": {
+          "seerr_url": "Адреса Seerr",
+          "seerr_api_key": "Ключ API Seerr",
+          "verify_ssl": "Перевіряти сертифікат SSL"
+        },
+        "data_description": {
+          "seerr_url": "Наприклад, http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Вимкніть для самопідписаного сертифіката"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr недоступний за цією адресою",
+      "invalid_auth": "Seerr відхилив цей ключ API",
+      "url_required": "Вкажіть адресу Seerr разом із ключем API",
+      "key_required": "Вкажіть ключ API Seerr разом з адресою"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub уже налаштовано"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Адреса Seerr",
+          "seerr_api_key": "Ключ API Seerr",
+          "verify_ssl": "Перевіряти сертифікат SSL",
+          "requests_for": "Хто може запитувати",
+          "upcoming_days": "Днів у календарі"
+        },
+        "data_description": {
+          "seerr_url": "Залиште порожнім, щоб користуватися панеллю без Seerr",
+          "requests_for": "Схвалювати й відхиляти завжди можуть лише адміністратори",
+          "upcoming_days": "Від 1 до 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr недоступний за цією адресою",
+      "invalid_auth": "Seerr відхилив цей ключ API",
+      "url_required": "Вкажіть адресу Seerr разом із ключем API",
+      "key_required": "Вкажіть ключ API Seerr разом з адресою"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Усі",
+        "admins": "Лише адміністратори"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Фільм",
+        "tv": "Серіал"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Запити, що очікують"
+      },
+      "streams": {
+        "name": "Відтворення"
+      },
+      "downloads": {
+        "name": "Завантаження"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Запитати",
+      "description": "Запитує фільм або серіал у Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Тип",
+          "description": "Фільм або серіал."
+        },
+        "tmdb_id": {
+          "name": "TMDB ID",
+          "description": "TMDB ID назви."
+        },
+        "seasons": {
+          "name": "Сезони",
+          "description": "Сезони серіалу (усі, якщо порожньо)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Запитати версію 4K."
+        },
+        "server_id": {
+          "name": "Сервер",
+          "description": "ID сервера Radarr або Sonarr у Seerr."
+        },
+        "profile_id": {
+          "name": "Профіль якості",
+          "description": "ID профілю якості."
+        },
+        "root_folder": {
+          "name": "Коренева тека",
+          "description": "Тека, у яку зберігається назва."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Схвалити запит",
+      "description": "Схвалює запит Seerr, що очікує.",
+      "fields": {
+        "request_id": {
+          "name": "ID запиту",
+          "description": "ID запиту в Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Відхилити запит",
+      "description": "Відхиляє запит Seerr, що очікує.",
+      "fields": {
+        "request_id": {
+          "name": "ID запиту",
+          "description": "ID запиту в Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub не налаштовано."
+    },
+    "no_seerr": {
+      "message": "Seerr не налаштовано в параметрах Media Hub."
+    },
+    "bad_media_type": {
+      "message": "Тип має бути movie або tv."
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub rāda, ko jūsu multivides serveris atskaņo, lejupielādē un gatavo, izmantojot integrācijas, kas jau ir Home Assistant. Pievienojiet Seerr (Overseerr, Jellyseerr), lai panelī pārlūkotu, meklētu un pieprasītu filmas un seriālus; atstājiet tukšu, lai to izdarītu vēlāk.",
+        "data": {
+          "seerr_url": "Seerr adrese",
+          "seerr_api_key": "Seerr API atslēga",
+          "verify_ssl": "Pārbaudīt SSL sertifikātu"
+        },
+        "data_description": {
+          "seerr_url": "Piemēram, http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Settings → General → API Key",
+          "verify_ssl": "Izslēdziet pašparakstītam sertifikātam"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr šajā adresē nav sasniedzams",
+      "invalid_auth": "Seerr noraidīja šo API atslēgu",
+      "url_required": "Ievadiet Seerr adresi kopā ar API atslēgu",
+      "key_required": "Ievadiet Seerr API atslēgu kopā ar adresi"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub jau ir iestatīts"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Seerr adrese",
+          "seerr_api_key": "Seerr API atslēga",
+          "verify_ssl": "Pārbaudīt SSL sertifikātu",
+          "requests_for": "Kas drīkst pieprasīt",
+          "upcoming_days": "Dienas kalendārā"
+        },
+        "data_description": {
+          "seerr_url": "Atstājiet tukšu, lai paneli izmantotu bez Seerr",
+          "requests_for": "Apstiprināšana un noraidīšana vienmēr paliek administratoriem",
+          "upcoming_days": "No 1 līdz 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr šajā adresē nav sasniedzams",
+      "invalid_auth": "Seerr noraidīja šo API atslēgu",
+      "url_required": "Ievadiet Seerr adresi kopā ar API atslēgu",
+      "key_required": "Ievadiet Seerr API atslēgu kopā ar adresi"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Visi",
+        "admins": "Tikai administratori"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Filma",
+        "tv": "Seriāls"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Gaidošie pieprasījumi"
+      },
+      "streams": {
+        "name": "Atskaņošanas"
+      },
+      "downloads": {
+        "name": "Lejupielādes"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Pieprasīt",
+      "description": "Pieprasa filmu vai seriālu Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Veids",
+          "description": "Filma vai seriāls."
+        },
+        "tmdb_id": {
+          "name": "TMDB ID",
+          "description": "Nosaukuma TMDB ID."
+        },
+        "seasons": {
+          "name": "Sezonas",
+          "description": "Seriāla sezonas (visas, ja tukšs)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Pieprasīt 4K versiju."
+        },
+        "server_id": {
+          "name": "Serveris",
+          "description": "Radarr vai Sonarr servera ID Seerr."
+        },
+        "profile_id": {
+          "name": "Kvalitātes profils",
+          "description": "Kvalitātes profila ID."
+        },
+        "root_folder": {
+          "name": "Saknes mape",
+          "description": "Mape, kurā tiek saglabāts nosaukums."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Apstiprināt pieprasījumu",
+      "description": "Apstiprina gaidošu Seerr pieprasījumu.",
+      "fields": {
+        "request_id": {
+          "name": "Pieprasījuma ID",
+          "description": "Pieprasījuma ID Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Noraidīt pieprasījumu",
+      "description": "Noraida gaidošu Seerr pieprasījumu.",
+      "fields": {
+        "request_id": {
+          "name": "Pieprasījuma ID",
+          "description": "Pieprasījuma ID Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub nav iestatīts."
+    },
+    "no_seerr": {
+      "message": "Seerr nav iestatīts Media Hub opcijās."
+    },
+    "bad_media_type": {
+      "message": "Veidam jābūt movie vai tv."
+    }
+  }
+}

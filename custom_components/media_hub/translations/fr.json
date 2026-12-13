@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Media Hub",
+        "description": "Media Hub affiche ce que votre serveur multimédia lit, télécharge et prépare, à partir des intégrations déjà présentes dans Home Assistant. Ajoutez Seerr (Overseerr, Jellyseerr) pour parcourir, rechercher et demander des films et des séries depuis le panneau ; laissez vide pour le faire plus tard.",
+        "data": {
+          "seerr_url": "Adresse de Seerr",
+          "seerr_api_key": "Clé API de Seerr",
+          "verify_ssl": "Vérifier le certificat SSL"
+        },
+        "data_description": {
+          "seerr_url": "Par exemple http://192.168.1.10:5055",
+          "seerr_api_key": "Seerr → Paramètres → Général → Clé API",
+          "verify_ssl": "À désactiver pour un certificat auto-signé"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr est injoignable à cette adresse",
+      "invalid_auth": "Seerr a refusé cette clé API",
+      "url_required": "Saisissez l'adresse de Seerr avec sa clé API",
+      "key_required": "Saisissez la clé API de Seerr avec son adresse"
+    },
+    "abort": {
+      "single_instance_allowed": "Media Hub est déjà configuré"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Media Hub",
+        "data": {
+          "seerr_url": "Adresse de Seerr",
+          "seerr_api_key": "Clé API de Seerr",
+          "verify_ssl": "Vérifier le certificat SSL",
+          "requests_for": "Qui peut demander",
+          "upcoming_days": "Jours affichés dans le calendrier"
+        },
+        "data_description": {
+          "seerr_url": "Laissez vide pour utiliser le panneau sans Seerr",
+          "requests_for": "Approuver et refuser restent réservés aux administrateurs",
+          "upcoming_days": "De 1 à 30"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Seerr est injoignable à cette adresse",
+      "invalid_auth": "Seerr a refusé cette clé API",
+      "url_required": "Saisissez l'adresse de Seerr avec sa clé API",
+      "key_required": "Saisissez la clé API de Seerr avec son adresse"
+    }
+  },
+  "selector": {
+    "requests_for": {
+      "options": {
+        "everyone": "Tout le monde",
+        "admins": "Les administrateurs seulement"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "tv": "Série"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_requests": {
+        "name": "Demandes en attente"
+      },
+      "streams": {
+        "name": "Lectures"
+      },
+      "downloads": {
+        "name": "Téléchargements"
+      }
+    }
+  },
+  "services": {
+    "request": {
+      "name": "Demander",
+      "description": "Demande un film ou une série dans Seerr.",
+      "fields": {
+        "media_type": {
+          "name": "Type",
+          "description": "Un film ou une série."
+        },
+        "tmdb_id": {
+          "name": "ID TMDB",
+          "description": "L'ID TMDB du titre."
+        },
+        "seasons": {
+          "name": "Saisons",
+          "description": "Les saisons d'une série (toutes si vide)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Demander la version 4K."
+        },
+        "server_id": {
+          "name": "Serveur",
+          "description": "L'ID du serveur Radarr ou Sonarr dans Seerr."
+        },
+        "profile_id": {
+          "name": "Profil de qualité",
+          "description": "L'ID du profil de qualité."
+        },
+        "root_folder": {
+          "name": "Dossier racine",
+          "description": "Le dossier où le titre est rangé."
+        }
+      }
+    },
+    "approve_request": {
+      "name": "Approuver une demande",
+      "description": "Approuve une demande Seerr en attente.",
+      "fields": {
+        "request_id": {
+          "name": "ID de la demande",
+          "description": "L'ID de la demande dans Seerr."
+        }
+      }
+    },
+    "decline_request": {
+      "name": "Refuser une demande",
+      "description": "Refuse une demande Seerr en attente.",
+      "fields": {
+        "request_id": {
+          "name": "ID de la demande",
+          "description": "L'ID de la demande dans Seerr."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Media Hub n'est pas configuré."
+    },
+    "no_seerr": {
+      "message": "Seerr n'est pas configuré dans les options de Media Hub."
+    },
+    "bad_media_type": {
+      "message": "Le type doit être movie ou tv."
+    }
+  }
+}
