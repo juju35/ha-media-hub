@@ -37,7 +37,9 @@ async def test_family(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_
     me = (await _ws(client, type="media_hub/me"))["result"]
     assert me["seerr_id"] == 3 and me["quota"]["movie"]["remaining"] == 3
     # A problem, reported by anyone: the reporter's name is added (the issue is made with the API key).
-    sent = await _ws(client, type="media_hub/report", media_type="movie", tmdb_id=603, kind="audio", message=" No sound ")
+    sent = await _ws(
+        client, type="media_hub/report", media_type="movie", tmdb_id=603, kind="audio", message=" No sound "
+    )
     assert sent["success"]
     body = _calls(aioclient_mock, "POST", "/issue")[0][2]
     assert body["issueType"] == 2 and body["mediaId"] == 31 and body["message"].startswith("No sound\n\n— ")

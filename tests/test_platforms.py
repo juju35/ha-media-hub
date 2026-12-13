@@ -7,9 +7,11 @@ from datetime import date, timedelta
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.media_hub.calendar import to_event
 from custom_components.media_hub.const import CONF_DISK_ALERT, CONF_WEBHOOK, SIGNAL_UPDATED
+from custom_components.media_hub.hub import WEBHOOK_DELAY
 
 from .common import mock_seerr, setup_hub
 
@@ -27,11 +29,15 @@ async def test_calendar(hass: HomeAssistant, aioclient_mock) -> None:
     entry = await setup_hub(hass)
     hub = entry.runtime_data
     soon = (dt_util.now() + timedelta(days=2)).date().isoformat()
-    hub.data["upcoming"] = [{"title": "Glass Garden", "date": soon, "app": "radarr"}]
+    today = dt_util.now().date().isoformat()
+    hub.data["upcoming"] = [
+        {"title": "Glass Garden", "date": soon, "app": "radarr"},
+        {"title": "Paper Kites", "date": today, "app": "radarr"},  # all day today: going on now
+    ]
     async_dispatcher_send(hass, SIGNAL_UPDATED)
     await hass.async_block_till_done()
     state = hass.states.get("calendar.media_hub_upcoming")
-    assert state.attributes["message"] == "Glass Garden"
+    assert state.attributes["message"] == "Paper Kites"
     found = await hass.services.async_call(
         "calendar",
         "get_events",
@@ -39,7 +45,7 @@ async def test_calendar(hass: HomeAssistant, aioclient_mock) -> None:
         blocking=True,
         return_response=True,
     )
-    assert [e["summary"] for e in found["calendar.media_hub_upcoming"]["events"]] == ["Glass Garden"]
+    assert [e["summary"] for e in found["calendar.media_hub_upcoming"]["events"]] == ["Paper Kites", "Glass Garden"]
 
 
 async def test_low_disk_space(hass: HomeAssistant, aioclient_mock) -> None:
@@ -66,10 +72,18 @@ async def test_webhook(hass: HomeAssistant, aioclient_mock, hass_client_no_auth)
     assert len(webhook_id) == 32 and webhook_id in (entry.runtime_data.webhook_url or "")
     client = await hass_client_no_auth()
     before = aioclient_mock.call_count
-    resp = await client.post(f"/api/webhook/{webhook_id}", json={"notification_type": "MEDIA_APPROVED"})
-    assert resp.status == 200
+    for _ in range(5):  # a burst: one read, after it
+        resp = await client.post(f"/api/webhook/{webhook_id}", json={"notification_type": "MEDIA_APPROVED"})
+        assert resp.status == 200
     await hass.async_block_till_done()
-    assert aioclient_mock.call_count > before  # read again at once
+    assert aioclient_mock.call_count == before
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=WEBHOOK_DELAY + 1))
+    await hass.async_block_till_done()
+    reads = aioclient_mock.call_count - before
+    assert reads > 0
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2 * WEBHOOK_DELAY + 2))
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count - before == reads  # one read only
     assert (await client.get(f"/api/webhook/{webhook_id}")).status == 405
     # The id is kept across restarts.
     assert await hass.config_entries.async_reload(entry.entry_id)

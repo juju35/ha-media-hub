@@ -15,7 +15,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import announce, collect
@@ -58,6 +58,8 @@ TITLE_SUFFIX = "via Media Hub"
 # Titles whose rating is looked up at once (parental control reads each title's details, cached 12 hours).
 RATING_LOOKUPS = 8
 # A free space's unit, in GB.
+# Seerr's webhook: the read waits this long after the last call (seconds).
+WEBHOOK_DELAY = 3
 _GB = {"B": 1e-9, "KB": 1e-6, "MB": 1e-3, "GB": 1, "TB": 1e3, "KIB": 1.024e-6, "MIB": 1.048576e-3, "GIB": 1.073741824,
        "TIB": 1099.511627776}  # fmt: skip
 
@@ -77,6 +79,7 @@ class MediaHub:
         self._previous: list[dict[str, Any]] | None = None
         self._ratings = asyncio.Semaphore(RATING_LOOKUPS)
         self._unsub: CALLBACK_TYPE | None = None
+        self._pending: CALLBACK_TYPE | None = None  # a webhook's refresh, waiting for the burst to end
         self._lock = asyncio.Lock()
         self._build_client()
 
@@ -137,6 +140,24 @@ class MediaHub:
         if self._unsub:
             self._unsub()
             self._unsub = None
+        if self._pending:
+            self._pending()
+            self._pending = None
+
+    @callback
+    def async_refresh_later(self) -> None:
+        """A refresh asked by Seerr's webhook: one read WEBHOOK_DELAY after the last call, so a burst of
+        notifications (a season's episodes, a batch of approvals) makes one read, and a stranger posting to the URL
+        can't make the hub hammer Seerr."""
+        if self._pending:
+            self._pending()
+
+        @callback
+        def _run(_now: Any) -> None:
+            self._pending = None
+            self.hass.async_create_task(self.async_refresh())
+
+        self._pending = async_call_later(self.hass, WEBHOOK_DELAY, _run)
 
     async def async_refresh_soon(self) -> None:
         """A refresh asked from the panel: skipped when the last one is under REFRESH_MIN_SECONDS old."""
@@ -304,6 +325,20 @@ class MediaHub:
                 CONF_DISK_ALERT: self.disk_alert,
             }
             out["webhook"] = self.webhook_url
+        return out
+
+    async def async_state(self, *, admin: bool, user_id: str | None = None) -> dict[str, Any]:
+        """The panel's state; for someone with an age limit, without the requests, problems and coming titles
+        beyond it (the other people's requests would show their posters)."""
+        out = self.state(admin=admin, user_id=user_id)
+        limit = out["age_limit"]
+        if limit is None or self.client is None:
+            return out
+        for key, kind, ident in (("requests", "type", "tmdb_id"), ("issues", "media_type", "tmdb_id")):
+            items = out.get(key) or []
+            keys = [{"type": i.get(kind), "id": i.get(ident)} for i in items]
+            kept = {id(k) for k in await self._filter(keys, limit, self.hass.config.language)}
+            out[key] = [i for i, k in zip(items, keys, strict=True) if id(k) in kept]
         return out
 
     # The webhook Seerr posts to (set by __init__ once registered).

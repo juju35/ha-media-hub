@@ -41,11 +41,14 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}, CONF_LIMITS: {hass_admin_user.id: 12}})
     client = await hass_ws_client(hass)
     # An administrator is never limited.
+    state = (await _ws(client, type="media_hub/state"))["result"]
+    assert len(state["requests"]) == 2 and len(state["issues"]) == 1
     assert (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]["blocked"] is False
     hass_admin_user.groups = []
     client = await hass_ws_client(hass)
     state = (await _ws(client, type="media_hub/state"))["result"]
     assert state["age_limit"] == 12
+    assert state["requests"] == [] and state["issues"] == []  # TV-MA and PG-13: beyond 12
     details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
     assert details["age"] == 13 and details["blocked"] is True
     found = (await _ws(client, type="media_hub/search", query="glass"))["result"]["results"]

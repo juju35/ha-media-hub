@@ -1,11 +1,24 @@
 {
   "domain": "media_hub",
   "name": "Media Hub",
-  "after_dependencies": ["frontend", "http", "lovelace", "media_player", "websocket_api"],
-  "dependencies": ["calendar", "webhook"],
-  "categories": ["media_entertainment.tv_streaming"],
-  "codeowners": ["@juju35"],
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "lovelace",
+    "media_player",
+    "websocket_api"
+  ],
+  "categories": [
+    "media_entertainment.tv_streaming"
+  ],
+  "codeowners": [
+    "@juju35"
+  ],
   "config_flow": true,
+  "dependencies": [
+    "calendar",
+    "webhook"
+  ],
   "documentation": "https://github.com/juju35/ha-media-hub",
   "integration_type": "service",
   "iot_class": "local_polling",

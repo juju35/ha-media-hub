@@ -55,6 +55,11 @@ def _start(event: CalendarEvent) -> datetime:
     return dt_util.start_of_local_day(start if isinstance(start, date) else dt_util.now().date())
 
 
+def _end(event: CalendarEvent) -> datetime:
+    end = event.end
+    return end if isinstance(end, datetime) else dt_util.start_of_local_day(end)
+
+
 class MediaHubCalendar(MediaHubEntity, CalendarEntity):
     _attr_translation_key = "upcoming"
 
@@ -70,12 +75,12 @@ class MediaHubCalendar(MediaHubEntity, CalendarEntity):
         """The next event (or the one going on)."""
         now = dt_util.now()
         for event in self._events():
-            end = event.end if isinstance(event.end, datetime) else dt_util.start_of_local_day(event.end)
-            if end > now:
+            if _end(event) > now:
                 return event
         return None
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
-        return [e for e in self._events() if start_date <= _start(e) < end_date]
+        # Every event overlapping the range, the one going on included.
+        return [e for e in self._events() if _start(e) < end_date and _end(e) > start_date]

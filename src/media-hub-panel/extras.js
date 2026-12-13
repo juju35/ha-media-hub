@@ -126,4 +126,3 @@ export function mhxQuota(me, t) {
   const parts = [line("movie", t.films), line("tv", t.series_plural)].filter(Boolean).join("");
   return parts ? `<div class="chips quota"><span class="sub">${mhpEsc(t.my_quota)}</span>${parts}</div>` : "";
 }
-

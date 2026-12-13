@@ -114,7 +114,7 @@ def _limit(hub: MediaHub, connection: websocket_api.ActiveConnection) -> int | N
 @_with_hub
 async def ws_state(hass, connection, msg, hub) -> None:
     """Streams, downloads, coming up, requests, disks, libraries, services; the settings for administrators."""
-    connection.send_result(msg["id"], hub.state(admin=_admin(connection), user_id=_user_id(connection)))
+    connection.send_result(msg["id"], await hub.async_state(admin=_admin(connection), user_id=_user_id(connection)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/home", vol.Optional("language"): str})
@@ -249,7 +249,7 @@ async def ws_save(hass, connection, msg, hub) -> None:
 async def ws_refresh(hass, connection, msg, hub) -> None:
     """Read the state again now (at most every few seconds, whoever asks)."""
     await hub.async_refresh_soon()
-    connection.send_result(msg["id"], hub.state(admin=_admin(connection), user_id=_user_id(connection)))
+    connection.send_result(msg["id"], await hub.async_state(admin=_admin(connection), user_id=_user_id(connection)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/related", **_TITLE})

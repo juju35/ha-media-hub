@@ -115,7 +115,7 @@ async def _async_webhook(hass: HomeAssistant, webhook_id: str, request: web.Requ
     at the next minute. The body itself is not trusted: only the read that follows counts."""
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is ConfigEntryState.LOADED and entry.data.get(CONF_WEBHOOK) == webhook_id:
-            hass.async_create_task(entry.runtime_data.async_refresh())
+            entry.runtime_data.async_refresh_later()
     return web.Response(status=200)
 
 
