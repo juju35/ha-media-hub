@@ -15,11 +15,16 @@ from urllib.parse import quote
 import aiohttp
 
 from .const import (
+    CAROUSEL_SIZE,
     DETAILS_CACHE_SIZE,
     DETAILS_TTL,
     DISCOVER,
     DISCOVER_TTL,
+    ISSUE_STATUS,
+    ISSUE_TYPES,
+    LISTS_TTL,
     MEDIA_STATUS,
+    QUOTA_TTL,
     REQUEST_STATUS,
     REQUESTS_TAKE,
     SEARCH_MAX,
@@ -74,6 +79,19 @@ def title_of(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def certifications_of(data: dict[str, Any]) -> dict[str, str]:
+    """A title's age ratings by country: a film's release certifications, a series' content ratings."""
+    out: dict[str, str] = {}
+    for country in (data.get("releases") or {}).get("results") or []:
+        certs = [d.get("certification") for d in country.get("release_dates") or [] if d.get("certification")]
+        if certs and country.get("iso_3166_1"):
+            out[country["iso_3166_1"]] = certs[0]
+    for rating in (data.get("contentRatings") or {}).get("results") or []:
+        if rating.get("rating") and rating.get("iso_3166_1"):
+            out[rating["iso_3166_1"]] = rating["rating"]
+    return out
+
+
 def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
     """A title's page: the result's fields, plus genres, cast, trailer, runtime and seasons."""
     out = title_of({**data, "mediaType": media_type})
@@ -91,7 +109,12 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
         {
             "genres": [g.get("name") for g in data.get("genres") or [] if g.get("name")],
             "cast": [
-                {"name": c.get("name"), "character": c.get("character") or "", "photo": c.get("profilePath")}
+                {
+                    "id": c.get("id"),
+                    "name": c.get("name"),
+                    "character": c.get("character") or "",
+                    "photo": c.get("profilePath"),
+                }
                 for c in (data.get("credits") or {}).get("cast", [])[:12]
                 if c.get("name")
             ],
@@ -109,9 +132,33 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
                 if s.get("seasonNumber")  # season 0: the specials, never requested
             ],
             "requested": [r.get("id") for r in info.get("requests") or [] if r.get("id") is not None],
+            # Seerr's own id of the title (an issue is reported against it), once Seerr knows the title.
+            "media_id": info.get("id"),
+            "certifications": certifications_of(data),
+            "adult": bool(data.get("adult")),
         }
     )
     return out
+
+
+def issue_of(issue: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
+    """An issue, with its title (from the details), its type, who reported it and its first message."""
+    media = issue.get("media") or {}
+    comments = issue.get("comments") or []
+    return {
+        "id": issue.get("id"),
+        "type": ISSUE_TYPES.get(issue.get("issueType"), "other"),
+        "status": ISSUE_STATUS.get(issue.get("status"), "open"),
+        "media_type": media.get("mediaType"),
+        "tmdb_id": media.get("tmdbId"),
+        "title": info.get("title") or "",
+        "poster": info.get("poster"),
+        "season": issue.get("problemSeason") or None,
+        "episode": issue.get("problemEpisode") or None,
+        "message": (comments[0].get("message") if comments else "") or "",
+        "user": (issue.get("createdBy") or {}).get("displayName") or "",
+        "created": issue.get("createdAt"),
+    }
 
 
 class SeerrClient:
@@ -253,6 +300,10 @@ class SeerrClient:
                 "is4k": bool(req.get("is4k")),
                 "seasons": [s.get("seasonNumber") for s in req.get("seasons") or [] if s.get("seasonNumber")],
                 "user": ((req.get("requestedBy") or {}).get("displayName") or ""),
+                "user_id": (req.get("requestedBy") or {}).get("id"),
+                "profile_id": req.get("profileId"),
+                "server_id": req.get("serverId"),
+                "root_folder": req.get("rootFolder"),
                 "created": req.get("createdAt"),
             }
 
@@ -309,3 +360,136 @@ class SeerrClient:
             for u in (data or {}).get("results", [])
             if u.get("id") is not None
         ]
+
+    async def lists(self, path: str, params: dict[str, Any], default: str, language: str | None) -> list[dict]:
+        """A list of titles (a discover list with filters, a title's recommendations), cached a while."""
+        lang = lang_of(language)
+        query = {**params, "page": params.get("page", 1), "language": lang}
+
+        async def fetch() -> list[dict[str, Any]]:
+            data = await self._call("GET", path, params=query)
+            return [
+                title_of({"mediaType": default, **r})
+                for r in (data or {}).get("results", [])
+                if r.get("mediaType", default) in ("movie", "tv") and not r.get("adult")
+            ]
+
+        key = "list:" + path + ":" + ",".join(f"{k}={v}" for k, v in sorted(query.items()))
+        return await self._cached(key, LISTS_TTL, fetch)
+
+    async def related(self, media_type: str, tmdb_id: int, language: str | None) -> list[dict[str, Any]]:
+        """Titles like this one: Seerr's recommendations, else its similar titles."""
+        for kind in ("recommendations", "similar"):
+            try:
+                found = await self.lists(f"/{media_type}/{int(tmdb_id)}/{kind}", {}, media_type, language)
+            except SeerrError:
+                found = []
+            if found:
+                return found[:CAROUSEL_SIZE]
+        return []
+
+    async def person(self, person_id: int, language: str | None) -> dict[str, Any]:
+        """A person: name, photo, biography and the titles they played in (or made), most popular first."""
+        lang = lang_of(language)
+
+        async def fetch() -> dict[str, Any]:
+            info, credits = await asyncio.gather(
+                self._call("GET", f"/person/{int(person_id)}", params={"language": lang}),
+                self._call("GET", f"/person/{int(person_id)}/combined_credits", params={"language": lang}),
+            )
+            seen: set[tuple[str, int]] = set()
+            titles = []
+            items = [*(credits or {}).get("cast", []), *(credits or {}).get("crew", [])]
+            items.sort(key=lambda c: -(c.get("popularity") or c.get("voteCount") or 0))
+            for c in items:
+                key = (c.get("mediaType"), c.get("id"))
+                if c.get("mediaType") not in ("movie", "tv") or key in seen or c.get("adult"):
+                    continue
+                seen.add(key)
+                titles.append({**title_of(c), "role": c.get("character") or c.get("job") or ""})
+            return {
+                "id": person_id,
+                "name": (info or {}).get("name") or "",
+                "photo": (info or {}).get("profilePath"),
+                "biography": (info or {}).get("biography") or "",
+                "known_for": (info or {}).get("knownForDepartment") or "",
+                "birthday": (info or {}).get("birthday"),
+                "titles": titles[:40],
+            }
+
+        return await self._cached(f"person:{int(person_id)}:{lang}", DETAILS_TTL, fetch)
+
+    async def genres(self, media_type: str, language: str | None) -> list[dict[str, Any]]:
+        lang = lang_of(language)
+
+        async def fetch() -> list[dict[str, Any]]:
+            data = await self._call("GET", f"/genres/{media_type}", params={"language": lang})
+            return [{"id": g.get("id"), "name": g.get("name")} for g in data or [] if g.get("id") is not None]
+
+        return await self._cached(f"genres:{media_type}:{lang}", DETAILS_TTL, fetch)
+
+    async def providers(self, media_type: str, region: str) -> list[dict[str, Any]]:
+        """The streaming platforms of a country (Netflix, Disney+…), the most watched first."""
+        kind = "movies" if media_type == "movie" else "tv"
+
+        async def fetch() -> list[dict[str, Any]]:
+            data = await self._call("GET", f"/watchproviders/{kind}", params={"watchRegion": region})
+            items = sorted(data or [], key=lambda p: p.get("displayPriority") or 999)
+            return [{"id": p.get("id"), "name": p.get("name"), "logo": p.get("logoPath")} for p in items[:24]]
+
+        return await self._cached(f"providers:{kind}:{region}", DETAILS_TTL, fetch)
+
+    async def quota(self, user_id: int) -> dict[str, Any]:
+        """A Seerr user's request quota: per films and series, the limit, the days, what is left."""
+
+        async def fetch() -> dict[str, Any]:
+            data = await self._call("GET", f"/user/{int(user_id)}/quota") or {}
+            return {
+                kind: {
+                    "limit": (data.get(kind) or {}).get("limit"),
+                    "days": (data.get(kind) or {}).get("days"),
+                    "used": (data.get(kind) or {}).get("used"),
+                    "remaining": (data.get(kind) or {}).get("remaining"),
+                    "restricted": bool((data.get(kind) or {}).get("restricted")),
+                }
+                for kind in ("movie", "tv")
+            }
+
+        return await self._cached(f"quota:{int(user_id)}", QUOTA_TTL, fetch)
+
+    def forget_quota(self, user_id: int | None) -> None:
+        if user_id is not None:
+            self._cache.pop(f"quota:{int(user_id)}", None)
+
+    async def issues(self, language: str | None = None) -> list[dict[str, Any]]:
+        data = await self._call(
+            "GET", "/issue", params={"take": REQUESTS_TAKE, "skip": 0, "filter": "all", "sort": "added"}
+        )
+
+        async def one(issue: dict[str, Any]) -> dict[str, Any]:
+            media = issue.get("media") or {}
+            info: dict[str, Any] = {}
+            if media.get("tmdbId") and media.get("mediaType") in ("movie", "tv"):
+                try:
+                    info = await self.details(media["mediaType"], media["tmdbId"], language)
+                except SeerrError:
+                    info = {}
+            return issue_of(issue, info)
+
+        return list(await asyncio.gather(*(one(i) for i in (data or {}).get("results", []))))
+
+    async def create_issue(self, body: dict[str, Any]) -> dict[str, Any]:
+        result = await self._call("POST", "/issue", json=body)
+        return {"id": (result or {}).get("id")}
+
+    async def issue_status(self, issue_id: int, resolved: bool) -> None:
+        await self._call("POST", f"/issue/{int(issue_id)}/{'resolved' if resolved else 'open'}")
+
+    async def retry(self, request_id: int) -> None:
+        await self._call("POST", f"/request/{int(request_id)}/retry")
+
+    async def delete_request(self, request_id: int) -> None:
+        await self._call("DELETE", f"/request/{int(request_id)}")
+
+    async def update_request(self, request_id: int, body: dict[str, Any]) -> None:
+        await self._call("PUT", f"/request/{int(request_id)}", json=body)

@@ -6,4 +6,5 @@ import "./folded-top-bar.js";
 import "./fold.js";
 import "./scene.js";
 import "./styles.js";
+import "./extras.js";
 import "./panel.js";

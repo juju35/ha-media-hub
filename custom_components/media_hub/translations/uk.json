@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Завантаження"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Незабаром"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Мало місця на диску"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Ваш обліковий запис Home Assistant не прив’язано до облікового запису Seerr: попросіть адміністратора прив’язати його на вкладці «Налаштування» в Media Hub."
+    },
+    "not_in_library": {
+      "message": "Цієї назви ще немає в бібліотеці, нема про що повідомляти."
+    },
+    "no_torrent_control": {
+      "message": "Цей клієнт завантажень не можна призупинити чи відновити з Media Hub."
+    },
+    "notify_approved": {
+      "message": "«{title}» схвалено: незабаром буде завантажено."
+    },
+    "notify_declined": {
+      "message": "«{title}» відхилено."
+    },
+    "notify_available": {
+      "message": "«{title}» готове до перегляду."
     }
   }
 }

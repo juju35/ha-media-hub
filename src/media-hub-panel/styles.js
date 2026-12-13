@@ -149,7 +149,7 @@ export var MHP_STYLES = `
   .lib .n { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .day { display: flex; flex-direction: column; gap: 8px; }
   .map { display: flex; flex-direction: column; gap: 8px; }
-  .maprow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+  .maprow { display: grid; align-items: center; gap: 12px; }
   .sel, .num { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; color: var(--primary-text-color);
                background: var(--card-background-color, transparent); border: 1px solid var(--divider-color, rgba(127,127,127,.35)); min-width: 0; }
   .num { width: 90px; }
@@ -184,6 +184,43 @@ export var MHP_STYLES = `
   .adv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .adv .check { grid-column: 1 / -1; }
   .dact { display: flex; justify-content: flex-end; padding-top: 4px; }
+  /* Browse by genre or platform, people, reports, the request editor, the settings' extra rows. */
+  .browse { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .browse .sel { min-width: 160px; }
+  .grid.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px 10px; }
+  .strip.small { grid-auto-columns: 110px; gap: 10px; }
+  .actions.center { justify-content: center; }
+  button.person { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; min-width: 0; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+  button.person:hover .nm { color: var(--accent); text-decoration: underline; }
+  button.person:focus-visible { outline: 2px solid var(--accent); }
+  .btn.back { align-self: flex-start; margin-top: 12px; }
+  .hero > .round.back-x { right: auto; left: 12px; }
+  .dhead.plain { margin-top: 0; align-items: center; }
+  .art.face { width: 96px; border-radius: 50%; aspect-ratio: 1; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .dact { flex-wrap: wrap; align-items: center; gap: 10px; }
+  .dact .grow { flex: 1; }
+  .dact .report { flex: 1 0 100%; order: -1; }
+  .report .grid2, .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .area { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; resize: vertical; color: var(--primary-text-color);
+          background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
+  .text.ok { color: var(--ok); } .text.bad { color: var(--bad); }
+  .ends { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; justify-self: end; }
+  .tools { display: flex; align-items: center; gap: 6px; }
+  .row.editing { grid-template-rows: auto auto; }
+  .editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 10px 0 4px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
+  .seasons.inline { flex-direction: row; flex-wrap: wrap; }
+  .row.slim.ctl { grid-template-columns: 34px minmax(0, 1fr) auto auto; }
+  .disk.low .nm { color: var(--bad); }
+  .maprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .8fr); }
+  .maprow.head { padding-bottom: 2px; }
+  .copyline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .copyline code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 6px 8px;
+                   border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
+  .inline { display: inline-flex; align-items: center; gap: 6px; }
+  .quota .sub { margin-right: 4px; }
+  .chip.static.t-bad { color: var(--bad); }
+  .wrapline { white-space: normal; }
   .toast { position: fixed; z-index: 12; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 13px;
            background: var(--primary-text-color); color: var(--primary-background-color); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
   .toast[hidden] { display: none; }

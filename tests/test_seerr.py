@@ -31,7 +31,8 @@ def test_shapes() -> None:
     assert details_of("movie", unsafe)["trailer"] is None
     movie = details_of("movie", MOVIE)
     assert movie["trailer"].startswith("https://www.youtube.com/")
-    assert movie["cast"][0] == {"name": "Robin Vale", "character": "Ivy", "photo": "/robin123.jpg"}
+    assert movie["cast"][0] == {"id": 7, "name": "Robin Vale", "character": "Ivy", "photo": "/robin123.jpg"}
+    assert movie["media_id"] == 31 and movie["certifications"] == {"US": "PG-13"}
     assert movie["requested"] == [7]
 
 

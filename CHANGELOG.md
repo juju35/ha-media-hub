@@ -9,4 +9,10 @@
 - Each Home Assistant user linked to their Seerr account; who may request (everyone or the administrators)
 - Streams, upcoming, queues, transfers, speeds, disks, libraries and connections read from the integrations already in Home Assistant
 - Actions `media_hub.request`, `media_hub.approve_request` and `media_hub.decline_request`; sensors for the pending requests, the streams and the downloads; a badge on the sidebar item
+- Browsing by genre and streaming platform, "You may also like" and people's pages
+- Requests: "Mine" with the quota left; administrators edit, retry and delete requests
+- Problems reported from a title (Seerr issues) and an Issues tab to resolve or reopen them
+- Parental control: an age limit per user
+- Events `media_hub_request_created`, `media_hub_request_approved`, `media_hub_request_declined` and `media_hub_available`; the person who asked is told on their phones
+- Seerr's webhook for instant updates; `calendar.media_hub_upcoming`; `binary_sensor.media_hub_low_disk_space` with its threshold; pause and resume of Transmission transfers
 - Posters served through Home Assistant; 22 languages

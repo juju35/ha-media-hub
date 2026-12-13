@@ -72,7 +72,7 @@ def test_items_of_shapes() -> None:
     )  # fmt: skip
     assert keyed == [
         {"app": "qbittorrent", "kind": "torrent", "title": "Film Pack", "episode": "", "season": None, "number": None,
-         "date": None, "progress": 45.5, "status": "downloading", "eta": "00:10:00"}
+         "date": None, "progress": 45.5, "status": "downloading", "eta": "00:10:00", "id": None}
     ]  # fmt: skip
     sized = collect.items_of([{"title": "Iron Meadow", "size": 100, "sizeleft": 25}], "queue", "radarr")
     assert sized[0]["progress"] == 75.0

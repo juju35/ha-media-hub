@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Nedladdningar"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Kommande"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Lite diskutrymme"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Ditt Home Assistant-konto är inte kopplat till något Seerr-konto: be en administratör koppla det under fliken Inställningar i Media Hub."
+    },
+    "not_in_library": {
+      "message": "Den här titeln finns inte i biblioteket än, så det finns inget att rapportera."
+    },
+    "no_torrent_control": {
+      "message": "Den här nedladdningsklienten kan inte pausas eller återupptas från Media Hub."
+    },
+    "notify_approved": {
+      "message": "”{title}” godkändes: den laddas ner snart."
+    },
+    "notify_declined": {
+      "message": "”{title}” avböjdes."
+    },
+    "notify_available": {
+      "message": "”{title}” är redo att ses."
     }
   }
 }

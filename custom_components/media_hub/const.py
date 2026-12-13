@@ -18,8 +18,16 @@ CONF_VERIFY_SSL: Final = "verify_ssl"
 CONF_UPCOMING_DAYS: Final = "upcoming_days"
 CONF_USERS: Final = "users"  # Home Assistant user id -> Seerr user id (who a request is made for)
 CONF_REQUESTS: Final = "requests_for"  # who may request: "everyone" or "admins"
+CONF_LIMITS: Final = "age_limits"  # Home Assistant user id -> the highest age rating shown to them (parental control)
+CONF_NOTIFY: Final = "notify_requester"  # tell the person who asked when their request moves on
+CONF_DISK_ALERT: Final = "disk_alert_gb"  # free space under which a folder is low (GB, 0: off)
+CONF_WEBHOOK: Final = "webhook_id"  # Seerr's webhook into Home Assistant (in the entry's data)
 
 DEFAULT_UPCOMING_DAYS: Final = 14
+DEFAULT_NOTIFY: Final = True
+DEFAULT_DISK_ALERT: Final = 0
+AGE_LIMITS: Final = (0, 6, 10, 12, 14, 16, 18)
+ISSUE_KINDS: Final = {"video": 1, "audio": 2, "subtitles": 3, "other": 4}
 MIN_UPCOMING_DAYS: Final = 1
 MAX_UPCOMING_DAYS: Final = 30
 REQUESTS_EVERYONE: Final = "everyone"
@@ -30,6 +38,10 @@ REQUESTS_FOR: Final = (REQUESTS_EVERYONE, REQUESTS_ADMINS)
 REFRESH_SECONDS: Final = 60
 # The discover lists (trending, popular…) change slowly: read again at most this often.
 DISCOVER_TTL: Final = 30 * 60
+# A filtered discover list, a title's recommendations: kept this long.
+LISTS_TTL: Final = 30 * 60
+# A user's request quota: kept a minute (it changes with each request, which forgets it).
+QUOTA_TTL: Final = 60
 # A title's details (from Seerr) kept this long.
 DETAILS_TTL: Final = 12 * 60 * 60
 DETAILS_CACHE_SIZE: Final = 500
@@ -65,6 +77,8 @@ NAMES: Final = {
 # Seerr request / media statuses.
 REQUEST_STATUS: Final = {1: "pending", 2: "approved", 3: "declined", 4: "failed", 5: "completed"}
 MEDIA_STATUS: Final = {1: "unknown", 2: "pending", 3: "processing", 4: "partial", 5: "available", 6: "deleted"}
+ISSUE_TYPES: Final = {1: "video", 2: "audio", 3: "subtitles", 4: "other"}
+ISSUE_STATUS: Final = {1: "open", 2: "resolved"}
 
 # Discover lists of the Home tab: key -> Seerr path.
 DISCOVER: Final = {

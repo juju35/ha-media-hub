@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Преузимања"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Ускоро"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Мало простора на диску"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Ваш Home Assistant налог није повезан ни са једним Seerr налогом: замолите администратора да га повеже на картици Подешавања у Media Hub-у."
+    },
+    "not_in_library": {
+      "message": "Овај наслов још није у библиотеци, нема шта да се пријави."
+    },
+    "no_torrent_control": {
+      "message": "Овај клијент за преузимање не може да се паузира ни настави из Media Hub-а."
+    },
+    "notify_approved": {
+      "message": "„{title}” је одобрен: ускоро ће бити преузет."
+    },
+    "notify_declined": {
+      "message": "„{title}” је одбијен."
+    },
+    "notify_available": {
+      "message": "„{title}” је спреман за гледање."
     }
   }
 }

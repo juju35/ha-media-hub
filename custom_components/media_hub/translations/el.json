@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Λήψεις"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Προσεχώς"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Λίγος χώρος στον δίσκο"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Ο λογαριασμός σας στο Home Assistant δεν είναι συνδεδεμένος με λογαριασμό Seerr: ζητήστε από έναν διαχειριστή να τον συνδέσει στην καρτέλα Ρυθμίσεις του Media Hub."
+    },
+    "not_in_library": {
+      "message": "Αυτός ο τίτλος δεν είναι ακόμη στη βιβλιοθήκη, δεν υπάρχει κάτι να αναφερθεί."
+    },
+    "no_torrent_control": {
+      "message": "Αυτό το πρόγραμμα λήψεων δεν μπορεί να τεθεί σε παύση ή να συνεχιστεί από το Media Hub."
+    },
+    "notify_approved": {
+      "message": "Το «{title}» εγκρίθηκε: θα κατέβει σύντομα."
+    },
+    "notify_declined": {
+      "message": "Το «{title}» απορρίφθηκε."
+    },
+    "notify_available": {
+      "message": "Το «{title}» είναι έτοιμο για προβολή."
     }
   }
 }

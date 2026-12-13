@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Descărcări"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "În curând"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Spațiu redus pe disc"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Contul tău Home Assistant nu este legat de niciun cont Seerr: cere unui administrator să-l lege în fila Setări din Media Hub."
+    },
+    "not_in_library": {
+      "message": "Acest titlu nu este încă în bibliotecă, nu e nimic de raportat."
+    },
+    "no_torrent_control": {
+      "message": "Acest client de descărcare nu poate fi pus pe pauză sau reluat din Media Hub."
+    },
+    "notify_approved": {
+      "message": "„{title}” a fost aprobat: va fi descărcat în curând."
+    },
+    "notify_declined": {
+      "message": "„{title}” a fost respins."
+    },
+    "notify_available": {
+      "message": "„{title}” e gata de vizionat."
     }
   }
 }

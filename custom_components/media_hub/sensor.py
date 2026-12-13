@@ -7,12 +7,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorStateClass
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, SIGNAL_UPDATED, TITLE, VERSION
+from .entity import MediaHubEntity
 from .hub import MediaHub
 
 
@@ -33,32 +31,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
     async_add_entities(MediaHubSensor(hub, d) for d in SENSORS)
 
 
-class MediaHubSensor(SensorEntity):
-    _attr_has_entity_name = True
-    _attr_should_poll = False
+class MediaHubSensor(MediaHubEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     # The stamp changes with every refresh that changed something: not worth keeping in the history.
     _unrecorded_attributes = frozenset({"media_hub", "stamp"})
 
     def __init__(self, hub: MediaHub, description: MediaHubSensorDescription) -> None:
-        self.hub = hub
+        super().__init__(hub, description.key)
         self.entity_description = description
         self._attr_translation_key = description.translation_key
-        self._attr_unique_id = f"{hub.entry.entry_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, hub.entry.entry_id)},
-            name=TITLE,
-            manufacturer="juju35",
-            sw_version=VERSION,
-            entry_type=DeviceEntryType.SERVICE,
-        )
-
-    async def async_added_to_hass(self) -> None:
-        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_UPDATED, self._updated))
-
-    @callback
-    def _updated(self) -> None:
-        self.async_write_ha_state()
 
     @property
     def native_value(self) -> int:

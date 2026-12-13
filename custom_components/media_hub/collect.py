@@ -247,6 +247,7 @@ def items_of(resp: Any, kind: str, app: str) -> list[dict[str, Any]]:
                 "progress": progress,
                 "status": str(o.get("status") or o.get("state") or "").lower(),
                 "eta": _eta(o.get("eta", o.get("timeleft", o.get("time_left")))),
+                "id": o.get("id") if isinstance(o.get("id"), int | str) else None,
             }
         )
         return True
@@ -384,10 +385,13 @@ async def downloads(hass: HomeAssistant) -> dict[str, Any]:
         items.extend(items_of(resp, "torrent", "qbittorrent") if resp else [])
     if hass.services.has_service("transmission", "get_torrents"):
         for entry_id in _loaded(hass, "transmission"):
-            resp = await _action(
-                hass, "transmission", "get_torrents", {"entry_id": entry_id, "torrent_filter": "active"}
-            )
-            items.extend(items_of(resp, "torrent", "transmission") if resp else [])
+            resp = await _action(hass, "transmission", "get_torrents", {"entry_id": entry_id, "torrent_filter": "all"})
+            # Paused ones too (they can be resumed from the panel), not the finished ones.
+            found = [i for i in items_of(resp, "torrent", "transmission") if (i["progress"] or 0) < 100] if resp else []
+            for item in found:
+                item["entry_id"] = entry_id
+                item["paused"] = item["status"] in ("stopped", "paused")
+            items.extend(found)
     speeds = []
     queued = []
     for entry in _entities(hass, DOWNLOADERS, "sensor"):

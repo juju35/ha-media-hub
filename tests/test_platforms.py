@@ -1,0 +1,77 @@
+"""The calendar, the low disk space sensor and Seerr's webhook."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
+
+from custom_components.media_hub.calendar import to_event
+from custom_components.media_hub.const import CONF_DISK_ALERT, CONF_WEBHOOK, SIGNAL_UPDATED
+
+from .common import mock_seerr, setup_hub
+
+
+def test_to_event() -> None:
+    day = to_event({"title": "Glass Garden", "date": "2026-12-20", "app": "radarr"})
+    assert day.start == date(2026, 12, 20) and day.end == date(2026, 12, 21) and day.summary == "Glass Garden"
+    timed = to_event({"title": "North Line", "season": 2, "number": 3, "episode": "Fog", "date": "2026-12-20T20:00Z"})
+    assert timed.summary == "North Line · S02E03 · Fog" and timed.end - timed.start == timedelta(minutes=30)
+    assert to_event({"title": "x"}) is None and to_event({"title": "x", "date": "soon"}) is None
+
+
+async def test_calendar(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    hub = entry.runtime_data
+    soon = (dt_util.now() + timedelta(days=2)).date().isoformat()
+    hub.data["upcoming"] = [{"title": "Glass Garden", "date": soon, "app": "radarr"}]
+    async_dispatcher_send(hass, SIGNAL_UPDATED)
+    await hass.async_block_till_done()
+    state = hass.states.get("calendar.media_hub_upcoming")
+    assert state.attributes["message"] == "Glass Garden"
+    found = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"entity_id": "calendar.media_hub_upcoming", "duration": {"days": 7}},
+        blocking=True,
+        return_response=True,
+    )
+    assert [e["summary"] for e in found["calendar.media_hub_upcoming"]["events"]] == ["Glass Garden"]
+
+
+async def test_low_disk_space(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass, options={CONF_DISK_ALERT: 50})
+    hub = entry.runtime_data
+    hub.data["disks"] = [
+        {"path": "/movies", "free": 0.04, "unit": "TB"},
+        {"path": "/tv", "free": 120, "unit": "GB"},
+    ]
+    async_dispatcher_send(hass, SIGNAL_UPDATED)
+    await hass.async_block_till_done()
+    state = hass.states.get("binary_sensor.media_hub_low_disk_space")
+    assert state.state == "on" and state.attributes["folders"] == ["/movies: 0.04 TB"]
+    hass.config_entries.async_update_entry(entry, options={CONF_DISK_ALERT: 0})
+    await hass.async_block_till_done()
+    assert hub.low_disks() == []
+
+
+async def test_webhook(hass: HomeAssistant, aioclient_mock, hass_client_no_auth) -> None:
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    webhook_id = entry.data[CONF_WEBHOOK]
+    assert len(webhook_id) == 32 and webhook_id in (entry.runtime_data.webhook_url or "")
+    client = await hass_client_no_auth()
+    before = aioclient_mock.call_count
+    resp = await client.post(f"/api/webhook/{webhook_id}", json={"notification_type": "MEDIA_APPROVED"})
+    assert resp.status == 200
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count > before  # read again at once
+    assert (await client.get(f"/api/webhook/{webhook_id}")).status == 405
+    # The id is kept across restarts.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.data[CONF_WEBHOOK] == webhook_id

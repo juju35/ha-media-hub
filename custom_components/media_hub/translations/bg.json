@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Изтегляния"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Предстоящи"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Малко място на диска"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Акаунтът ви в Home Assistant не е свързан с акаунт в Seerr: помолете администратор да го свърже в раздела Настройки на Media Hub."
+    },
+    "not_in_library": {
+      "message": "Това заглавие още не е в библиотеката, няма какво да се докладва."
+    },
+    "no_torrent_control": {
+      "message": "Този клиент за изтегляне не може да бъде паузиран или възобновен от Media Hub."
+    },
+    "notify_approved": {
+      "message": "„{title}“ е одобрено: скоро ще бъде изтеглено."
+    },
+    "notify_declined": {
+      "message": "„{title}“ е отказано."
+    },
+    "notify_available": {
+      "message": "„{title}“ е готово за гледане."
     }
   }
 }

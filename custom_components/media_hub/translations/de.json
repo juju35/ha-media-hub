@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Downloads"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Demnächst"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Wenig Speicherplatz"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Dein Home-Assistant-Konto ist mit keinem Seerr-Konto verknüpft: Bitte einen Administrator, es im Tab Einstellungen von Media Hub zu verknüpfen."
+    },
+    "not_in_library": {
+      "message": "Dieser Titel ist noch nicht in der Bibliothek, es gibt nichts zu melden."
+    },
+    "no_torrent_control": {
+      "message": "Dieser Download-Client kann in Media Hub nicht pausiert oder fortgesetzt werden."
+    },
+    "notify_approved": {
+      "message": "„{title}“ wurde genehmigt: Es wird bald heruntergeladen."
+    },
+    "notify_declined": {
+      "message": "„{title}“ wurde abgelehnt."
+    },
+    "notify_available": {
+      "message": "„{title}“ ist bereit zum Anschauen."
     }
   }
 }

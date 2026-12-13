@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Descargas"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Próximamente"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Poco espacio en disco"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Tu cuenta de Home Assistant no está vinculada a ninguna cuenta de Seerr: pide a un administrador que la vincule en la pestaña Ajustes de Media Hub."
+    },
+    "not_in_library": {
+      "message": "Este título aún no está en la biblioteca, no hay nada que informar."
+    },
+    "no_torrent_control": {
+      "message": "Este cliente de descargas no se puede pausar ni reanudar desde Media Hub."
+    },
+    "notify_approved": {
+      "message": "«{title}» se ha aprobado: se descargará pronto."
+    },
+    "notify_declined": {
+      "message": "«{title}» se ha rechazado."
+    },
+    "notify_available": {
+      "message": "«{title}» está listo para ver."
     }
   }
 }

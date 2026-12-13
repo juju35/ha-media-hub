@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Transferências"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Em breve"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Pouco espaço em disco"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "A sua conta do Home Assistant não está ligada a nenhuma conta Seerr: peça a um administrador que a ligue no separador Definições do Media Hub."
+    },
+    "not_in_library": {
+      "message": "Este título ainda não está na biblioteca, não há nada a comunicar."
+    },
+    "no_torrent_control": {
+      "message": "Este cliente de transferências não pode ser pausado nem retomado a partir do Media Hub."
+    },
+    "notify_approved": {
+      "message": "«{title}» foi aprovado: será transferido em breve."
+    },
+    "notify_declined": {
+      "message": "«{title}» foi recusado."
+    },
+    "notify_available": {
+      "message": "«{title}» está pronto para ver."
     }
   }
 }

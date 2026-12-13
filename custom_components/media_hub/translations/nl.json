@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Downloads"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Binnenkort"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Weinig schijfruimte"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Je Home Assistant-account is niet gekoppeld aan een Seerr-account: vraag een beheerder om het te koppelen in het tabblad Instellingen van Media Hub."
+    },
+    "not_in_library": {
+      "message": "Deze titel staat nog niet in de bibliotheek, er valt niets te melden."
+    },
+    "no_torrent_control": {
+      "message": "Deze downloadclient kan niet vanuit Media Hub worden gepauzeerd of hervat."
+    },
+    "notify_approved": {
+      "message": "‘{title}’ is goedgekeurd: het wordt binnenkort gedownload."
+    },
+    "notify_declined": {
+      "message": "‘{title}’ is afgewezen."
+    },
+    "notify_available": {
+      "message": "‘{title}’ staat klaar om te kijken."
     }
   }
 }

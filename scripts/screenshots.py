@@ -152,10 +152,10 @@ DETAIL = {
     "runtime": 48,
     "trailer": "https://example.com/trailer",
     "cast": [
-        {"name": "Robin Vale", "character": "Ines", "photo": None},
-        {"name": "Theo Marsh", "character": "Callum", "photo": None},
-        {"name": "Nadia Brook", "character": "Wren", "photo": None},
-        {"name": "Owen Hale", "character": "The Captain", "photo": None},
+        {"id": 7, "name": "Robin Vale", "character": "Ines", "photo": None},
+        {"id": 8, "name": "Theo Marsh", "character": "Callum", "photo": None},
+        {"id": 9, "name": "Nadia Brook", "character": "Wren", "photo": None},
+        {"id": 10, "name": "Owen Hale", "character": "The Captain", "photo": None},
     ],
     "seasons": [
         {"number": 1, "name": "Season 1", "episodes": 8, "status": "available"},
@@ -163,6 +163,9 @@ DETAIL = {
         {"number": 3, "name": "Season 3", "episodes": 6, "status": "unknown"},
     ],
     "requested": [],
+    "media_id": 12,
+    "age": 14,
+    "blocked": False,
 }
 
 
@@ -222,15 +225,26 @@ STATE = {
         {"id": 42, "status": "pending", "type": "tv", "tmdb_id": 1012, "title": "The Quiet Signal", "year": 2026,
          "poster": "/poster012.jpg", "is4k": False, "seasons": [2, 3], "user": "Sam", "created": "2026-12-12T18:00:00Z"},
         {"id": 41, "status": "pending", "type": "movie", "tmdb_id": 1017, "title": "Red Canyon", "year": 2025,
-         "poster": "/poster017.jpg", "is4k": True, "seasons": [], "user": "Alex", "created": "2026-12-11T09:30:00Z"},
+         "poster": "/poster017.jpg", "is4k": True, "seasons": [], "user": "Alex", "user_id": 1, "created": "2026-12-11T09:30:00Z"},
         {"id": 39, "status": "processing", "type": "movie", "tmdb_id": 1013, "title": "Iron Meadow", "year": 2026,
          "poster": "/poster013.jpg", "is4k": False, "seasons": [], "user": "Sam", "created": "2026-12-09T20:10:00Z"},
         {"id": 35, "status": "available", "type": "movie", "tmdb_id": 1015, "title": "Far Shore", "year": 2026,
-         "poster": "/poster015.jpg", "is4k": False, "seasons": [], "user": "Alex", "created": "2026-12-02T17:45:00Z"},
+         "poster": "/poster015.jpg", "is4k": False, "seasons": [], "user": "Alex", "user_id": 1, "created": "2026-12-02T17:45:00Z"},
         {"id": 31, "status": "declined", "type": "tv", "tmdb_id": 1016, "title": "Small Hours", "year": 2026,
          "poster": "/poster016.jpg", "is4k": False, "seasons": [1], "user": "Sam", "created": "2026-11-28T12:00:00Z"},
     ],
     "request_counts": {"pending": 2},
+    "issues": [
+        {"id": 5, "type": "audio", "status": "open", "media_type": "tv", "tmdb_id": 1012, "title": "The Quiet Signal",
+         "poster": "/poster012.jpg", "season": 1, "episode": 4, "message": "No sound after 10 minutes",
+         "user": "Sam", "created": "2026-12-12T20:00:00Z"},
+        {"id": 4, "type": "subtitles", "status": "open", "media_type": "movie", "tmdb_id": 1015, "title": "Far Shore",
+         "poster": "/poster015.jpg", "season": None, "episode": None, "message": "The French subtitles are late",
+         "user": "Alex", "created": "2026-12-10T19:15:00Z"},
+        {"id": 2, "type": "video", "status": "resolved", "media_type": "movie", "tmdb_id": 1017, "title": "Red Canyon",
+         "poster": "/poster017.jpg", "season": None, "episode": None, "message": "Freezes at the start",
+         "user": "Sam", "created": "2026-12-01T21:40:00Z"},
+    ],
     "disks": [
         {"path": "/data/media", "free": 1240.5, "total": 7451.9, "unit": "GB", "app": "radarr"},
         {"path": "/data/downloads", "free": 182.3, "total": 931.5, "unit": "GB", "app": "sonarr"},
@@ -250,7 +264,9 @@ STATE = {
         {"domain": "qbittorrent", "name": "qBittorrent", "title": "qBittorrent", "state": "ok"},
     ],
     "found": ["jellyfin", "plex", "tautulli", "sonarr", "radarr", "lidarr", "qbittorrent"],
-    "options": {"requests_for": "everyone", "upcoming_days": 14, "users": {"u1": 3, "*": 4}},
+    "options": {"requests_for": "everyone", "upcoming_days": 14, "users": {"u1": 3, "*": 4}, "age_limits": {"u2": 10},
+                "notify_requester": True, "disk_alert_gb": 100},
+    "webhook": "https://home.example.com/api/webhook/0123456789abcdef0123456789abcdef",
 }  # fmt: skip
 
 USERS = {
@@ -269,6 +285,8 @@ PANEL_SHOTS = [
     ("details", "home", "details"),
     ("search", "home", "search"),
     ("requests", "requests", None),
+    ("issues", "issues", None),
+    ("person", "home", "person"),
     ("calendar", "calendar", None),
     ("downloads", "downloads", None),
     ("server", "server", None),
@@ -337,6 +355,11 @@ MOCK_WS = """
     if (m.type === 'media_hub/users') return users;
     if (m.type === 'media_hub/request_options') return options;
     if (m.type === 'media_hub/search') return { results: search };
+    if (m.type === 'media_hub/related') return { results: search };
+    if (m.type === 'media_hub/me') return { seerr_id: 1, quota: { movie: { limit: 10, days: 7, used: 3, remaining: 7 }, tv: {} } };
+    if (m.type === 'media_hub/person') return { id: 7, name: 'Robin Vale', photo: null, known_for: 'Acting',
+      biography: 'Robin Vale is a stage and screen actor known for quiet, patient characters.',
+      titles: search.map((t, i) => ({ ...t, role: ['Ines', 'Herself', 'Captain Shaw', 'Wren'][i] || '' })) };
     return {};
   };
   // Every animation stopped at its start: the CSS ones (in the shadow roots too) and the SVG ones (SMIL).
@@ -373,7 +396,7 @@ def settle(page):
 
 def shoot_panel(page, tmp, stem, tab, step, theme):
     # The drawer is fixed to the viewport: tall enough for the whole title's page, its Request button included.
-    page.set_viewport_size({"width": 1100, "height": 1240 if step == "details" else 900})
+    page.set_viewport_size({"width": 1100, "height": 1240 if step in ("details", "person") else 900})
     mount(page, theme, tab)
     panel = "document.querySelector('media-hub-panel')"
     if step == "details":
@@ -381,13 +404,15 @@ def shoot_panel(page, tmp, stem, tab, step, theme):
             f"async () => {{ await {panel}._open('tv', 1012); {panel}._detail.seasons = [2]; {panel}._render(); }}"
         )
         page.evaluate(f"async () => {{ await {panel}._requestOptions(); }}")
+    elif step == "person":
+        page.evaluate(f"async () => {{ await {panel}._openPerson(7); }}")
     elif step == "search":
         page.evaluate(f"""async () => {{ const q = {panel}.shadowRoot.querySelector('#q'); q.value = 'signal';
             q.dispatchEvent(new Event('input', {{ bubbles: true, composed: true }}));
             await new Promise((r) => setTimeout(r, 500)); }}""")
     settle(page)
     name = f"panel-{stem}{'-dark' if theme == 'dark' else ''}.png"
-    if step == "details":
+    if step in ("details", "person"):
         # The drawer is fixed to the viewport: the shot is the viewport, the page under it dimmed.
         page.screenshot(path=tmp / name, animations="disabled")
     else:

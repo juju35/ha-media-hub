@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Letöltések"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Hamarosan"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Kevés lemezhely"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "A Home Assistant-fiókod nincs Seerr-fiókhoz kapcsolva: kérj meg egy rendszergazdát, hogy kapcsolja össze a Media Hub Beállítások lapján."
+    },
+    "not_in_library": {
+      "message": "Ez a cím még nincs a könyvtárban, nincs mit bejelenteni."
+    },
+    "no_torrent_control": {
+      "message": "Ez a letöltőkliens nem szüneteltethető és nem folytatható a Media Hubból."
+    },
+    "notify_approved": {
+      "message": "„{title}” jóváhagyva: hamarosan letöltődik."
+    },
+    "notify_declined": {
+      "message": "„{title}” elutasítva."
+    },
+    "notify_available": {
+      "message": "„{title}” megnézhető."
     }
   }
 }

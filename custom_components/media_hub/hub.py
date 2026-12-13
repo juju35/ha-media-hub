@@ -18,18 +18,24 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import collect
+from . import announce, collect
 from .const import (
     CAROUSEL_SIZE,
+    CONF_DISK_ALERT,
+    CONF_LIMITS,
+    CONF_NOTIFY,
     CONF_REQUESTS,
     CONF_SEERR_KEY,
     CONF_SEERR_URL,
     CONF_UPCOMING_DAYS,
     CONF_USERS,
     CONF_VERIFY_SSL,
+    DEFAULT_DISK_ALERT,
+    DEFAULT_NOTIFY,
     DEFAULT_UPCOMING_DAYS,
     DISCOVER,
     DOMAIN,
+    ISSUE_KINDS,
     MAX_UPCOMING_DAYS,
     MEDIA_TYPES,
     MIN_UPCOMING_DAYS,
@@ -38,6 +44,7 @@ from .const import (
     SIGNAL_UPDATED,
     VERSION,
 )
+from .parental import age_for, allowed
 from .seerr import SeerrAuthError, SeerrClient, SeerrError
 
 _LOGGER = logging.getLogger(__name__)
@@ -46,6 +53,13 @@ _LOGGER = logging.getLogger(__name__)
 OTHERS = "*"
 # A refresh asked from the panel within this many seconds of the last one returns the state already read.
 REFRESH_MIN_SECONDS = 10
+# Signs an issue reported from the panel (made with the API key, so Seerr shows Seerr's administrator as its author).
+TITLE_SUFFIX = "via Media Hub"
+# Titles whose rating is looked up at once (parental control reads each title's details, cached 12 hours).
+RATING_LOOKUPS = 8
+# A free space's unit, in GB.
+_GB = {"B": 1e-9, "KB": 1e-6, "MB": 1e-3, "GB": 1, "TB": 1e3, "KIB": 1.024e-6, "MIB": 1.048576e-3, "GIB": 1.073741824,
+       "TIB": 1099.511627776}  # fmt: skip
 
 
 class MediaHub:
@@ -59,6 +73,9 @@ class MediaHub:
         self.seerr: dict[str, Any] = {"configured": False}
         self.stamp = ""
         self._refreshed = 0.0
+        # The requests of the previous read (None until a first read: no event for what was already there).
+        self._previous: list[dict[str, Any]] | None = None
+        self._ratings = asyncio.Semaphore(RATING_LOOKUPS)
         self._unsub: CALLBACK_TYPE | None = None
         self._lock = asyncio.Lock()
         self._build_client()
@@ -152,12 +169,41 @@ class MediaHub:
                     _LOGGER.exception("Could not read the %s", name)
                     data[name] = [] if name == "upcoming" else {"items": [], "speeds": [], "counts": []}
             data["requests"], data["request_counts"] = await self._requests()
+            data["issues"] = await self._issues()
             self.data = data
+            self._announce(data["requests"])
             digest = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode(), usedforsecurity=False)
             stamp = digest.hexdigest()[:12]
             if stamp != self.stamp:
                 self.stamp = stamp
                 async_dispatcher_send(hass, SIGNAL_UPDATED)
+
+    def _announce(self, requests: list[dict[str, Any]]) -> None:
+        """Fire the events of what changed since the last read, and tell the people who asked."""
+        if not self.seerr.get("ok") and self.client is not None:
+            return  # Seerr unreachable: the old list was kept, nothing to compare
+        found = announce.changes(self._previous, requests)
+        self._previous = list(requests)
+        tell = bool(self.options.get(CONF_NOTIFY, DEFAULT_NOTIFY))
+        for event, req in found:
+            self.hass.bus.async_fire(event, announce.event_data(req))
+            if tell and event in announce.NOTIFIED:
+                people = announce.people_of(self.hass, self.ha_users_of(req.get("user_id")))
+                self.hass.async_create_task(announce.notify(self.hass, people, event, req))
+
+    def ha_users_of(self, seerr_id: Any) -> list[str]:
+        """The Home Assistant users linked to a Seerr account (not through "everyone else")."""
+        users = self.options.get(CONF_USERS) or {}
+        return [ha for ha, sid in users.items() if ha != OTHERS and sid not in (None, "") and str(sid) == str(seerr_id)]
+
+    async def _issues(self) -> list[dict[str, Any]]:
+        if self.client is None or not self.seerr.get("ok"):
+            return self.data.get("issues", [])
+        try:
+            return await self.client.issues(self.hass.config.language)
+        except SeerrError as err:
+            _LOGGER.debug("Seerr issues: %s", err)
+            return self.data.get("issues", [])
 
     async def _requests(self) -> tuple[list[dict[str, Any]], dict[str, int]]:
         if self.client is None:
@@ -197,6 +243,25 @@ class MediaHub:
     def downloading(self) -> int:
         return len((self.data.get("downloads") or {}).get("items") or [])
 
+    @property
+    def disk_alert(self) -> float:
+        try:
+            return max(0.0, float(self.options.get(CONF_DISK_ALERT, DEFAULT_DISK_ALERT) or 0))
+        except (TypeError, ValueError):
+            return 0.0
+
+    def low_disks(self) -> list[dict[str, Any]]:
+        """The folders whose free space is under the alert threshold (none when the alert is off)."""
+        limit = self.disk_alert
+        if not limit:
+            return []
+        out = []
+        for disk in self.data.get("disks") or []:
+            factor = _GB.get(str(disk.get("unit") or "GB").upper().replace(" ", ""))
+            if factor is not None and float(disk.get("free") or 0) * factor < limit:
+                out.append(disk)
+        return out
+
     # ── Panel ──
 
     def can_request(self, *, admin: bool, user_id: str | None) -> bool:
@@ -227,20 +292,64 @@ class MediaHub:
             "counts": {"streams": self.streaming, "pending": self.pending, "downloads": self.downloading},
             **self.data,
         }
+        out["low_disks"] = [d.get("path") for d in self.low_disks()]
+        out["age_limit"] = self.limit_for(user_id, admin)
         if admin:
             out["options"] = {
                 CONF_REQUESTS: opts.get(CONF_REQUESTS, REQUESTS_EVERYONE),
                 CONF_UPCOMING_DAYS: self.days,
                 CONF_USERS: dict(opts.get(CONF_USERS) or {}),
+                CONF_LIMITS: dict(opts.get(CONF_LIMITS) or {}),
+                CONF_NOTIFY: bool(opts.get(CONF_NOTIFY, DEFAULT_NOTIFY)),
+                CONF_DISK_ALERT: self.disk_alert,
             }
+            out["webhook"] = self.webhook_url
         return out
+
+    # The webhook Seerr posts to (set by __init__ once registered).
+    webhook_url: str | None = None
+
+    # ── Parental control ──
+
+    def limit_for(self, user_id: str | None, admin: bool) -> int | None:
+        """The highest age rating shown to a user: none for administrators, else their line in the settings."""
+        if admin:
+            return None
+        value = (self.options.get(CONF_LIMITS) or {}).get(user_id or "")
+        try:
+            return int(value) if value not in (None, "") else None
+        except (TypeError, ValueError):
+            return None
+
+    @property
+    def region(self) -> str:
+        return str(getattr(self.hass.config, "country", None) or "US").upper()
+
+    async def _rated(self, item: dict[str, Any], language: str | None) -> dict[str, Any] | None:
+        async with self._ratings:
+            try:
+                return await self._seerr().details(item["type"], item["id"], language)
+            except (SeerrError, KeyError, TypeError):
+                return None
+
+    async def _filter(self, items: list[dict[str, Any]], limit: int | None, language: str | None) -> list[dict]:
+        """The titles someone limited to `limit` may see (each one's rating from its details, cached)."""
+        if limit is None or not items:
+            return items
+        details = await asyncio.gather(*(self._rated(i, language) for i in items))
+        return [
+            item
+            for item, info in zip(items, details, strict=True)
+            if info is not None
+            and allowed(age_for(info.get("certifications") or {}, self.region), bool(info.get("adult")), limit)
+        ]
 
     def _seerr(self) -> SeerrClient:
         if self.client is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_seerr")
         return self.client
 
-    async def home(self, language: str | None) -> dict[str, Any]:
+    async def home(self, language: str | None, limit: int | None = None) -> dict[str, Any]:
         """The Home tab's carousels: recently added, then Seerr's discover lists."""
         client = self._seerr()
         names = ["recent", *DISCOVER]
@@ -253,21 +362,87 @@ class MediaHub:
                 rows[name] = []
             else:
                 rows[name] = result[:CAROUSEL_SIZE]
+        if limit is not None:
+            filtered = await asyncio.gather(*(self._filter(rows[n], limit, language) for n in names))
+            rows = dict(zip(names, filtered, strict=True))
         return rows
 
-    async def search(self, query: str, language: str | None) -> list[dict[str, Any]]:
+    async def search(self, query: str, language: str | None, limit: int | None = None) -> list[dict[str, Any]]:
         try:
-            return await self._seerr().search(query, language)
+            return await self._filter(await self._seerr().search(query, language), limit, language)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
 
-    async def details(self, media_type: str, tmdb_id: int, language: str | None) -> dict[str, Any]:
+    async def details(
+        self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None
+    ) -> dict[str, Any]:
+        """A title's page, with its minimum age and whether it is beyond the user's limit."""
         if media_type not in MEDIA_TYPES:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="bad_media_type")
         try:
-            return await self._seerr().details(media_type, tmdb_id, language)
+            info = await self._seerr().details(media_type, tmdb_id, language)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        age = age_for(info.get("certifications") or {}, self.region)
+        return {**info, "age": age, "blocked": not allowed(age, bool(info.get("adult")), limit)}
+
+    async def related(self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None) -> list:
+        if media_type not in MEDIA_TYPES:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="bad_media_type")
+        return await self._filter(await self._seerr().related(media_type, tmdb_id, language), limit, language)
+
+    async def person(self, person_id: int, language: str | None, limit: int | None = None) -> dict[str, Any]:
+        try:
+            info = await self._seerr().person(person_id, language)
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        return {**info, "titles": await self._filter(info["titles"], limit, language)}
+
+    async def filters(self, media_type: str, language: str | None) -> dict[str, Any]:
+        """The genres and the streaming platforms (of the home country) to browse by."""
+        client = self._seerr()
+        genres, providers = await asyncio.gather(
+            client.genres(media_type, language), client.providers(media_type, self.region), return_exceptions=True
+        )
+        return {
+            "genres": [] if isinstance(genres, BaseException) else genres,
+            "providers": [] if isinstance(providers, BaseException) else providers,
+            "region": self.region,
+        }
+
+    async def browse(
+        self,
+        media_type: str,
+        *,
+        genre: int | None,
+        provider: int | None,
+        page: int,
+        language: str | None,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Seerr's discover list of a genre and/or a platform."""
+        params: dict[str, Any] = {"page": page}
+        if genre:
+            params["genre"] = genre
+        if provider:
+            params.update({"watchProviders": provider, "watchRegion": self.region})
+        path = "/discover/movies" if media_type == "movie" else "/discover/tv"
+        try:
+            found = await self._seerr().lists(path, params, media_type, language)
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        return await self._filter(found, limit, language)
+
+    async def me(self, user_id: str | None) -> dict[str, Any]:
+        """The user's Seerr account and its request quota."""
+        seerr_id = self.seerr_user(user_id)
+        quota = None
+        if seerr_id is not None and self.client is not None:
+            try:
+                quota = await self.client.quota(seerr_id)
+            except SeerrError:
+                quota = None
+        return {"seerr_id": seerr_id, "quota": quota}
 
     async def request_options(self, media_type: str) -> dict[str, Any]:
         """The servers, quality profiles and root folders a request can go to (administrators)."""
@@ -319,8 +494,69 @@ class MediaHub:
             result = await self._seerr().create_request(body)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        self._seerr().forget_quota(seerr_user)
         self.hass.async_create_task(self.async_refresh())
         return result
+
+    async def manage(self, request_id: int, action: str, body: dict[str, Any] | None = None) -> None:
+        """An administrator's change to a request: retry a failed one, delete it, or change its seasons, server,
+        quality profile or root folder."""
+        client = self._seerr()
+        try:
+            if action == "retry":
+                await client.retry(request_id)
+            elif action == "delete":
+                await client.delete_request(request_id)
+            else:
+                await client.update_request(request_id, body or {})
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        await self.async_refresh()
+
+    async def report(
+        self,
+        media_type: str,
+        tmdb_id: int,
+        *,
+        kind: str,
+        message: str,
+        reporter: str | None,
+        season: int | None = None,
+        episode: int | None = None,
+    ) -> dict[str, Any]:
+        """Report a problem with a title (Seerr issue). Made with the API key: the reporter's name is added."""
+        info = await self.details(media_type, tmdb_id, self.hass.config.language)
+        if not info.get("media_id"):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_in_library")
+        text = message.strip()
+        if reporter:
+            text = f"{text}\n\n— {reporter} ({TITLE_SUFFIX})"
+        body: dict[str, Any] = {"issueType": ISSUE_KINDS[kind], "message": text, "mediaId": info["media_id"]}
+        if media_type == "tv":
+            body.update({"problemSeason": int(season or 0), "problemEpisode": int(episode or 0)})
+        try:
+            result = await self._seerr().create_issue(body)
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        await self.async_refresh()
+        return result
+
+    async def issue_status(self, issue_id: int, resolved: bool) -> None:
+        try:
+            await self._seerr().issue_status(issue_id, resolved)
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        await self.async_refresh()
+
+    async def torrent(self, entry_id: str, torrent_id: int, start: bool) -> None:
+        """Pause or resume a Transmission transfer (the only download client whose transfers Home Assistant drives)."""
+        service = "start_torrent" if start else "stop_torrent"
+        if not self.hass.services.has_service("transmission", service):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
+        await self.hass.services.async_call(
+            "transmission", service, {"entry_id": entry_id, "id": int(torrent_id)}, blocking=True
+        )
+        await self.async_refresh()
 
     async def moderate(self, request_id: int, approve: bool) -> None:
         client = self._seerr()
@@ -345,4 +581,10 @@ class MediaHub:
             options[CONF_UPCOMING_DAYS] = int(changes[CONF_UPCOMING_DAYS])
         if CONF_USERS in changes:
             options[CONF_USERS] = {str(k): v for k, v in changes[CONF_USERS].items() if v not in (None, "")}
+        if CONF_LIMITS in changes:
+            options[CONF_LIMITS] = {str(k): int(v) for k, v in changes[CONF_LIMITS].items() if v not in (None, "")}
+        if CONF_NOTIFY in changes:
+            options[CONF_NOTIFY] = bool(changes[CONF_NOTIFY])
+        if CONF_DISK_ALERT in changes:
+            options[CONF_DISK_ALERT] = float(changes[CONF_DISK_ALERT] or 0)
         self.hass.config_entries.async_update_entry(self.entry, options=options)

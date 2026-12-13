@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Загрузки"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Скоро"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Мало места на диске"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Ваша учётная запись Home Assistant не привязана к учётной записи Seerr: попросите администратора привязать её на вкладке «Настройки» в Media Hub."
+    },
+    "not_in_library": {
+      "message": "Этого названия ещё нет в библиотеке, сообщать не о чем."
+    },
+    "no_torrent_control": {
+      "message": "Этот клиент загрузок нельзя приостановить или возобновить из Media Hub."
+    },
+    "notify_approved": {
+      "message": "«{title}» одобрено: скоро будет загружено."
+    },
+    "notify_declined": {
+      "message": "«{title}» отклонено."
+    },
+    "notify_available": {
+      "message": "«{title}» готово к просмотру."
     }
   }
 }

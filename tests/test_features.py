@@ -1,0 +1,84 @@
+"""The family's extras (similar titles, a person's page, browsing, "Mine", problems) and the administrators' tools."""
+
+from __future__ import annotations
+
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import async_mock_service
+
+from custom_components.media_hub.const import CONF_USERS
+
+from .common import API, mock_seerr, setup_hub
+
+
+async def _ws(client, **msg):
+    await client.send_json_auto_id(msg)
+    return await client.receive_json()
+
+
+def _calls(aioclient_mock, method: str, path: str) -> list:
+    return [c for c in aioclient_mock.mock_calls if c[0] == method and str(c[1]) == f"{API}{path}"]
+
+
+async def test_family(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}})
+    hass_admin_user.groups = []
+    client = await hass_ws_client(hass)
+    related = (await _ws(client, type="media_hub/related", media_type="tv", tmdb_id=1399))["result"]["results"]
+    assert [i["id"] for i in related] == [603]  # no recommendation: the similar titles
+    details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
+    assert details["cast"][0]["id"] == 7 and details["media_id"] == 31
+    person = (await _ws(client, type="media_hub/person", person_id=7))["result"]
+    assert person["name"] == "Robin Vale" and person["titles"][0]["role"] == "Ivy"
+    filters = (await _ws(client, type="media_hub/filters", media_type="movie"))["result"]
+    assert filters["genres"] == [{"id": 18, "name": "Drama"}] and filters["providers"][0]["name"] == "Netflix"
+    browse = await _ws(client, type="media_hub/browse", media_type="movie", genre=18, provider=8)
+    assert browse["result"]["results"][0]["id"] == 603
+    me = (await _ws(client, type="media_hub/me"))["result"]
+    assert me["seerr_id"] == 3 and me["quota"]["movie"]["remaining"] == 3
+    # A problem, reported by anyone: the reporter's name is added (the issue is made with the API key).
+    sent = await _ws(client, type="media_hub/report", media_type="movie", tmdb_id=603, kind="audio", message=" No sound ")
+    assert sent["success"]
+    body = _calls(aioclient_mock, "POST", "/issue")[0][2]
+    assert body["issueType"] == 2 and body["mediaId"] == 31 and body["message"].startswith("No sound\n\n— ")
+    # The administrators' tools are not theirs.
+    for msg in (
+        {"type": "media_hub/manage", "request_id": 42, "action": "delete"},
+        {"type": "media_hub/issue_status", "issue_id": 5, "resolved": True},
+        {"type": "media_hub/torrent", "entry_id": "x", "torrent_id": 1, "start": False},
+    ):
+        assert (await _ws(client, **msg))["error"]["code"] == "unauthorized"
+
+
+async def test_report_not_in_library(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    mock_seerr(aioclient_mock, **{"/movie/603": {"id": 603, "title": "Glass Garden"}})
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    sent = await _ws(client, type="media_hub/report", media_type="movie", tmdb_id=603, kind="video", message="x")
+    assert sent["success"] is False and _calls(aioclient_mock, "POST", "/issue") == []
+
+
+async def test_admin_tools(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    state = (await _ws(client, type="media_hub/state"))["result"]
+    assert state["issues"][0]["id"] == 5 and state["issues"][0]["status"] == "open"
+    assert (await _ws(client, type="media_hub/manage", request_id=42, action="retry"))["success"]
+    assert _calls(aioclient_mock, "POST", "/request/42/retry")
+    update = await _ws(
+        client, type="media_hub/manage", request_id=42, action="update", media_type="tv", seasons=[2], profile_id=6
+    )
+    assert update["success"]
+    put = _calls(aioclient_mock, "PUT", "/request/42")[0][2]
+    assert put["mediaType"] == "tv" and put["seasons"] == [2] and put["profileId"] == 6
+    assert (await _ws(client, type="media_hub/manage", request_id=42, action="delete"))["success"]
+    assert _calls(aioclient_mock, "DELETE", "/request/42")
+    assert (await _ws(client, type="media_hub/issue_status", issue_id=5, resolved=True))["success"]
+    assert _calls(aioclient_mock, "POST", "/issue/5/resolved")
+    # Transfers: only a client whose transfers Home Assistant drives (Transmission).
+    off = await _ws(client, type="media_hub/torrent", entry_id="abc", torrent_id=4, start=False)
+    assert off["success"] is False
+    stopped = async_mock_service(hass, "transmission", "stop_torrent")
+    assert (await _ws(client, type="media_hub/torrent", entry_id="abc", torrent_id=4, start=False))["success"]
+    assert stopped[0].data == {"entry_id": "abc", "id": 4}

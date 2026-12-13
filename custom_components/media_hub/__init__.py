@@ -3,7 +3,11 @@ coming up and downloading, and the server's health — on top of the integration
 
 from __future__ import annotations
 
+import logging
+import secrets
+
 import voluptuous as vol
+from aiohttp import web
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
@@ -20,18 +24,21 @@ from .const import (
     ATTR_SEASONS,
     ATTR_SERVER_ID,
     ATTR_TMDB_ID,
+    CONF_WEBHOOK,
     DOMAIN,
     MEDIA_TYPES,
     SERVICE_APPROVE,
     SERVICE_DECLINE,
     SERVICE_REQUEST,
+    TITLE,
 )
 from .hub import MediaHub
 from .images import MediaHubImageView
 from .panel import async_register_panel, async_unregister_panel
 from .websocket import async_register_websocket
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
+_LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type MediaHubConfigEntry = ConfigEntry[MediaHub]
@@ -103,9 +110,35 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def _async_webhook(hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
+    """Seerr's webhook (a request made, approved, available, an issue…): the state is read again at once, instead of
+    at the next minute. The body itself is not trusted: only the read that follows counts."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED and entry.data.get(CONF_WEBHOOK) == webhook_id:
+            hass.async_create_task(entry.runtime_data.async_refresh())
+    return web.Response(status=200)
+
+
+def _register_webhook(hass: HomeAssistant, entry: MediaHubConfigEntry, hub: MediaHub) -> None:
+    from homeassistant.components import webhook
+
+    webhook_id = entry.data.get(CONF_WEBHOOK)
+    if not webhook_id:
+        webhook_id = secrets.token_hex(16)
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_WEBHOOK: webhook_id})
+    webhook.async_register(hass, DOMAIN, TITLE, webhook_id, _async_webhook, allowed_methods=["POST"])
+    entry.async_on_unload(lambda: webhook.async_unregister(hass, webhook_id))
+    try:
+        hub.webhook_url = webhook.async_generate_url(hass, webhook_id)
+    except Exception:  # noqa: BLE001 - no URL known to Home Assistant: the panel shows the path
+        hub.webhook_url = webhook.async_generate_path(webhook_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: MediaHubConfigEntry) -> bool:
     hub = MediaHub(hass, entry)
     entry.runtime_data = hub
+    if "webhook" in hass.config.components:
+        _register_webhook(hass, entry, hub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await hub.async_start()
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))

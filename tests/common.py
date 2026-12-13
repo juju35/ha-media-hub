@@ -22,9 +22,10 @@ MOVIE = {
     "voteAverage": 7.43,
     "runtime": 112,
     "genres": [{"name": "Drama"}],
-    "credits": {"cast": [{"name": "Robin Vale", "character": "Ivy", "profilePath": "/robin123.jpg"}]},
+    "credits": {"cast": [{"id": 7, "name": "Robin Vale", "character": "Ivy", "profilePath": "/robin123.jpg"}]},
     "relatedVideos": [{"type": "Trailer", "url": "https://www.youtube.com/watch?v=xyz", "site": "YouTube"}],
-    "mediaInfo": {"status": 5, "requests": [{"id": 7}]},
+    "mediaInfo": {"id": 31, "status": 5, "requests": [{"id": 7}]},
+    "releases": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "PG-13"}]}]},
 }
 SERIES = {
     "id": 1399,
@@ -36,7 +37,21 @@ SERIES = {
         {"seasonNumber": 1, "name": "Season 1", "episodeCount": 8},
         {"seasonNumber": 2, "name": "Season 2", "episodeCount": 8},
     ],
-    "mediaInfo": {"status": 4, "seasons": [{"seasonNumber": 1, "status": 5}]},
+    "mediaInfo": {"id": 32, "status": 4, "seasons": [{"seasonNumber": 1, "status": 5}]},
+    "contentRatings": {"results": [{"iso_3166_1": "US", "rating": "TV-MA"}]},
+}
+ISSUES = {
+    "results": [
+        {
+            "id": 5,
+            "issueType": 2,
+            "status": 1,
+            "media": {"tmdbId": 603, "mediaType": "movie"},
+            "createdBy": {"displayName": "Admin"},
+            "comments": [{"message": "No sound after 10 minutes"}],
+            "createdAt": "2026-12-12T20:00:00.000Z",
+        }
+    ]
 }
 REQUESTS = {
     "results": [
@@ -46,7 +61,7 @@ REQUESTS = {
             "type": "tv",
             "createdAt": "2026-12-12T18:00:00.000Z",
             "media": {"tmdbId": 1399, "mediaType": "tv", "status": 2},
-            "requestedBy": {"displayName": "Sam"},
+            "requestedBy": {"displayName": "Sam", "id": 3},
             "seasons": [{"seasonNumber": 2}],
         },
         {
@@ -78,6 +93,20 @@ def mock_seerr(aioclient_mock: AiohttpClientMocker, **over: Any) -> None:
         "/service/radarr": [{"id": 0, "name": "Radarr", "isDefault": True, "activeProfileId": 4}],
         "/service/radarr/0": {"profiles": [{"id": 4, "name": "HD-1080p"}], "rootFolders": [{"path": "/movies"}]},
         "/user": {"results": [{"id": 1, "displayName": "Admin"}, {"id": 3, "displayName": "Sam"}]},
+        "/user/3/quota": {"movie": {"limit": 5, "days": 7, "used": 2, "remaining": 3, "restricted": False}, "tv": {}},
+        "/issue": ISSUES,
+        "/movie/603/recommendations": {"results": [{**SERIES, "mediaType": "tv"}]},
+        "/tv/1399/recommendations": {"results": []},
+        "/tv/1399/similar": {"results": [{**MOVIE, "mediaType": "movie"}]},
+        "/person/7": {"name": "Robin Vale", "profilePath": "/robin123.jpg", "biography": "Actor."},
+        "/person/7/combined_credits": {
+            "cast": [
+                {**MOVIE, "mediaType": "movie", "character": "Ivy", "popularity": 9},
+                {**SERIES, "mediaType": "tv"},
+            ]
+        },
+        "/genres/movie": [{"id": 18, "name": "Drama"}],
+        "/watchproviders/movies": [{"id": 8, "name": "Netflix", "logoPath": "/netflix12.jpg", "displayPriority": 1}],
         **over,
     }
     for path, answer in answers.items():
@@ -85,6 +114,11 @@ def mock_seerr(aioclient_mock: AiohttpClientMocker, **over: Any) -> None:
     aioclient_mock.post(f"{API}/request", json={"id": 99, "status": 1})
     aioclient_mock.post(f"{API}/request/42/approve", json={})
     aioclient_mock.post(f"{API}/request/42/decline", json={})
+    aioclient_mock.post(f"{API}/request/42/retry", json={})
+    aioclient_mock.delete(f"{API}/request/42", json={})
+    aioclient_mock.put(f"{API}/request/42", json={})
+    aioclient_mock.post(f"{API}/issue", json={"id": 6})
+    aioclient_mock.post(f"{API}/issue/5/resolved", json={})
 
 
 async def setup_hub(hass: HomeAssistant, seerr: bool = True, options: dict[str, Any] | None = None) -> MockConfigEntry:

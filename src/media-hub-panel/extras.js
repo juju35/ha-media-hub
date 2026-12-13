@@ -1,0 +1,129 @@
+// ── Extras: browse by genre or platform, a person's page, reporting a problem, the Issues tab, a request's editor ──
+import { mhpEp, mhpEsc, mhpFill, mhpIcon, mhpImage } from "./base.js";
+
+// The kinds of problem a title can be reported for (Seerr's issue types).
+export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
+export var MHP_ISSUE_TONES = { open: "warn", resolved: "ok" };
+// The parental limits offered in the Settings tab ("" : none).
+export var MHP_AGES = ["", 0, 6, 10, 12, 14, 16, 18];
+
+/** The browse bar of the Home tab: films or series, a genre, a platform. */
+export function mhxBrowseBar(panel, t) {
+  const b = panel._browse;
+  const f = b.filters[b.kind] || {};
+  const kinds = ["movie", "tv"]
+    .map((k) => `<button type="button" class="chip${b.kind === k ? " on" : ""}" data-act="browse-kind" data-kind="${k}">${mhpEsc(k === "tv" ? t.series_plural : t.films)}</button>`)
+    .join("");
+  const options = (items, val, none) =>
+    `<option value="">${mhpEsc(none)}</option>${(items || []).map((i) => `<option value="${mhpEsc(i.id)}"${String(val) === String(i.id) ? " selected" : ""}>${mhpEsc(i.name)}</option>`).join("")}`;
+  const active = b.genre || b.provider;
+  return `<div class="browse">${kinds}
+    <select class="sel" data-browse="genre" aria-label="${mhpEsc(t.genre)}">${options(f.genres, b.genre, t.all_genres)}</select>
+    <select class="sel" data-browse="provider" aria-label="${mhpEsc(t.platform)}">${options(f.providers, b.provider, t.all_platforms)}</select>
+    ${active ? `<button type="button" class="btn" data-act="browse-clear">${mhpIcon("close")}${mhpEsc(t.clear)}</button>` : ""}</div>`;
+}
+
+/** The results of a browse (a genre and/or a platform), with a button for the next page. */
+export function mhxBrowseResults(panel, t) {
+  const b = panel._browse;
+  if (!b.items) return `<div class="empty">${mhpEsc(t.loading)}</div>`;
+  if (!b.items.length) return `<div class="empty">${mhpEsc(t.nothing_here)}</div>`;
+  return `<div class="grid">${b.items.map((i) => panel._poster(i, t)).join("")}</div>
+    ${b.more ? `<div class="actions center"><button type="button" class="btn" data-act="browse-more"${b.loading ? " disabled" : ""}>${mhpEsc(b.loading ? t.loading : t.more)}</button></div>` : ""}`;
+}
+
+/** A person's page, in the drawer: photo, name, biography, the titles they were in. */
+export function mhxPerson(panel, det, t) {
+  const p = det.person;
+  const back = `<button type="button" class="btn back" data-act="back">${mhpIcon("left")}${mhpEsc(t.back)}</button>`;
+  const close = `<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
+  if (!p) return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">${close}${back}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
+  const photo = mhpImage(p.photo, "w185");
+  return `<div class="scrim"></div><aside class="drawer person" role="dialog" aria-modal="true" aria-label="${mhpEsc(p.name)}">${close}${back}
+    <div class="dhead plain">${photo ? `<span class="art big face"><img src="${mhpEsc(photo)}" alt="" loading="lazy"></span>` : ""}
+      <div class="dtxt"><h1>${mhpEsc(p.name)}</h1><span class="sub">${mhpEsc(p.known_for || "")}</span></div></div>
+    ${p.biography ? `<p class="overview clamp">${mhpEsc(p.biography)}</p>` : ""}
+    <div class="block"><h3>${mhpEsc(t.filmography)}</h3><div class="grid small">${(p.titles || []).map((i) => panel._poster(i, t)).join("") || `<p class="text">${mhpEsc(t.nothing_here)}</p>`}</div></div>
+  </aside>`;
+}
+
+/** Report a problem: a button, then the kind, the episode (series) and a message. */
+export function mhxReport(det, t) {
+  const r = det.report;
+  if (!det.data?.media_id) return "";
+  if (!r) return `<button type="button" class="btn link" data-act="report">${mhpIcon("warn")}${mhpEsc(t.report)}</button>`;
+  if (r.sent) return `<p class="text ok">${mhpEsc(t.report_sent)}</p>`;
+  const kinds = MHP_ISSUE_KINDS.map((k) => `<button type="button" class="chip${r.kind === k ? " on" : ""}" data-act="report-kind" data-kind="${k}">${mhpEsc(t[`issue_${k}`])}</button>`).join("");
+  const episode =
+    det.type === "tv"
+      ? `<div class="grid2"><label class="field">${mhpEsc(t.season)}<input class="num" type="number" min="0" step="1" data-report="season" value="${mhpEsc(r.season ?? "")}" placeholder="0"></label>
+         <label class="field">${mhpEsc(t.episode)}<input class="num" type="number" min="0" step="1" data-report="episode" value="${mhpEsc(r.episode ?? "")}" placeholder="0"></label></div>`
+      : "";
+  return `<div class="block report"><h3>${mhpEsc(t.report)}</h3><div class="chips">${kinds}</div>${episode}
+    <textarea class="area" rows="3" data-report="message" placeholder="${mhpEsc(t.report_placeholder)}">${mhpEsc(r.message || "")}</textarea>
+    ${r.error ? `<p class="text bad">${mhpEsc(r.error)}</p>` : ""}
+    <div class="actions"><button type="button" class="btn" data-act="report-cancel">${mhpEsc(t.cancel)}</button><button type="button" class="btn primary" data-act="report-send">${mhpEsc(t.send)}</button></div></div>`;
+}
+
+/** The Issues tab: every reported problem; administrators resolve or reopen them. */
+export function mhxIssues(panel, d, t) {
+  const list = d.issues || [];
+  const admin = panel._admin();
+  const lang = panel._lang();
+  const chips = ["open", "resolved", "all"]
+    .map((f) => {
+      const n = f === "all" ? list.length : list.filter((i) => i.status === f).length;
+      return `<button type="button" class="chip${panel._issueFilter === f ? " on" : ""}" data-act="issue-filter" data-filter="${f}">${mhpEsc(t[`if_${f}`])}<span class="n">${n}</span></button>`;
+    })
+    .join("");
+  const rows = list
+    .filter((i) => panel._issueFilter === "all" || i.status === panel._issueFilter)
+    .map((i) => {
+      const when = i.created ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" }).format(new Date(i.created)) : "";
+      const where = i.media_type === "tv" && (i.season || i.episode) ? mhpEp(i.season || 0, i.episode || 0) : "";
+      const busy = panel._busy.has(`issue:${i.id}`);
+      const end = admin
+        ? `<span class="acts">${panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES)}<button type="button" class="btn${i.status === "open" ? " primary" : ""}" data-act="issue-status" data-id="${i.id}" data-resolved="${i.status === "open"}"${busy ? " disabled" : ""}>${mhpEsc(i.status === "open" ? t.resolve : t.reopen)}</button></span>`
+        : panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES);
+      return `<div class="row r-${MHP_ISSUE_TONES[i.status] || "idle"}">
+        <button type="button" class="thumb-btn" data-act="open" data-type="${mhpEsc(i.media_type)}" data-id="${mhpEsc(i.tmdb_id)}" aria-label="${mhpEsc(i.title)}">${panel._art(i, "w185", "thumb")}</button>
+        <span class="txt"><span class="nm">${mhpEsc(i.title)}</span><span class="sub">${mhpEsc([t[`issue_${i.type}`], where].filter(Boolean).join(" · "))}</span><span class="sub wrapline">${mhpEsc(i.message)}</span></span>
+        <span class="cell">${mhpEsc(i.user)}${when ? ` · ${mhpEsc(when)}` : ""}</span>${end}</div>`;
+    })
+    .join("");
+  return `${panel._seerrNote(d, t)}<div class="chips">${chips}</div><div class="list">${rows || `<div class="empty">${mhpEsc(t.no_issues)}</div>`}</div>`;
+}
+
+/** An administrator's editor of a request, under its row: seasons (series), server, quality profile, root folder. */
+export function mhxEditor(panel, ed, t) {
+  if (!ed.details || !ed.options) return `<div class="editor"><p class="text">${mhpEsc(t.loading)}</p></div>`;
+  const pick = ed.pick;
+  const server = (ed.options.servers || []).find((s) => s.id === pick.server_id) || (ed.options.servers || [])[0];
+  const sel = (k, label, items, val) =>
+    `<label class="field">${mhpEsc(label)}<select class="sel" data-edit="${k}"><option value="">${mhpEsc(t.default)}</option>${items.map((i) => `<option value="${mhpEsc(i.v)}"${String(val ?? "") === String(i.v) ? " selected" : ""}>${mhpEsc(i.l)}</option>`).join("")}</select></label>`;
+  const seasons =
+    ed.type === "tv"
+      ? `<div class="seasons inline">${(ed.details.seasons || [])
+          .map((s) => `<label class="season"><input type="checkbox" data-edit-season="${s.number}"${(ed.seasons || []).includes(s.number) ? " checked" : ""}><span class="nm">${mhpEsc(mhpFill(t.season_n, { n: s.number }))}</span><span class="sub">${mhpEsc(t[`st_${s.status}`] || "")}</span></label>`)
+          .join("")}</div>`
+      : "";
+  return `<div class="editor">${seasons}<div class="adv">
+    ${sel("server_id", t.server, (ed.options.servers || []).map((s) => ({ v: s.id, l: s.name })), pick.server_id)}
+    ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
+    ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}</div>
+    <div class="actions"><button type="button" class="btn" data-act="edit-cancel">${mhpEsc(t.cancel)}</button><button type="button" class="btn primary" data-act="edit-save">${mhpEsc(t.save)}</button></div></div>`;
+}
+
+/** The quota line of the Requests tab ("Films: 3 of 5 left over 7 days"). */
+export function mhxQuota(me, t) {
+  const q = me?.quota;
+  if (!q) return "";
+  const line = (kind, label) => {
+    const x = q[kind];
+    if (!x?.limit) return "";
+    return `<span class="chip static${x.restricted ? " t-bad" : ""}">${mhpEsc(label)} <b>${mhpEsc(mhpFill(t.quota_left, { left: x.remaining ?? 0, limit: x.limit, days: x.days || 7 }))}</b></span>`;
+  };
+  const parts = [line("movie", t.films), line("tv", t.series_plural)].filter(Boolean).join("");
+  return parts ? `<div class="chips quota"><span class="sub">${mhpEsc(t.my_quota)}</span>${parts}</div>` : "";
+}
+

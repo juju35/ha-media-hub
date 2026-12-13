@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Downloads"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Upcoming"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Low disk space"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Your Home Assistant account isn't linked to a Seerr account: ask an administrator to link it in Media Hub's Settings tab."
+    },
+    "not_in_library": {
+      "message": "This title isn't in the library yet, so there is nothing to report."
+    },
+    "no_torrent_control": {
+      "message": "This download client can't be paused or resumed from Media Hub."
+    },
+    "notify_approved": {
+      "message": "“{title}” was approved: it will be downloaded soon."
+    },
+    "notify_declined": {
+      "message": "“{title}” was declined."
+    },
+    "notify_available": {
+      "message": "“{title}” is ready to watch."
     }
   }
 }

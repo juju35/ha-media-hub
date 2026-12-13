@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Prenosi"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Kmalu"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Malo prostora na disku"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Vaš račun Home Assistant ni povezan z nobenim računom Seerr: prosite skrbnika, naj ga poveže na zavihku Nastavitve v Media Hub."
+    },
+    "not_in_library": {
+      "message": "Tega naslova še ni v knjižnici, zato ni česa prijaviti."
+    },
+    "no_torrent_control": {
+      "message": "Tega odjemalca za prenos ni mogoče zaustaviti ali nadaljevati iz Media Hub."
+    },
+    "notify_approved": {
+      "message": "»{title}« je odobren: kmalu bo prenesen."
+    },
+    "notify_declined": {
+      "message": "»{title}« je zavrnjen."
+    },
+    "notify_available": {
+      "message": "»{title}« je pripravljen za ogled."
     }
   }
 }

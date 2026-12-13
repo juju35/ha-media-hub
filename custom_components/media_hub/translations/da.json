@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Downloads"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Kommende"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Lidt diskplads"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Din Home Assistant-konto er ikke koblet til en Seerr-konto: bed en administrator om at koble den under fanen Indstillinger i Media Hub."
+    },
+    "not_in_library": {
+      "message": "Denne titel er ikke i biblioteket endnu, så der er intet at rapportere."
+    },
+    "no_torrent_control": {
+      "message": "Denne downloadklient kan ikke sættes på pause eller genoptages fra Media Hub."
+    },
+    "notify_approved": {
+      "message": "“{title}” blev godkendt: den downloades snart."
+    },
+    "notify_declined": {
+      "message": "“{title}” blev afvist."
+    },
+    "notify_available": {
+      "message": "“{title}” er klar til at blive set."
     }
   }
 }

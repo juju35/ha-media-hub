@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Sťahovanie"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Čoskoro"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Málo miesta na disku"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Váš účet Home Assistant nie je prepojený so žiadnym účtom Seerr: požiadajte správcu o prepojenie na karte Nastavenia v Media Hub."
+    },
+    "not_in_library": {
+      "message": "Tento titul ešte nie je v knižnici, nie je čo nahlásiť."
+    },
+    "no_torrent_control": {
+      "message": "Tohto klienta sťahovania nemožno pozastaviť ani obnoviť z Media Hub."
+    },
+    "notify_approved": {
+      "message": "„{title}“ bol schválený: čoskoro sa stiahne."
+    },
+    "notify_declined": {
+      "message": "„{title}“ bol zamietnutý."
+    },
+    "notify_available": {
+      "message": "„{title}“ je pripravený na pozeranie."
     }
   }
 }

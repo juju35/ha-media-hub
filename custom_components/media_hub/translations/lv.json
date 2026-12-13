@@ -76,6 +76,16 @@
       "downloads": {
         "name": "Lejupielādes"
       }
+    },
+    "calendar": {
+      "upcoming": {
+        "name": "Drīzumā"
+      }
+    },
+    "binary_sensor": {
+      "low_disk_space": {
+        "name": "Maz vietas diskā"
+      }
     }
   },
   "services": {
@@ -146,6 +156,21 @@
     },
     "no_seerr_account": {
       "message": "Jūsu Home Assistant konts nav saistīts ar Seerr kontu: lūdziet administratoram to sasaistīt Media Hub cilnē Iestatījumi."
+    },
+    "not_in_library": {
+      "message": "Šī nosaukuma vēl nav bibliotēkā, nav par ko ziņot."
+    },
+    "no_torrent_control": {
+      "message": "Šo lejupielādes klientu nevar apturēt vai atsākt no Media Hub."
+    },
+    "notify_approved": {
+      "message": "“{title}” ir apstiprināts: drīz tiks lejupielādēts."
+    },
+    "notify_declined": {
+      "message": "“{title}” ir noraidīts."
+    },
+    "notify_available": {
+      "message": "“{title}” ir gatavs skatīšanai."
     }
   }
 }

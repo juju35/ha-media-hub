@@ -16,6 +16,7 @@ import {
   mhpIcon,
   mhpImage,
 } from "./base.js";
+import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
 import { mediaHubScene } from "./scene.js";
@@ -90,6 +91,12 @@ export class MediaHubPanel extends HTMLElement {
     this._done = {};
     this._confirm = null;
     this._users = null;
+    this._me = null;
+    this._edit = null;
+    this._confirmDel = null;
+    this._issueFilter = "open";
+    // Home's browse bar: films or series, a genre and/or a platform, the pages read so far.
+    this._browse = { kind: "movie", genre: "", provider: "", page: 1, items: null, more: false, filters: {} };
     this._tab = new URLSearchParams(location.search).get("tab") || "home";
     this._parts = new Map();
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
@@ -182,6 +189,59 @@ export class MediaHubPanel extends HTMLElement {
     this._render(true);
     if (this._data?.seerr?.configured && (!this._rows || Date.now() - (this._homeAt || 0) > MHP_HOME_MS)) this._loadHome();
     if (this._tab === "settings" && !this._users && this._admin()) this._loadUsers();
+    if (this._tab === "requests") this._loadMe();
+    if (this._tab === "home" && this._data?.seerr?.configured && !this._browse.filters[this._browse.kind]) this._loadFilters();
+  }
+
+  async _loadMe() {
+    try {
+      this._me = await this._hass.callWS({ type: "media_hub/me" });
+    } catch (_err) {
+      this._me = null;
+    }
+    this._render();
+  }
+
+  async _loadFilters() {
+    const b = this._browse;
+    const kind = b.kind;
+    b.filters[kind] = b.filters[kind] || {};
+    try {
+      b.filters[kind] = await this._hass.callWS({ type: "media_hub/filters", media_type: kind, language: this._lang() });
+    } catch (_err) {
+      b.filters[kind] = { genres: [], providers: [] };
+    }
+    this._render();
+  }
+
+  async _loadBrowse(more = false) {
+    const b = this._browse;
+    if (!b.genre && !b.provider) {
+      b.items = null;
+      this._render();
+      return;
+    }
+    b.page = more ? b.page + 1 : 1;
+    if (!more) b.items = null;
+    b.loading = true;
+    this._render();
+    const msg = { type: "media_hub/browse", media_type: b.kind, page: b.page, language: this._lang() };
+    if (b.genre) msg.genre = Number(b.genre);
+    if (b.provider) msg.provider = Number(b.provider);
+    const ask = JSON.stringify(msg);
+    b.asked = ask;
+    try {
+      const r = await this._hass.callWS(msg);
+      if (b.asked !== ask) return;
+      const found = r.results || [];
+      b.items = more ? [...(b.items || []), ...found] : found;
+      b.more = found.length >= 10;
+    } catch (_err) {
+      b.items = b.items || [];
+      b.more = false;
+    }
+    b.loading = false;
+    this._render();
   }
 
   async _loadHome() {
@@ -218,6 +278,8 @@ export class MediaHubPanel extends HTMLElement {
     }
     this._render();
     if (tab === "settings" && !this._users) this._loadUsers();
+    if (tab === "requests") this._loadMe();
+    if (tab === "home" && this._data?.seerr?.configured && !this._browse.filters[this._browse.kind]) this._loadFilters();
   }
 
   _toastShow(text) {
@@ -247,9 +309,10 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
-  async _open(type, id) {
+  // `inside`: opened from the drawer (a similar title, a person's title): Back returns to the page it came from.
+  async _open(type, id, inside = false) {
     if (!type || !id) return;
-    this._detail = { type, id: Number(id), data: null, seasons: null, options: null, pick: {} };
+    this._detail = { type, id: Number(id), data: null, seasons: null, options: null, pick: {}, back: inside ? this._detail : null };
     this._render();
     const d = this._detail;
     try {
@@ -259,6 +322,71 @@ export class MediaHubPanel extends HTMLElement {
     }
     if (this._detail === d) this._render();
     this.shadowRoot.querySelector(".drawer .x")?.focus({ preventScroll: true });
+    if (!d.data) return;
+    try {
+      const r = await this._hass.callWS({ type: "media_hub/related", media_type: type, tmdb_id: Number(id), language: this._lang() });
+      d.related = r.results || [];
+    } catch (_err) {
+      d.related = [];
+    }
+    if (this._detail === d) this._render();
+  }
+
+  // A person's page in the drawer; Back returns to the title it was opened from.
+  async _openPerson(id) {
+    const det = { personId: Number(id), person: null, back: this._detail };
+    this._detail = det;
+    this._render();
+    try {
+      det.person = await this._hass.callWS({ type: "media_hub/person", person_id: Number(id), language: this._lang() });
+    } catch (err) {
+      det.error = err?.message || String(err);
+    }
+    if (this._detail === det) this._render();
+    const box = this.shadowRoot.querySelector(".drawer");
+    if (box) box.scrollTop = 0;
+  }
+
+  async _sendReport() {
+    const d = this._detail;
+    const r = d?.report;
+    if (!r) return;
+    const t = this._t();
+    if (!String(r.message || "").trim()) {
+      r.error = t.report_empty;
+      this._render();
+      return;
+    }
+    const msg = { type: "media_hub/report", media_type: d.type, tmdb_id: d.id, kind: r.kind, message: r.message.trim() };
+    if (d.type === "tv") {
+      if (r.season) msg.season = Number(r.season);
+      if (r.episode) msg.episode = Number(r.episode);
+    }
+    const ok = await this._ws(msg, `report:${d.id}`, t.report_sent);
+    if (ok && this._detail === d) {
+      d.report = { sent: true };
+      this._render();
+    }
+  }
+
+  async _openEditor(el) {
+    const id = Number(el.dataset.id);
+    const req = (this._data?.requests || []).find((r) => r.id === id);
+    if (!req) return;
+    const ed = { id, type: req.type, tmdb_id: req.tmdb_id, seasons: [...(req.seasons || [])], details: null, options: null,
+      pick: { server_id: req.server_id ?? undefined, profile_id: req.profile_id ?? undefined, root_folder: req.root_folder ?? undefined } };
+    this._edit = ed;
+    this._render();
+    try {
+      [ed.details, ed.options] = await Promise.all([
+        this._hass.callWS({ type: "media_hub/details", media_type: req.type, tmdb_id: req.tmdb_id, language: this._lang() }),
+        this._hass.callWS({ type: "media_hub/request_options", media_type: req.type }),
+      ]);
+    } catch (_err) {
+      ed.details = ed.details || { seasons: [] };
+      ed.options = ed.options || { servers: [] };
+    }
+    if (this._edit === ed) this._render();
   }
 
   async _requestOptions() {
@@ -311,7 +439,7 @@ export class MediaHubPanel extends HTMLElement {
 
   _key(ev) {
     if (ev.key === "Escape" && this._detail) {
-      this._detail = null;
+      this._detail = this._detail.back || null;
       this._render();
       return;
     }
@@ -327,6 +455,8 @@ export class MediaHubPanel extends HTMLElement {
 
   _input(ev) {
     if (ev.target?.id === "q") this._search(ev.target.value);
+    // The report's fields are kept as typed, without redrawing (the field keeps its focus).
+    else if (ev.target?.dataset?.report && this._detail?.report) this._detail.report[ev.target.dataset.report] = ev.target.value;
   }
 
   _change(ev) {
@@ -344,9 +474,30 @@ export class MediaHubPanel extends HTMLElement {
       d.pick[key] = el.type === "checkbox" ? el.checked : key === "root_folder" ? el.value : el.value === "" ? "" : Number(el.value);
       if (key === "server_id") d.pick = { server_id: d.pick.server_id, is_4k: d.pick.is_4k };
       this._render();
+    } else if (el.dataset?.browse) {
+      this._browse[el.dataset.browse] = el.value;
+      this._loadBrowse();
+    } else if (el.dataset?.editSeason && this._edit) {
+      const n = Number(el.dataset.editSeason);
+      const set = new Set(this._edit.seasons || []);
+      if (el.checked) set.add(n);
+      else set.delete(n);
+      this._edit.seasons = [...set].sort((a, b) => a - b);
+      this._render();
+    } else if (el.dataset?.edit && this._edit) {
+      const key = el.dataset.edit;
+      this._edit.pick[key] = el.value === "" ? undefined : key === "root_folder" ? el.value : Number(el.value);
+      if (key === "server_id") this._edit.pick = { server_id: this._edit.pick.server_id };
+      this._render();
     } else if (el.dataset?.opt) {
       const key = el.dataset.opt;
-      if (key === "users") {
+      if (key === "age_limits") {
+        const limits = { ...(this._draft.age_limits ?? this._data?.options?.age_limits ?? {}) };
+        if (el.value === "") delete limits[el.dataset.user];
+        else limits[el.dataset.user] = Number(el.value);
+        this._draft.age_limits = limits;
+      } else if (key === "disk_alert_gb") this._draft.disk_alert_gb = Math.max(0, Number(el.value) || 0);
+      else if (key === "users") {
         const users = { ...(this._draft.users ?? this._data?.options?.users ?? {}) };
         if (el.value === "") delete users[el.dataset.user];
         else users[el.dataset.user] = Number(el.value);
@@ -363,6 +514,7 @@ export class MediaHubPanel extends HTMLElement {
 
   _click(ev) {
     const el = ev.composedPath().find((n) => n?.dataset?.act);
+    if (el && this._extraClick(el)) return;
     if (!el) {
       if (ev.target?.classList?.contains("scrim")) {
         this._detail = null;
@@ -384,7 +536,7 @@ export class MediaHubPanel extends HTMLElement {
         q.value = "";
         q.focus();
       }
-    } else if (act === "open") this._open(el.dataset.type, el.dataset.id);
+    } else if (act === "open") this._open(el.dataset.type, el.dataset.id, !!el.closest(".drawer"));
     else if (act === "close") {
       this._detail = null;
       this._render();
@@ -418,6 +570,77 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
+  // The acts of the browse bar, a person's page, a report, the request editor, the issues and the downloads.
+  _extraClick(el) {
+    const t = this._t();
+    const act = el.dataset.act;
+    const d = this._detail;
+    const b = this._browse;
+    if (act === "person") this._openPerson(el.dataset.id);
+    else if (act === "back") {
+      this._detail = d?.back || null;
+      this._render();
+    } else if (act === "report" && d) {
+      d.report = { kind: "video", message: "" };
+      this._render();
+      this.shadowRoot.querySelector('[data-report="message"]')?.focus();
+    } else if (act === "report-kind" && d?.report) {
+      d.report.kind = el.dataset.kind;
+      this._render();
+    } else if (act === "report-cancel" && d) {
+      d.report = null;
+      this._render();
+    } else if (act === "report-send") this._sendReport();
+    else if (act === "browse-kind") {
+      if (b.kind === el.dataset.kind) return true;
+      Object.assign(b, { kind: el.dataset.kind, genre: "", provider: "", items: null });
+      this._render();
+      if (!b.filters[b.kind]) this._loadFilters();
+    } else if (act === "browse-clear") {
+      Object.assign(b, { genre: "", provider: "", items: null });
+      this._render();
+    } else if (act === "browse-more") this._loadBrowse(true);
+    else if (act === "retry") this._ws({ type: "media_hub/manage", request_id: Number(el.dataset.id), action: "retry" }, `mod:${el.dataset.id}`, t.retried_ok);
+    else if (act === "delete") {
+      this._confirmDel = Number(el.dataset.id);
+      this._render();
+    } else if (act === "delete-yes") {
+      const id = this._confirmDel;
+      this._confirmDel = null;
+      this._ws({ type: "media_hub/manage", request_id: id, action: "delete" }, `mod:${id}`, t.deleted_ok);
+    } else if (act === "delete-no") {
+      this._confirmDel = null;
+      this._render();
+    } else if (act === "edit") this._openEditor(el);
+    else if (act === "edit-cancel") {
+      this._edit = null;
+      this._render();
+    } else if (act === "edit-save" && this._edit) {
+      const ed = this._edit;
+      const msg = { type: "media_hub/manage", request_id: ed.id, action: "update", media_type: ed.type };
+      if (ed.type === "tv" && ed.seasons?.length) msg.seasons = ed.seasons;
+      for (const [k, v] of Object.entries(ed.pick)) if (v !== undefined && v !== "") msg[k] = v;
+      this._edit = null;
+      this._ws(msg, `mod:${ed.id}`, t.saved);
+    } else if (act === "issue-filter") {
+      this._issueFilter = el.dataset.filter;
+      this._render();
+    } else if (act === "issue-status") {
+      const resolved = el.dataset.resolved === "true";
+      this._ws({ type: "media_hub/issue_status", issue_id: Number(el.dataset.id), resolved }, `issue:${el.dataset.id}`, resolved ? t.resolved_ok : t.reopened_ok);
+    } else if (act === "torrent") {
+      const start = el.dataset.start === "true";
+      this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
+    } else if (act === "notify-toggle") {
+      const now = this._draft.notify_requester ?? this._data?.options?.notify_requester ?? true;
+      this._draft.notify_requester = !now;
+      this._render();
+    } else if (act === "copy") {
+      navigator.clipboard?.writeText(el.dataset.text || "").then(() => this._toastShow(t.copied), () => {});
+    } else return false;
+    return true;
+  }
+
   // Rewrites one part of the page only when its markup changed, keeping where the user was in it: each carousel's
   // horizontal scroll (by its data-row), the drawer's scroll and the focused field (by its data-* key) — a state
   // refresh (a stream's progress, every minute) or a season ticked must not throw them back to the start.
@@ -448,6 +671,7 @@ export class MediaHubPanel extends HTMLElement {
       icons: {
         home: "mdi:home-outline",
         requests: "mdi:movie-open-plus-outline",
+        issues: "mdi:alert-circle-outline",
         calendar: "mdi:calendar-month-outline",
         downloads: "mdi:download-outline",
         server: "mdi:server-outline",
@@ -499,14 +723,15 @@ export class MediaHubPanel extends HTMLElement {
       `${d?.seerr?.configured ? `<button class="round" type="button" data-act="find" title="${mhpEsc(t.search)}" aria-label="${mhpEsc(t.search)}">${mhpIcon("search")}</button>` : ""}
       <button class="round${this._busy.has("refresh") ? " spinning" : ""}" type="button" data-act="refresh" title="${mhpEsc(t.refresh)}" aria-label="${mhpEsc(t.refresh)}">${mhpIcon("refresh")}</button>`,
     );
-    const badge = { requests: pending, downloads: Number(counts.downloads) || 0 };
+    const openIssues = (d?.issues || []).filter((i) => i.status === "open").length;
+    const badge = { requests: pending, issues: this._admin() ? openIssues : 0, downloads: Number(counts.downloads) || 0 };
     this._set(
       ".tabs",
       tabs
         .map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? " on" : ""}" aria-selected="${tab === this._tab}" tabindex="${tab === this._tab ? 0 : -1}" data-act="tab" data-tab="${tab}">${mhpEsc(t[`tab_${tab}`])}${badge[tab] ? `<span class="cnt">${badge[tab] > 99 ? "99+" : badge[tab]}</span>` : ""}</button>`)
         .join(""),
     );
-    const body = !d ? `<div class="empty">${mhpEsc(this._error || t.loading)}</div>` : this[`_${this._tab}`](d, t);
+    const body = !d ? `<div class="empty">${mhpEsc(this._error || t.loading)}</div>` : this._tab === "issues" ? mhxIssues(this, d, t) : this[`_${this._tab}`](d, t);
     // A refresh leaves the Settings form alone while it is being edited (the field typed in keeps its focus).
     const active = this.shadowRoot.activeElement;
     const editing = this._tab === "settings" && (Object.keys(this._draft).length > 0 || (active && /^(INPUT|SELECT)$/.test(active.tagName)));
@@ -521,7 +746,7 @@ export class MediaHubPanel extends HTMLElement {
     const clear = bar.querySelector(".x");
     clear.hidden = !this._query;
     clear.setAttribute("aria-label", t.search_clear);
-    this._set(".drawer-box", this._detail ? this._drawer(this._detail, t) : "");
+    this._set(".drawer-box", !this._detail ? "" : "personId" in this._detail ? mhxPerson(this, this._detail, t) : this._drawer(this._detail, t));
     const toast = this.shadowRoot.querySelector(".toast");
     toast.textContent = this._toast || "";
     toast.hidden = !this._toast;
@@ -545,6 +770,11 @@ export class MediaHubPanel extends HTMLElement {
   _tag(status, t) {
     const tone = MHP_TONES[status] || "idle";
     return `<span class="tag t-${tone}">${mhpEsc(t[`st_${status}`] || status)}</span>`;
+  }
+
+  // A tag in the tone a table gives a status.
+  _tag2(status, label, tones) {
+    return `<span class="tag t-${tones[status] || "idle"}">${mhpEsc(label || status)}</span>`;
   }
 
   _art(item, size, cls) {
@@ -603,9 +833,11 @@ export class MediaHubPanel extends HTMLElement {
         : items.length
           ? `<h2>${mhpEsc(mhpFill(t.results_for, { q: r.query }))}</h2><div class="grid">${items.map((i) => this._poster(i, t)).join("")}</div>`
           : `<div class="empty">${mhpEsc(r.error || mhpFill(t.search_none, { q: r.query }))}</div>`;
+    } else if (this._browse.genre || this._browse.provider) {
+      content = `${mhxBrowseBar(this, t)}${mhxBrowseResults(this, t)}`;
     } else {
       const rows = this._rows;
-      content = !rows ? `<div class="empty">${mhpEsc(t.loading)}</div>` : `${playing}${MHP_ROWS.map((k) => this._strip(k, t[`row_${k}`], rows[k], t)).join("")}`;
+      content = !rows ? `<div class="empty">${mhpEsc(t.loading)}</div>` : `${playing}${mhxBrowseBar(this, t)}${MHP_ROWS.map((k) => this._strip(k, t[`row_${k}`], rows[k], t)).join("")}`;
     }
     return `${this._seerrNote(d, t)}${content}`;
   }
@@ -614,11 +846,16 @@ export class MediaHubPanel extends HTMLElement {
     if (!d.seerr?.configured) return this._seerrNote(d, t);
     const list = d.requests || [];
     const admin = this._admin();
-    const chips = MHP_FILTERS.map((f) => {
-      const n = f === "all" ? list.length : list.filter((r) => r.status === f).length;
-      return `<button type="button" class="chip${this._filter === f ? " on" : ""}" data-act="filter" data-filter="${f}">${mhpEsc(t[`f_${f}`])}<span class="n">${n}</span></button>`;
-    }).join("");
-    const shown = list.filter((r) => this._filter === "all" || r.status === this._filter);
+    // "Mine": the requests of the user's Seerr account (shown once the user has one).
+    const mine = this._me?.seerr_id;
+    const match = (r, f) => f === "all" || (f === "mine" ? mine != null && r.user_id === mine : r.status === f);
+    const chips = MHP_FILTERS.filter((f) => (f !== "mine" || mine != null) && (f !== "failed" || list.some((r) => r.status === "failed")))
+      .map((f) => {
+        const n = list.filter((r) => match(r, f)).length;
+        return `<button type="button" class="chip${this._filter === f ? " on" : ""}" data-act="filter" data-filter="${f}">${mhpEsc(t[`f_${f}`])}<span class="n">${n}</span></button>`;
+      })
+      .join("");
+    const shown = list.filter((r) => match(r, this._filter));
     const lang = this._lang();
     const rows = shown
       .map((r) => {
@@ -634,15 +871,25 @@ export class MediaHubPanel extends HTMLElement {
               ? `<span class="confirm"><span class="sub">${mhpEsc(mhpFill(t.decline_confirm, { title: r.title }))}</span><button type="button" class="btn danger" data-act="decline-yes">${mhpEsc(t.decline)}</button><button type="button" class="btn" data-act="decline-no">${mhpEsc(t.cancel)}</button></span>`
               : `<span class="acts"><button type="button" class="btn primary${busy ? " spin" : ""}" data-act="approve" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("ok")}${mhpEsc(t.approve)}</button><button type="button" class="btn danger" data-act="decline" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("close")}${mhpEsc(t.decline)}</button></span>`;
         } else if (done) end = `<span class="tag t-${done === t.approved_ok ? "info" : "bad"}">${mhpEsc(done)}</span>`;
-        return `<div class="row r-${MHP_TONES[r.status] || "idle"}">
+        // An administrator's other tools: retry a failed request, change or delete any request.
+        let tools = "";
+        if (admin && !done) {
+          tools =
+            this._confirmDel === r.id
+              ? `<span class="confirm"><span class="sub">${mhpEsc(mhpFill(t.delete_confirm, { title: r.title }))}</span><button type="button" class="btn danger" data-act="delete-yes">${mhpEsc(t.delete)}</button><button type="button" class="btn" data-act="delete-no">${mhpEsc(t.cancel)}</button></span>`
+              : `<span class="tools">${r.status === "failed" ? `<button type="button" class="btn primary" data-act="retry" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("refresh")}${mhpEsc(t.retry)}</button>` : ""}${["pending", "approved", "failed"].includes(r.status) ? `<button type="button" class="round sm" data-act="edit" data-id="${r.id}" aria-label="${mhpEsc(t.edit)}" title="${mhpEsc(t.edit)}">${mhpIcon("edit")}</button>` : ""}<button type="button" class="round sm" data-act="delete" data-id="${r.id}" aria-label="${mhpEsc(t.delete)}" title="${mhpEsc(t.delete)}">${mhpIcon("trash")}</button></span>`;
+        }
+        const editor = this._edit?.id === r.id ? mhxEditor(this, this._edit, t) : "";
+        return `<div class="row r-${MHP_TONES[r.status] || "idle"}${editor ? " editing" : ""}">
           <button type="button" class="thumb-btn" data-act="open" data-type="${mhpEsc(r.type)}" data-id="${mhpEsc(r.tmdb_id)}" aria-label="${mhpEsc(r.title)}">${this._art(r, "w185", "thumb")}</button>
           <span class="txt"><span class="nm">${mhpEsc(r.title)}</span><span class="sub">${mhpEsc(sub)}</span></span>
           <span class="cell">${mhpEsc(r.user)}${when ? ` · ${mhpEsc(when)}` : ""}</span>
-          ${end}
+          <span class="ends">${end}${tools}</span>${editor}
         </div>`;
       })
       .join("");
-    return `${this._seerrNote(d, t)}<div class="chips">${chips}</div><div class="list">${rows || `<div class="empty">${mhpEsc(t.no_requests)}</div>`}</div>`;
+    const need = d.needs_account ? `<div class="card note warn"><p class="text">${mhpEsc(t.no_account)}</p></div>` : "";
+    return `${this._seerrNote(d, t)}${need}${mhxQuota(this._me, t)}<div class="chips">${chips}</div><div class="list">${rows || `<div class="empty">${mhpEsc(t.no_requests)}</div>`}</div>`;
   }
 
   _calendar(d, t) {
@@ -688,9 +935,14 @@ export class MediaHubPanel extends HTMLElement {
       .map((i) => {
         const sub = [mhpEp(i.season, i.number), MHP_APPS[i.app] || i.app, i.eta && i.eta !== "None" ? mhpFill(t.eta, { t: i.eta }) : "", i.status].filter(Boolean).join(" · ");
         const pct = i.progress == null ? "" : `<span class="prog dl"><span style="width:${Math.round(i.progress)}%"></span></span>`;
-        return `<div class="row slim"><span class="app"><img src="${mhpEsc(mhpBrand(i.app, dark))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+        // A Transmission transfer: paused or resumed by an administrator.
+        const ctl =
+          this._admin() && i.entry_id && i.id != null
+            ? `<button type="button" class="round sm" data-act="torrent" data-entry="${mhpEsc(i.entry_id)}" data-id="${mhpEsc(i.id)}" data-start="${!!i.paused}" aria-label="${mhpEsc(i.paused ? t.resume : t.pause)}" title="${mhpEsc(i.paused ? t.resume : t.pause)}"${this._busy.has(`torrent:${i.id}`) ? " disabled" : ""}>${mhpIcon(i.paused ? "play" : "pause")}</button>`
+            : "";
+        return `<div class="row slim${ctl ? " ctl" : ""}"><span class="app"><img src="${mhpEsc(mhpBrand(i.app, dark))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
           <span class="txt"><span class="nm">${mhpEsc(i.title)}</span><span class="sub">${mhpEsc(sub)}</span>${pct}</span>
-          <span class="cell end">${i.progress == null ? "" : `${Math.round(i.progress)} %`}</span></div>`;
+          <span class="cell end">${i.paused ? mhpEsc(t.paused) : i.progress == null ? "" : `${Math.round(i.progress)} %`}</span>${ctl}</div>`;
       })
       .join("");
     return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}<div class="list">${rows || `<div class="empty">${mhpEsc(t.no_downloads)}</div>`}</div>`;
@@ -732,7 +984,8 @@ export class MediaHubPanel extends HTMLElement {
       .map((x) => {
         const used = x.total ? Math.round((1 - x.free / x.total) * 100) : null;
         const text = x.total ? mhpFill(t.free_of, { free: mhpSize(x.free, x.unit), total: mhpSize(x.total, x.unit) }) : mhpFill(t.free, { free: mhpSize(x.free, x.unit) });
-        return `<div class="disk"><span class="nm">${mhpEsc(x.path)}</span><span class="sub">${mhpEsc(text)}</span>${used == null ? "" : `<span class="prog${used > 90 ? " full" : ""}"><span style="width:${used}%"></span></span>`}</div>`;
+        const low = (d.low_disks || []).includes(x.path);
+        return `<div class="disk${low ? " low" : ""}"><span class="nm">${mhpEsc(x.path)}${low ? ` <span class="tag t-bad">${mhpEsc(t.low_space)}</span>` : ""}</span><span class="sub">${mhpEsc(text)}</span>${used == null ? "" : `<span class="prog${used > 90 || low ? " full" : ""}"><span style="width:${used}%"></span></span>`}</div>`;
       })
       .join("");
     const dark = this._dark();
@@ -761,18 +1014,30 @@ export class MediaHubPanel extends HTMLElement {
     const radios = ["everyone", "admins"].map((v) => `<button type="button" class="chip${who === v ? " on" : ""}" data-act="requests-for" data-value="${v}">${mhpEsc(t[v === "everyone" ? "req_everyone" : "req_admins"])}</button>`).join("");
     const u = this._users;
     const users = opts.users || {};
+    const limits = opts.age_limits || {};
+    // A user's parental limit (administrators have none: they see everything).
+    const ages = (h) =>
+      h.admin
+        ? `<span class="sub">${mhpEsc(t.no_limit)}</span>`
+        : `<select class="sel" data-opt="age_limits" data-user="${mhpEsc(h.id)}" aria-label="${mhpEsc(t.age_limit)}">${MHP_AGES.map((a) => `<option value="${a}"${String(limits[h.id] ?? "") === String(a) ? " selected" : ""}>${mhpEsc(a === "" ? t.no_limit : mhpFill(t.age_n, { n: a }))}</option>`).join("")}</select>`;
     let mapping = `<p class="text">${mhpEsc(t.loading)}</p>`;
     if (u && !d.seerr?.configured) mapping = `<p class="text">${mhpEsc(t.no_seerr_text)}</p>`;
     else if (u) {
       const choice = (key) =>
         `<select class="sel" data-opt="users" data-user="${mhpEsc(key)}"><option value="">${mhpEsc(key === "*" ? t.no_one : t.others)}</option>${(u.seerr || []).map((s) => `<option value="${mhpEsc(s.id)}"${Number(users[key]) === s.id ? " selected" : ""}>${mhpEsc(s.name)}</option>`).join("")}</select>`;
-      mapping = `<div class="map">${(u.ha || []).map((h) => `<label class="maprow"><span class="nm">${mhpEsc(h.name)}</span>${choice(h.id)}</label>`).join("")}<label class="maprow"><span class="nm">${mhpEsc(t.others)}</span>${choice("*")}</label></div>`;
+      mapping = `<div class="map"><div class="maprow head"><span></span><span class="sub">${mhpEsc(t.seerr_account)}</span><span class="sub">${mhpEsc(t.age_limit)}</span></div>${(u.ha || []).map((h) => `<div class="maprow"><span class="nm">${mhpEsc(h.name)}</span>${choice(h.id)}${ages(h)}</div>`).join("")}<div class="maprow"><span class="nm">${mhpEsc(t.others)}</span>${choice("*")}<span></span></div></div>`;
     }
     return `<div class="cols"><div class="col">
       <div class="card"><h3>${mhpEsc(t.settings_requests)}</h3><div class="chips">${radios}</div><p class="text">${mhpEsc(t.req_note)}</p></div>
       <div class="card"><h3>${mhpEsc(t.settings_days)}</h3><input class="num" type="number" min="1" max="30" step="1" data-opt="upcoming_days" value="${mhpEsc(opts.upcoming_days || 14)}"></div>
+      <div class="card"><h3>${mhpEsc(t.settings_notify)}</h3>
+        <button type="button" class="chip${opts.notify_requester !== false ? " on" : ""}" data-act="notify-toggle" aria-pressed="${opts.notify_requester !== false}">${mhpEsc(opts.notify_requester !== false ? t.on : t.off)}</button>
+        <p class="text">${mhpEsc(t.notify_note)}</p></div>
+      <div class="card"><h3>${mhpEsc(t.settings_disk)}</h3><span class="inline"><input class="num" type="number" min="0" step="10" data-opt="disk_alert_gb" value="${mhpEsc(opts.disk_alert_gb || 0)}"> GB</span>
+        <p class="text">${mhpEsc(t.disk_note)}</p></div>
       </div><div class="col wide">
-      <div class="card"><h3>${mhpEsc(t.settings_users)}</h3><p class="text">${mhpEsc(t.users_note)}</p>${mapping}</div>
+      <div class="card"><h3>${mhpEsc(t.settings_users)}</h3><p class="text">${mhpEsc(t.users_note)}</p><p class="text">${mhpEsc(t.limits_note)}</p>${mapping}</div>
+      ${d.webhook ? `<div class="card"><h3>${mhpEsc(t.settings_webhook)}</h3><p class="text">${mhpEsc(t.webhook_note)}</p><span class="copyline"><code>${mhpEsc(d.webhook)}</code><button type="button" class="btn" data-act="copy" data-text="${mhpEsc(d.webhook)}">${mhpEsc(t.copy)}</button></span></div>` : ""}
       </div></div>
       <div class="actions"><button type="button" class="btn primary" data-act="save"${Object.keys(this._draft).length ? "" : " disabled"}>${mhpEsc(t.save)}</button></div>`;
   }
@@ -781,14 +1046,23 @@ export class MediaHubPanel extends HTMLElement {
 
   _drawer(det, t) {
     const x = det.data;
-    const head = `<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
+    const head = `${det.back ? `<button type="button" class="round x back-x" data-act="back" aria-label="${mhpEsc(t.back)}">${mhpIcon("left")}</button>` : ""}<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
     if (!x) return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">${head}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
     const back = mhpImage(x.backdrop, "w780");
-    const meta = [x.year, x.type === "tv" ? t.series : t.film, x.runtime ? mhpFill(t.runtime_min, { n: x.runtime }) : ""].filter(Boolean).join(" · ");
+    const meta = [x.year, x.type === "tv" ? t.series : t.film, x.runtime ? mhpFill(t.runtime_min, { n: x.runtime }) : "", x.age != null ? mhpFill(t.age_n, { n: x.age }) : ""].filter(Boolean).join(" · ");
     const rating = x.rating ? `<span class="rating">${mhpIcon("star")}${mhpEsc(x.rating)}</span>` : "";
     const genres = (x.genres || []).map((g) => `<span class="chip static">${mhpEsc(g)}</span>`).join("");
-    const cast = (x.cast || []).slice(0, 8).map((c) => `<span class="person"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`).join("");
-    const can = this._data?.can_request;
+    // Each actor opens their page (their other titles).
+    const cast = (x.cast || [])
+      .slice(0, 8)
+      .map((c) =>
+        c.id
+          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></button>`
+          : `<span class="person"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`,
+      )
+      .join("");
+    // Beyond the user's parental limit: no request.
+    const can = this._data?.can_request && !x.blocked;
     const key = `req:${det.type}:${det.id}`;
     const busy = this._busy.has(key);
     const requested = this._done[key] || ["pending", "approved", "processing"].includes(x.status);
@@ -819,6 +1093,7 @@ export class MediaHubPanel extends HTMLElement {
     }
     let action = this._tag(x.status, t);
     if (requested) action = this._tag(this._done[key] ? "pending" : x.status, t);
+    else if (x.blocked) action = `<p class="text">${mhpEsc(t.blocked)}</p>`;
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
       action = `<button type="button" class="btn primary big${busy ? " spin" : ""}" data-act="request"${busy ? " disabled" : ""}>${mhpIcon("plus")}${mhpEsc(busy ? t.requesting : t.request)}</button>`;
@@ -831,7 +1106,8 @@ export class MediaHubPanel extends HTMLElement {
       ${x.trailer ? `<a class="btn link" href="${mhpEsc(x.trailer)}" target="_blank" rel="noopener noreferrer">${mhpIcon("open")}${mhpEsc(t.trailer)}</a>` : ""}
       ${cast ? `<div class="block"><h3>${mhpEsc(t.cast)}</h3><div class="cast">${cast}</div></div>` : ""}
       ${can && !requested ? seasons : ""}${advanced}
-      <div class="dact">${action}</div>
+      <div class="dact">${mhxReport(det, t)}<span class="grow"></span>${action}</div>
+      ${det.related?.length ? `<div class="block"><h3>${mhpEsc(t.similar)}</h3><div class="strip small" data-row="related">${det.related.map((i) => this._poster(i, t)).join("")}</div></div>` : ""}
     </aside>`;
   }
 }

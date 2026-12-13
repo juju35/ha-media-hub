@@ -34,18 +34,26 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 ## Features
 
 - **Home** — a search bar, what is **playing now** (with play / pause), then the carousels: **Recently added**, **Trending**, **Popular films**, **Popular series** and **Coming to cinemas**, each poster with its availability (*Available*, *Pending*, *Downloading*…)
-- **A title's page** — in a drawer: backdrop and poster, year, runtime, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked)
+- **Browse** — films or series by **genre** and **streaming platform** (the platforms of Home Assistant's country)
+- **A title's page** — in a drawer: backdrop and poster, year, runtime, age rating, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked); **You may also like** under it
+- **A person's page** — tap an actor in the cast: their photo, biography and the titles they are **known for**, each opening its page
+- **Report a problem** — from a title in the library: video, audio, subtitles or other, the season and episode for a series, and a few words; it becomes a Seerr issue signed with the reporter's name
 - **Advanced request** (administrators) — the Radarr / Sonarr server, the quality profile, the root folder and 4K, as Seerr offers them
-- **Requests** — every request with who asked and when, filtered by status; administrators **approve** or **decline** (asked first) right in the list
+- **Requests** — every request with who asked and when, filtered by status or **Mine**, with the user's **quota** left; administrators **approve** or **decline** (asked first), **edit** a pending request (seasons, server, quality profile, root folder), **retry** a failed one or **delete** one right in the list
+- **Issues** — the problems reported, open or resolved; administrators **resolve** or **reopen** them
 - **Calendar** — the episodes, films and albums coming up in the next days (14 by default), by day and time
-- **Downloads** — the Sonarr / Radarr / Lidarr queues and the active transfers of qBittorrent and Transmission, with their progress and time left, and the clients' download speeds
-- **Server** — four counters (streams, pending requests, downloads, free space), the streams with Tautulli's direct play / direct stream / transcode and bandwidth, the storage of each folder, the libraries' counts and whether each integration is connected
+- **Downloads** — the Sonarr / Radarr / Lidarr queues and the active transfers of qBittorrent and Transmission, with their progress and time left, and the clients' download speeds; administrators **pause** and **resume** Transmission transfers
+- **Server** — four counters (streams, pending requests, downloads, free space), the streams with Tautulli's direct play / direct stream / transcode and bandwidth, the storage of each folder, the libraries' counts and whether each integration is connected; a folder under the **low disk space** threshold is shown in red
 - **Modular** — each section only shows what Home Assistant has: no Seerr, no carousels (the rest still works); no Tautulli, no transcode figures
 - **For the household** — the panel is open to every user: they browse and request (or only the administrators, an option); approving, declining and the settings stay the administrators'
 - **Each user requests as themselves** — link each Home Assistant user to their Seerr account (Settings tab): their requests follow that account's permissions (auto-approval, limits). A user who is not an administrator never requests as the API key's account (Seerr's administrator, auto-approved)
+- **Parental control** — an **age limit** per user (6+ to 18+): titles rated above it (and adult titles) are hidden from their carousels, search, browsing and people's pages, and can't be requested; the rating of Home Assistant's country first, then the United States'
+- **Tell the person who asked** — when their request is approved, declined or available, through [Notify Hub](https://github.com/juju35/ha-notify-hub) when it is installed, else straight to their Companion apps
+- **Events for automations** — `media_hub_request_created`, `media_hub_request_approved`, `media_hub_request_declined` and `media_hub_available`
+- **Seerr's webhook** — paste the URL shown in Settings into Seerr: the panel follows each change at once instead of every minute
 - **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB
 - **Actions** — `media_hub.request`, `media_hub.approve_request` and `media_hub.decline_request` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
-- **Sensors** — pending requests, streams and downloads, for automations; a badge on the sidebar item counts the requests waiting for an administrator
+- **Entities** — pending requests, streams and downloads sensors, a calendar of what is coming up and a low disk space binary sensor, for automations and cards; a badge on the sidebar item counts the requests waiting for an administrator
 - **Illustrated header** — the living room of ha-media-server-card: the television's picture breathes while something plays and goes dark when idle; the dark theme dims the room and lights the lamp
 - Light and dark themes, 22 languages
 
@@ -112,6 +120,10 @@ Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, t
 | Who may request | Everyone | Everyone, or the administrators only. Approving and declining are always the administrators' |
 | Days ahead in Calendar | `14` | 1 to 30 |
 | Seerr accounts | none | Each Home Assistant user's Seerr account: their requests are made for it, with its own permissions (auto-approval, limits). **Everyone else** is the account of the users left unlinked; with no one there, they can't request (the panel tells them to ask an administrator). Administrators can always request — as the API key's account when unlinked |
+| Age limit | No limit | Per user who is not an administrator: 6+, 10+, 12+, 14+, 16+ or 18+. Titles with no known rating stay visible |
+| Tell the person who asked | On | Notifies the user linked to the request's Seerr account when it is approved, declined or available |
+| Low disk space alert | `0` (off) | Free space in GB under which a folder is shown in red and `binary_sensor.media_hub_low_disk_space` turns on |
+| Seerr webhook | — | The URL to paste in **Seerr → Settings → Notifications → Webhook** (tick the notification types you want); Seerr's payload is not read, the hub only reads Seerr again at once |
 
 ### Actions
 
@@ -141,6 +153,29 @@ decline_action:
 | `sensor.media_hub_pending_requests` | Seerr requests waiting for an administrator |
 | `sensor.media_hub_streams` | Streams playing now (sessions, or Tautulli's count) |
 | `sensor.media_hub_downloads` | Items downloading (queues and active transfers) |
+| `calendar.media_hub_upcoming` | What is coming up (the Calendar tab): episodes and albums at their time, films all day |
+| `binary_sensor.media_hub_low_disk_space` | On when a folder is under the low disk space threshold (attributes: `threshold_gb`, `folders`) |
+
+### Events
+
+Fired when a refresh finds a change (not at start-up), with `request_id`, `title`, `media_type`, `tmdb_id`, `requested_by` and `status`:
+
+| Event | When |
+|---|---|
+| `media_hub_request_created` | A new request |
+| `media_hub_request_approved` | A request approved (by hand or automatically) |
+| `media_hub_request_declined` | A request declined |
+| `media_hub_available` | A requested title is available |
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: media_hub_available
+actions:
+  - action: notify.living_room_tv
+    data:
+      message: "{{ trigger.event.data.title }} is ready to watch"
+```
 
 ## Screenshots
 
@@ -152,6 +187,8 @@ decline_action:
 | A title's page | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-details.png" alt="A title's page" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-details-dark.png" alt="A title's page, dark" width="400"> |
 | Search | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-search.png" alt="Search" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-search-dark.png" alt="Search, dark" width="400"> |
 | Requests | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-requests.png" alt="Requests" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-requests-dark.png" alt="Requests, dark" width="400"> |
+| Issues | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-issues.png" alt="Issues" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-issues-dark.png" alt="Issues, dark" width="400"> |
+| A person's page | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-person.png" alt="A person's page" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-person-dark.png" alt="A person's page, dark" width="400"> |
 | Calendar | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-calendar.png" alt="Calendar" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-calendar-dark.png" alt="Calendar, dark" width="400"> |
 | Downloads | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads.png" alt="Downloads" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads-dark.png" alt="Downloads, dark" width="400"> |
 | Server | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server.png" alt="Server" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server-dark.png" alt="Server, dark" width="400"> |
@@ -170,6 +207,7 @@ The posters and logos in the screenshots are drawn placeholders; the panel shows
 1. Every minute (and after each request, approval or decline), the hub reads the sessions, queues, calendars, disks and libraries from the integrations in Home Assistant, and the requests from Seerr. When something changed, the sensors and the open panels follow.
 2. The carousels, the search and the titles' pages are asked of Seerr when the panel shows them, in the user's language; the discover lists are kept 30 minutes, the titles' details 12 hours.
 3. A request goes to Seerr with the user's linked Seerr account, so Seerr applies that account's permissions.
+4. Between two reads, the hub compares the requests: what changed fires the events and the notifications. With Seerr's webhook, the read happens at once.
 
 ## Development
 
