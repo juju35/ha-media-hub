@@ -187,4 +187,10 @@ export default {
   copy: "Copia",
   copied: "Copiato",
   issues_hint: "Per segnalare un problema, apri il titolo (ricerca o esplorazione) e scegli Segnala un problema.",
+  yesterday: "Ieri",
+  history: "Cronologia recente",
+  history_title: "Cronologia recente · {apps}",
+  history_failed: "{n} non riusciti",
+  show_more: "Mostra altro ({n})",
+  history_error: "Impossibile leggere la cronologia di {apps}.",
 };

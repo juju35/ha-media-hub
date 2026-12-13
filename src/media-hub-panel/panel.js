@@ -74,6 +74,29 @@ const mhpFocusKey = (el) => {
   return attrs.length ? `${el.localName}${attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("")}` : null;
 };
 // A size: one decimal under 100, none above.
+// Items grouped by their day, in order (the undated ones under "later").
+const mhpByDay = (items) => {
+  const groups = new Map();
+  for (const i of items) {
+    const key = i.date ? mhpDate(i.date).toDateString() : "later";
+    if (!groups.has(key)) groups.set(key, { date: i.date, items: [] });
+    groups.get(key).items.push(i);
+  }
+  return [...groups.values()];
+};
+// The download history's first rows; the rest behind "Show more".
+const MHP_HISTORY_FIRST = 10;
+// A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
+const mhpBytes = (b) => {
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let v = Number(b);
+  let u = 0;
+  while (v >= 1024 && u < units.length - 1) {
+    v /= 1024;
+    u += 1;
+  }
+  return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
+};
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
 
 export class MediaHubPanel extends HTMLElement {
@@ -273,6 +296,7 @@ export class MediaHubPanel extends HTMLElement {
     this._tab = tab;
     this._draft = {};
     this._confirm = null;
+    this._historyAll = false;
     if (push) {
       const url = new URL(location.href);
       url.searchParams.set("tab", tab);
@@ -630,6 +654,9 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "issue-status") {
       const resolved = el.dataset.resolved === "true";
       this._ws({ type: "media_hub/issue_status", issue_id: Number(el.dataset.id), resolved }, `issue:${el.dataset.id}`, resolved ? t.resolved_ok : t.reopened_ok);
+    } else if (act === "history-more") {
+      this._historyAll = true;
+      this._render();
     } else if (act === "torrent") {
       const start = el.dataset.start === "true";
       this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
@@ -922,14 +949,8 @@ export class MediaHubPanel extends HTMLElement {
     if (!items.length) return `<div class="empty">${mhpEsc(mhpFill(t.no_upcoming, { n: d.days || 14 }))}</div>`;
     const lang = this._lang();
     const now = d.now || new Date().toISOString();
-    const groups = new Map();
-    for (const i of items) {
-      const key = i.date ? mhpDate(i.date).toDateString() : "later";
-      if (!groups.has(key)) groups.set(key, { date: i.date, items: [] });
-      groups.get(key).items.push(i);
-    }
     const dark = this._dark();
-    return [...groups.values()]
+    return mhpByDay(items)
       .map((g) => {
         let label = t.later;
         if (g.date) {
@@ -970,7 +991,48 @@ export class MediaHubPanel extends HTMLElement {
           <span class="cell end">${i.paused ? mhpEsc(t.paused) : i.progress == null ? "" : `${Math.round(i.progress)} %`}</span>${ctl}</div>`;
       })
       .join("");
-    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}<div class="list">${rows || `<div class="empty">${mhpEsc(t.no_downloads)}</div>`}</div>`;
+    const queue = `<div class="list">${rows || `<div class="empty">${mhpEsc(t.no_downloads)}</div>`}</div>`;
+    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}${queue}${this._admin() ? this._history(d.history || {}, t, dark) : ""}`;
+  }
+
+  // The recent history of SABnzbd and NZBGet (administrators): grouped by day, the first MHP_HISTORY_FIRST, then
+  // "Show more" for the rest (up to the integration's 50); a client that could not be read is named.
+  _history(h, t, dark) {
+    const items = h.items || [];
+    const errors = (h.errors || []).map((a) => MHP_APPS[a] || a);
+    if (!items.length && !errors.length) return "";
+    const lang = this._lang();
+    const now = this._data?.now || new Date().toISOString();
+    const apps = (h.apps || []).map((a) => MHP_APPS[a] || a).join(", ");
+    const failed = items.filter((i) => i.status === "failed").length;
+    const shown = this._historyAll ? items : items.slice(0, MHP_HISTORY_FIRST);
+    const hm = mhpFmt(lang, { hour: "2-digit", minute: "2-digit" });
+    const days = mhpByDay(shown)
+      .map((g) => {
+        let label = t.later;
+        if (g.date) {
+          const diff = mhpDayDiff(now, g.date);
+          label = diff === 0 ? t.today : diff === 1 ? t.yesterday : mhpFmt(lang, { weekday: "long", day: "numeric", month: "long" }).format(mhpDate(g.date));
+        }
+        const rows = g.items
+          .map((i) => {
+            const ok = i.status !== "failed";
+            const sub = [i.date ? hm.format(mhpDate(i.date)) : "", i.size ? mhpBytes(i.size) : "", MHP_APPS[i.app] || i.app].filter(Boolean).join(" · ");
+            // The failure's reason: at the end of the line, on its own line on a phone (it would be cut).
+            const rsn = ok || !i.reason ? "" : `<span class="rsn"> · ${mhpEsc(i.reason)}</span>`;
+            const why = ok || !i.reason ? "" : `<span class="sub why">${mhpEsc(i.reason)}</span>`;
+            return `<div class="row slim"><span class="app"><img src="${mhpEsc(mhpBrand(i.app, dark))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+              <span class="txt"><span class="nm">${mhpEsc(i.title)}</span><span class="sub">${mhpEsc(sub)}${rsn}</span>${why}</span>
+              <span class="tag ${ok ? "t-ok" : "t-bad"}">${mhpEsc(ok ? t.st_completed : t.st_failed)}</span></div>`;
+          })
+          .join("");
+        return `<section class="day"><h2>${mhpEsc(label)}</h2><div class="list">${rows}</div></section>`;
+      })
+      .join("");
+    const more = !this._historyAll && items.length > MHP_HISTORY_FIRST ? `<button type="button" class="btn hmore" data-act="history-more">${mhpEsc(mhpFill(t.show_more, { n: items.length - MHP_HISTORY_FIRST }))}</button>` : "";
+    const err = errors.length ? `<div class="card note warn"><p class="text">${mhpEsc(mhpFill(t.history_error, { apps: errors.join(", ") }))}</p></div>` : "";
+    const pill = failed ? `<span class="chip static t-bad">${mhpEsc(mhpFill(t.history_failed, { n: failed }))}</span>` : "";
+    return `<div class="hhead"><h2>${mhpEsc(apps ? mhpFill(t.history_title, { apps }) : t.history)}</h2>${pill}</div>${err}${days}${more}`;
   }
 
   _server(d, t) {

@@ -187,4 +187,10 @@ export default {
   copy: "Kopēt",
   copied: "Nokopēts",
   issues_hint: "Lai ziņotu par problēmu, atveriet nosaukumu (meklēšana vai pārlūkošana) un izvēlieties Ziņot par problēmu.",
+  yesterday: "Vakar",
+  history: "Nesenā vēsture",
+  history_title: "Nesenā vēsture · {apps}",
+  history_failed: "Neizdevās: {n}",
+  show_more: "Rādīt vairāk ({n})",
+  history_error: "Neizdevās nolasīt {apps} vēsturi.",
 };

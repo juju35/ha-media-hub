@@ -187,4 +187,10 @@ export default {
   copy: "Kopiëren",
   copied: "Gekopieerd",
   issues_hint: "Om een probleem te melden, open je de titel (zoeken of bladeren) en kies je Probleem melden.",
+  yesterday: "Gisteren",
+  history: "Recente geschiedenis",
+  history_title: "Recente geschiedenis · {apps}",
+  history_failed: "{n} mislukt",
+  show_more: "Meer tonen ({n})",
+  history_error: "De geschiedenis van {apps} kon niet worden gelezen.",
 };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-12-13
+
+### Features
+
+- Downloads: a **Recent history** for the administrators under the queue — the last 50 jobs SABnzbd and NZBGet finished (SABnzbd's history and archive merged), grouped by day, with time, size, **Completed** / **Failed** and the failure's reason (on its own line on a phone), a **N failed** pill, the first 10 then **Show more** (#8). Read from each client's API with the address and key of its Home Assistant integration, server-side; a client that can't be read is named and the others still show
+
 ## 1.1.1 - 2026-12-13
 
 ### Fixes

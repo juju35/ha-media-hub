@@ -187,4 +187,10 @@ export default {
   copy: "Copiar",
   copied: "Copiado",
   issues_hint: "Para comunicar um problema, abra o título (pesquisa ou navegação) e escolha Comunicar um problema.",
+  yesterday: "Ontem",
+  history: "Histórico recente",
+  history_title: "Histórico recente · {apps}",
+  history_failed: "{n} falhadas",
+  show_more: "Mostrar mais ({n})",
+  history_error: "Não foi possível ler o histórico de {apps}.",
 };

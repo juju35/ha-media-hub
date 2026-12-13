@@ -187,4 +187,10 @@ export default {
   copy: "Kopiuj",
   copied: "Skopiowano",
   issues_hint: "Aby zgłosić problem, otwórz tytuł (wyszukiwanie lub przeglądanie) i wybierz Zgłoś problem.",
+  yesterday: "Wczoraj",
+  history: "Ostatnia historia",
+  history_title: "Ostatnia historia · {apps}",
+  history_failed: "Nieudane: {n}",
+  show_more: "Pokaż więcej ({n})",
+  history_error: "Nie udało się odczytać historii {apps}.",
 };

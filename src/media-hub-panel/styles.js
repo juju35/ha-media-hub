@@ -160,6 +160,11 @@ export var MHP_STYLES = `
   .libs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
   .lib { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
   .lib .n { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .hhead h2 { margin: 0; }
+  .sub.why { display: none; }
+  .hmore { align-self: center; }
+  @media (max-width: 600px) { .sub .rsn { display: none; } .sub.why { display: block; white-space: normal; } }
   .day { display: flex; flex-direction: column; gap: 8px; }
   .map { display: flex; flex-direction: column; gap: 8px; }
   .maprow { display: grid; align-items: center; gap: 12px; }

@@ -22,6 +22,16 @@ At the top, each client's **Download speed**. Below, each item with its app, its
 
 The administrators can **Pause** and **Resume** a Transmission transfer.
 
+### Recent history
+
+Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finished lately: the last 50 jobs, by day, each with its time, size and a **Completed** or **Failed** tag. A failed job shows its reason; the **N failed** pill next to the title counts them. The first 10 show, **Show more** opens the rest.
+
+> [!EXAMPLE]
+> Last night, *Glass Garden* failed in NZBGet: it shows under **Yesterday** with **Failed** and *FAILURE/PAR*, and the title reads **1 failed**.
+
+> [!NOTE]
+> Media Hub reads this history with the address and API key of the SABnzbd and NZBGet integrations: nothing to set up. qBittorrent, Transmission and Deluge have no history here.
+
 ## Server
 
 - Four counters: **Streams**, **Pending requests**, **Downloading**, **Free space**.

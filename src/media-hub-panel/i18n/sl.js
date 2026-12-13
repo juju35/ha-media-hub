@@ -187,4 +187,10 @@ export default {
   copy: "Kopiraj",
   copied: "Kopirano",
   issues_hint: "Če želite prijaviti težavo, odprite naslov (iskanje ali brskanje) in izberite Prijavi težavo.",
+  yesterday: "Včeraj",
+  history: "Nedavna zgodovina",
+  history_title: "Nedavna zgodovina · {apps}",
+  history_failed: "Neuspešno: {n}",
+  show_more: "Prikaži več ({n})",
+  history_error: "Zgodovine {apps} ni bilo mogoče prebrati.",
 };

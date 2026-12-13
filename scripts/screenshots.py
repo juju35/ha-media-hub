@@ -221,6 +221,31 @@ STATE = {
         "speeds": [{"app": "qbittorrent", "value": 24.6, "unit": "MB/s"}, {"app": "sabnzbd", "value": 0, "unit": "MB/s"}],
         "counts": [],
     },
+    # SABnzbd's and NZBGet's last finished jobs (administrators): 14, so the first 10 and "Show more (4)".
+    "history": {
+        "apps": ["sabnzbd", "nzbget"],
+        "errors": [],
+        "items": [
+            {"app": app, "title": title, "date": date, "size": size, "status": status, "reason": reason}
+            for app, title, date, size, status, reason in (
+                ("sabnzbd", "Paper Kites S01E07", "2026-12-12T19:42:00+01:00", 1_610_612_736, "completed", ""),
+                ("nzbget", "Coastal Lines", "2026-12-12T17:05:00+01:00", 734_003_200, "completed", ""),
+                ("sabnzbd", "Mapmakers S02E10", "2026-12-12T14:20:00+01:00", 2_254_857_830, "failed",
+                 "Unpacking failed, an expected file was not unpacked"),
+                ("sabnzbd", "Far Shore", "2026-12-12T09:12:00+01:00", 8_589_934_592, "completed", ""),
+                ("nzbget", "Small Hours S01E03", "2026-12-11T22:48:00+01:00", 1_073_741_824, "completed", ""),
+                ("sabnzbd", "The Quiet Signal S02E01", "2026-12-11T21:30:00+01:00", 1_932_735_283, "completed", ""),
+                ("nzbget", "Glass Garden", "2026-12-11T18:02:00+01:00", 6_442_450_944, "failed", "FAILURE/PAR"),
+                ("sabnzbd", "North Line S01E06", "2026-12-11T11:15:00+01:00", 1_288_490_188, "completed", ""),
+                ("sabnzbd", "Red Canyon", "2026-12-10T23:40:00+01:00", 12_884_901_888, "completed", ""),
+                ("nzbget", "Harbour Lights", "2026-12-10T20:10:00+01:00", 524_288_000, "completed", ""),
+                ("sabnzbd", "Paper Kites S01E06", "2026-12-10T19:00:00+01:00", 1_610_612_736, "completed", ""),
+                ("sabnzbd", "Iron Meadow", "2026-12-09T22:05:00+01:00", 9_663_676_416, "completed", ""),
+                ("nzbget", "Night Ferry", "2026-12-09T18:30:00+01:00", 3_221_225_472, "completed", ""),
+                ("sabnzbd", "Mapmakers S02E09", "2026-12-09T15:00:00+01:00", 2_147_483_648, "completed", ""),
+            )
+        ],
+    },
     "requests": [
         {"id": 42, "status": "pending", "type": "tv", "tmdb_id": 1012, "title": "The Quiet Signal", "year": 2026,
          "poster": "/poster012.jpg", "is4k": False, "seasons": [2, 3], "user": "Sam", "created": "2026-12-12T18:00:00Z"},
@@ -390,7 +415,7 @@ def mount(page, theme, tab, width=1100):
 
 def settle(page):
     page.evaluate(
-        "async () => { await new Promise((r) => setTimeout(r, 120)); await Promise.all([...document.querySelector('media-hub-panel').shadowRoot.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))); mhFreeze(); }"
+        "async () => { await new Promise((r) => setTimeout(r, 120)); await Promise.all([...document.querySelector('media-hub-panel').shadowRoot.querySelectorAll('img')].map((i) => { i.loading = 'eager'; return Promise.race([i.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); })); mhFreeze(); }"
     )
 
 

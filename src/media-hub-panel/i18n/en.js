@@ -187,4 +187,10 @@ export default {
   copy: "Copy",
   copied: "Copied",
   issues_hint: "To report a problem, open the title (search or browse) and choose Report a problem.",
+  yesterday: "Yesterday",
+  history: "Recent history",
+  history_title: "Recent history · {apps}",
+  history_failed: "{n} failed",
+  show_more: "Show more ({n})",
+  history_error: "The history of {apps} could not be read.",
 };

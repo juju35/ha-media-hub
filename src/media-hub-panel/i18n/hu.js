@@ -187,4 +187,10 @@ export default {
   copy: "Másolás",
   copied: "Másolva",
   issues_hint: "Hiba bejelentéséhez nyisd meg a címet (keresés vagy böngészés), és válaszd a Hiba bejelentése lehetőséget.",
+  yesterday: "Tegnap",
+  history: "Legutóbbi előzmények",
+  history_title: "Legutóbbi előzmények · {apps}",
+  history_failed: "{n} sikertelen",
+  show_more: "Továbbiak ({n})",
+  history_error: "A(z) {apps} előzményei nem olvashatók.",
 };

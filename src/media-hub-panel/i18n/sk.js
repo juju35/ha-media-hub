@@ -187,4 +187,10 @@ export default {
   copy: "Kopírovať",
   copied: "Skopírované",
   issues_hint: "Ak chcete nahlásiť problém, otvorte titul (vyhľadávanie alebo prehliadanie) a zvoľte Nahlásiť problém.",
+  yesterday: "Včera",
+  history: "Nedávna história",
+  history_title: "Nedávna história · {apps}",
+  history_failed: "Neúspešné: {n}",
+  show_more: "Zobraziť viac ({n})",
+  history_error: "Históriu {apps} sa nepodarilo načítať.",
 };

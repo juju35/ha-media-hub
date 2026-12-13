@@ -18,7 +18,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import announce, collect
+from . import announce, collect, history
 from .const import (
     CAROUSEL_SIZE,
     CONF_DISK_ALERT,
@@ -48,6 +48,12 @@ from .parental import age_for, allowed
 from .seerr import SeerrAuthError, SeerrClient, SeerrError
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _no_history() -> dict[str, list]:
+    """An empty download history: what a user who is not an administrator gets, or a failed read."""
+    return {"items": [], "apps": [], "errors": []}
+
 
 # "Everyone else": the Seerr user the requests of the Home Assistant users left out of the list are made for.
 OTHERS = "*"
@@ -183,12 +189,17 @@ class MediaHub:
                 except Exception:
                     _LOGGER.exception("Could not read the %s", name)
                     data[name] = [] if name != "streams" else {"sessions": [], "tautulli": None, "users": []}
-            for name, read in (("upcoming", collect.upcoming(hass, self.days)), ("downloads", collect.downloads(hass))):
+            empty = {"upcoming": [], "downloads": {"items": [], "speeds": [], "counts": []}, "history": _no_history()}
+            for name, read in (
+                ("upcoming", collect.upcoming(hass, self.days)),
+                ("downloads", collect.downloads(hass)),
+                ("history", history.download_history(hass)),
+            ):
                 try:
                     data[name] = await read
                 except Exception:
                     _LOGGER.exception("Could not read the %s", name)
-                    data[name] = [] if name == "upcoming" else {"items": [], "speeds": [], "counts": []}
+                    data[name] = empty[name]
             data["requests"], data["request_counts"] = await self._requests()
             data["issues"] = await self._issues()
             self.data = data
@@ -313,6 +324,9 @@ class MediaHub:
             "counts": {"streams": self.streaming, "pending": self.pending, "downloads": self.downloading},
             **self.data,
         }
+        # The download clients' history: for the administrators only (the jobs' names, read with the clients' keys).
+        if not admin:
+            out["history"] = _no_history()
         out["low_disks"] = [d.get("path") for d in self.low_disks()]
         out["age_limit"] = self.limit_for(user_id, admin)
         if admin:

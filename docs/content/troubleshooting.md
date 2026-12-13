@@ -28,6 +28,10 @@ Seerr isn't set up, or can't be reached. The page says which:
 
 Media Hub reads the integrations of Home Assistant: an app missing there is missing here. Check **Server → Services**: each one should say **Connected**. Nothing in **Calendar**? Sonarr, Radarr or Lidarr's integration isn't set up, or has nothing in the next days.
 
+## The recent history says it could not be read
+
+Media Hub reads SABnzbd's and NZBGet's history with the address and key of their integration. Check that the integration works (*Settings → Devices and services*) and that Home Assistant can reach the client; the other client's history still shows.
+
 ## There is no Calendar or Downloads tab
 
 Your account has an **age limit**: those tabs are hidden, their titles can't be rated.

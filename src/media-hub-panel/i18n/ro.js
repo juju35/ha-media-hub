@@ -187,4 +187,10 @@ export default {
   copy: "Copiază",
   copied: "Copiat",
   issues_hint: "Pentru a raporta o problemă, deschide titlul (căutare sau răsfoire) și alege Raportează o problemă.",
+  yesterday: "Ieri",
+  history: "Istoric recent",
+  history_title: "Istoric recent · {apps}",
+  history_failed: "{n} eșuate",
+  show_more: "Afișează mai mult ({n})",
+  history_error: "Istoricul {apps} nu a putut fi citit.",
 };

@@ -187,4 +187,10 @@ export default {
   copy: "Kopieren",
   copied: "Kopiert",
   issues_hint: "Um ein Problem zu melden, öffne den Titel (Suche oder Stöbern) und wähle Problem melden.",
+  yesterday: "Gestern",
+  history: "Letzter Verlauf",
+  history_title: "Letzter Verlauf · {apps}",
+  history_failed: "{n} fehlgeschlagen",
+  show_more: "Mehr anzeigen ({n})",
+  history_error: "Der Verlauf von {apps} konnte nicht gelesen werden.",
 };

@@ -187,4 +187,10 @@ export default {
   copy: "Kopiera",
   copied: "Kopierat",
   issues_hint: "För att rapportera ett problem öppnar du titeln (sök eller bläddra) och väljer Rapportera ett problem.",
+  yesterday: "I går",
+  history: "Senaste historik",
+  history_title: "Senaste historik · {apps}",
+  history_failed: "{n} misslyckades",
+  show_more: "Visa fler ({n})",
+  history_error: "Historiken för {apps} kunde inte läsas.",
 };
