@@ -73,7 +73,6 @@ const mhpFocusKey = (el) => {
   const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-")).slice(0, 2);
   return attrs.length ? `${el.localName}${attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("")}` : null;
 };
-// A size: one decimal under 100, none above.
 // Items grouped by their day, in order (the undated ones under "later").
 const mhpByDay = (items) => {
   const groups = new Map();
@@ -97,6 +96,7 @@ const mhpBytes = (b) => {
   }
   return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
 };
+// A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
 
 export class MediaHubPanel extends HTMLElement {
