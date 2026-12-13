@@ -77,7 +77,12 @@ def title_of(item: dict[str, Any]) -> dict[str, Any]:
 def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
     """A title's page: the result's fields, plus genres, cast, trailer, runtime and seasons."""
     out = title_of({**data, "mediaType": media_type})
-    videos = [v for v in data.get("relatedVideos") or [] if v.get("type") == "Trailer" and v.get("url")]
+    # A link the panel opens: http(s) only.
+    videos = [
+        v
+        for v in data.get("relatedVideos") or []
+        if v.get("type") == "Trailer" and str(v.get("url") or "").lower().startswith(("https://", "http://"))
+    ]
     info = data.get("mediaInfo") or {}
     season_status = {
         s.get("seasonNumber"): MEDIA_STATUS.get(s.get("status"), "unknown") for s in info.get("seasons") or []

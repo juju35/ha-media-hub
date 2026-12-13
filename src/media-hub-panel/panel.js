@@ -41,8 +41,19 @@ function mhpContrast(el, hass) {
   }
 }
 
+// A date as the apps give it: a moment ("2026-12-13T21:00:00Z"), or a day alone ("2026-12-13", Radarr's all-day
+// releases), which is that day in the local time zone — not midnight UTC, which is another day or 01:00 elsewhere.
+const MHP_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const mhpDate = (s) => {
+  const m = MHP_DAY.exec(String(s ?? ""));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(s);
+};
+// Whether a date has a time of day worth showing (a day alone, or a midnight in the source, has none).
+const mhpHasTime = (s) => !!s && !MHP_DAY.test(s) && !/T00:00(:00)?(\.0+)?(Z|[+-]\d{2}:?\d{2})?$/.test(s);
 // The days between two dates' local midnights (0: same day).
-const mhpDayDiff = (a, b) => Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / 86400000);
+const mhpDayDiff = (a, b) => Math.round((mhpDate(a).setHours(0, 0, 0, 0) - mhpDate(b).setHours(0, 0, 0, 0)) / 86400000);
+// Carousels reloaded this often (Seerr's lists are kept 30 minutes by the integration).
+const MHP_HOME_MS = 30 * 60 * 1000;
 const mhpFormats = new Map();
 const mhpFmt = (lang, opts) => {
   const key = `${lang}|${JSON.stringify(opts)}`;
@@ -54,6 +65,12 @@ const mhpFmt = (lang, opts) => {
     }
   }
   return mhpFormats.get(key);
+};
+// A selector finding a control again once its part is rewritten: its first data-* attributes (data-season="2",
+// data-pick="profile_id", data-act + data-id…).
+const mhpFocusKey = (el) => {
+  const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-")).slice(0, 2);
+  return attrs.length ? `${el.localName}${attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("")}` : null;
 };
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
@@ -163,7 +180,7 @@ export class MediaHubPanel extends HTMLElement {
       this._error = err?.message || String(err);
     }
     this._render(true);
-    if (!this._rows && this._data?.seerr?.configured) this._loadHome();
+    if (this._data?.seerr?.configured && (!this._rows || Date.now() - (this._homeAt || 0) > MHP_HOME_MS)) this._loadHome();
     if (this._tab === "settings" && !this._users && this._admin()) this._loadUsers();
   }
 
@@ -172,8 +189,9 @@ export class MediaHubPanel extends HTMLElement {
     this._homeLoading = true;
     try {
       this._rows = await this._hass.callWS({ type: "media_hub/home", language: this._lang() });
+      this._homeAt = Date.now();
     } catch (_err) {
-      this._rows = {};
+      this._rows = this._rows || {};
     }
     this._homeLoading = false;
     this._render();
@@ -400,12 +418,23 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
+  // Rewrites one part of the page only when its markup changed, keeping where the user was in it: each carousel's
+  // horizontal scroll (by its data-row), the drawer's scroll and the focused field (by its data-* key) — a state
+  // refresh (a stream's progress, every minute) or a season ticked must not throw them back to the start.
   _set(selector, html) {
     if (this._parts.get(selector) === html) return;
     const el = this.shadowRoot.querySelector(selector);
     if (!el) return;
     this._parts.set(selector, html);
+    const strips = new Map([...el.querySelectorAll(".strip[data-row]")].map((r) => [r.dataset.row, r.scrollLeft]));
+    const drawer = el.querySelector(".drawer")?.scrollTop || 0;
+    const active = this.shadowRoot.activeElement;
+    const focus = active && el.contains(active) ? mhpFocusKey(active) : null;
     el.innerHTML = html;
+    for (const r of el.querySelectorAll(".strip[data-row]")) if (strips.get(r.dataset.row)) r.scrollLeft = strips.get(r.dataset.row);
+    const box = el.querySelector(".drawer");
+    if (box && drawer) box.scrollTop = drawer;
+    if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
   }
 
   /** The top bar folds on scroll into one bar with the tabs as icon pills (see mediaHubPanelFold). */
@@ -623,7 +652,7 @@ export class MediaHubPanel extends HTMLElement {
     const now = d.now || new Date().toISOString();
     const groups = new Map();
     for (const i of items) {
-      const key = i.date ? new Date(i.date).toDateString() : "later";
+      const key = i.date ? mhpDate(i.date).toDateString() : "later";
       if (!groups.has(key)) groups.set(key, { date: i.date, items: [] });
       groups.get(key).items.push(i);
     }
@@ -633,11 +662,11 @@ export class MediaHubPanel extends HTMLElement {
         let label = t.later;
         if (g.date) {
           const diff = mhpDayDiff(g.date, now);
-          label = diff === 0 ? t.today : diff === 1 ? t.tomorrow : mhpFmt(lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date(g.date));
+          label = diff === 0 ? t.today : diff === 1 ? t.tomorrow : mhpFmt(lang, { weekday: "long", day: "numeric", month: "long" }).format(mhpDate(g.date));
         }
         const rows = g.items
           .map((i) => {
-            const time = i.date && !/T00:00:00/.test(i.date) ? mhpFmt(lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(i.date)) : "";
+            const time = mhpHasTime(i.date) ? mhpFmt(lang, { hour: "2-digit", minute: "2-digit" }).format(mhpDate(i.date)) : "";
             const sub = [mhpEp(i.season, i.number), i.episode].filter(Boolean).join(" · ");
             return `<div class="row slim"><span class="app"><img src="${mhpEsc(mhpBrand(i.app, dark))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
               <span class="txt"><span class="nm">${mhpEsc(i.title)}</span><span class="sub">${mhpEsc(sub || MHP_APPS[i.app] || i.app)}</span></span>
@@ -736,7 +765,7 @@ export class MediaHubPanel extends HTMLElement {
     if (u && !d.seerr?.configured) mapping = `<p class="text">${mhpEsc(t.no_seerr_text)}</p>`;
     else if (u) {
       const choice = (key) =>
-        `<select class="sel" data-opt="users" data-user="${mhpEsc(key)}"><option value="">${mhpEsc(key === "*" ? t.api_account : t.others)}</option>${(u.seerr || []).map((s) => `<option value="${mhpEsc(s.id)}"${Number(users[key]) === s.id ? " selected" : ""}>${mhpEsc(s.name)}</option>`).join("")}</select>`;
+        `<select class="sel" data-opt="users" data-user="${mhpEsc(key)}"><option value="">${mhpEsc(key === "*" ? t.no_one : t.others)}</option>${(u.seerr || []).map((s) => `<option value="${mhpEsc(s.id)}"${Number(users[key]) === s.id ? " selected" : ""}>${mhpEsc(s.name)}</option>`).join("")}</select>`;
       mapping = `<div class="map">${(u.ha || []).map((h) => `<label class="maprow"><span class="nm">${mhpEsc(h.name)}</span>${choice(h.id)}</label>`).join("")}<label class="maprow"><span class="nm">${mhpEsc(t.others)}</span>${choice("*")}</label></div>`;
     }
     return `<div class="cols"><div class="col">
@@ -790,6 +819,7 @@ export class MediaHubPanel extends HTMLElement {
     }
     let action = this._tag(x.status, t);
     if (requested) action = this._tag(this._done[key] ? "pending" : x.status, t);
+    else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
       action = `<button type="button" class="btn primary big${busy ? " spin" : ""}" data-act="request"${busy ? " disabled" : ""}>${mhpIcon("plus")}${mhpEsc(busy ? t.requesting : t.request)}</button>`;
     return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">

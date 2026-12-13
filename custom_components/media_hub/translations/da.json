@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Typen skal være movie eller tv."
+    },
+    "no_seerr_account": {
+      "message": "Din Home Assistant-konto er ikke koblet til en Seerr-konto: bed en administrator om at koble den under fanen Indstillinger i Media Hub."
     }
   }
 }

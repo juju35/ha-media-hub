@@ -86,7 +86,7 @@ async def test_moderate_and_save(hass: HomeAssistant, aioclient_mock, hass_ws_cl
     assert saved["success"]
     await hass.async_block_till_done()
     assert entry.options[CONF_REQUESTS] == "admins" and entry.options[CONF_USERS] == {"u1": 3}
-    assert (await _ws(client, type="media_hub/refresh"))["result"]["days"] == 21
+    assert (await _ws(client, type="media_hub/state"))["result"]["days"] == 21
 
 
 async def test_without_seerr(hass: HomeAssistant, hass_ws_client) -> None:
@@ -110,3 +110,39 @@ async def test_seerr_down(hass: HomeAssistant, aioclient_mock, hass_ws_client) -
     state = (await _ws(client, type="media_hub/state"))["result"]
     assert state["seerr"]["ok"] is False and state["seerr"]["error"] == "cannot_connect"
     assert state["requests"] == []
+
+
+async def test_unlinked_user_cannot_request(
+    hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user
+) -> None:
+    """Never as the API key's account (auto-approved) for someone who is not an administrator."""
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    hass_admin_user.groups = []
+    client = await hass_ws_client(hass)
+    state = (await _ws(client, type="media_hub/state"))["result"]
+    assert state["can_request"] is False and state["needs_account"] is True
+    result = await _ws(client, type="media_hub/request", media_type="movie", tmdb_id=603)
+    assert result["success"] is False
+    assert not [c for c in aioclient_mock.mock_calls if c[0] == "POST"]
+
+
+async def test_admin_unlinked_requests_as_the_api_account(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    state = (await _ws(client, type="media_hub/state"))["result"]
+    assert state["can_request"] is True and state["needs_account"] is False
+    assert (await _ws(client, type="media_hub/request", media_type="movie", tmdb_id=603))["success"]
+    post = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
+    assert "userId" not in post[2]
+
+
+async def test_refresh_throttled(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    calls = aioclient_mock.call_count
+    for _ in range(3):
+        assert (await _ws(client, type="media_hub/refresh"))["success"]
+    assert aioclient_mock.call_count == calls  # read at set-up, under 10 s ago: nothing asked again

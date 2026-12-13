@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -43,6 +44,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # "Everyone else": the Seerr user the requests of the Home Assistant users left out of the list are made for.
 OTHERS = "*"
+# A refresh asked from the panel within this many seconds of the last one returns the state already read.
+REFRESH_MIN_SECONDS = 10
 
 
 class MediaHub:
@@ -55,6 +58,7 @@ class MediaHub:
         self.data: dict[str, Any] = {}
         self.seerr: dict[str, Any] = {"configured": False}
         self.stamp = ""
+        self._refreshed = 0.0
         self._unsub: CALLBACK_TYPE | None = None
         self._lock = asyncio.Lock()
         self._build_client()
@@ -73,7 +77,16 @@ class MediaHub:
             days = DEFAULT_UPCOMING_DAYS
         return max(MIN_UPCOMING_DAYS, min(MAX_UPCOMING_DAYS, days))
 
+    def _client_settings(self) -> tuple[str, str, bool]:
+        opts = self.options
+        return (
+            str(opts.get(CONF_SEERR_URL) or ""),
+            str(opts.get(CONF_SEERR_KEY) or ""),
+            bool(opts.get(CONF_VERIFY_SSL, True)),
+        )
+
     def _build_client(self) -> None:
+        self._settings = self._client_settings()
         opts = self.options
         url, key = str(opts.get(CONF_SEERR_URL) or ""), str(opts.get(CONF_SEERR_KEY) or "")
         if not url or not key:
@@ -86,7 +99,10 @@ class MediaHub:
 
     @callback
     def async_options_updated(self) -> None:
-        self._build_client()
+        """New options: a new Seerr client only when its address, key or certificate check changed (a new client
+        starts with an empty cache); the state is read again either way (the days ahead may have changed)."""
+        if self._client_settings() != self._settings:
+            self._build_client()
         self.hass.async_create_task(self.async_refresh())
 
     # ── Life ──
@@ -105,9 +121,15 @@ class MediaHub:
             self._unsub()
             self._unsub = None
 
+    async def async_refresh_soon(self) -> None:
+        """A refresh asked from the panel: skipped when the last one is under REFRESH_MIN_SECONDS old."""
+        if time.monotonic() - self._refreshed >= REFRESH_MIN_SECONDS:
+            await self.async_refresh()
+
     async def async_refresh(self) -> None:
         """Read everything again; the sensors and the panel follow when something changed."""
         async with self._lock:
+            self._refreshed = time.monotonic()
             hass = self.hass
             data: dict[str, Any] = {}
             readers = {
@@ -177,7 +199,17 @@ class MediaHub:
 
     # ── Panel ──
 
-    def state(self, *, admin: bool) -> dict[str, Any]:
+    def can_request(self, *, admin: bool, user_id: str | None) -> bool:
+        """Whether a user may request: Seerr set up; an administrator always; anyone else when requests are open to
+        everyone and they request as a Seerr account (their own, or "everyone else"), never as the API key's."""
+        if self.client is None:
+            return False
+        if admin:
+            return True
+        open_to_all = self.options.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE
+        return open_to_all and self.seerr_user(user_id) is not None
+
+    def state(self, *, admin: bool, user_id: str | None = None) -> dict[str, Any]:
         opts = self.options
         out = {
             "version": VERSION,
@@ -185,8 +217,12 @@ class MediaHub:
             "now": dt_util.now().isoformat(),
             "seerr": {k: v for k, v in self.seerr.items() if admin or k != "url"},
             "admin": admin,
-            "can_request": self.client is not None
-            and (admin or opts.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE),
+            "can_request": self.can_request(admin=admin, user_id=user_id),
+            # Open to everyone, but this user has no Seerr account to request as: the panel says so.
+            "needs_account": not admin
+            and self.client is not None
+            and opts.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE
+            and self.seerr_user(user_id) is None,
             "days": self.days,
             "counts": {"streams": self.streaming, "pending": self.pending, "downloads": self.downloading},
             **self.data,
@@ -258,6 +294,7 @@ class MediaHub:
         tmdb_id: int,
         *,
         user_id: str | None,
+        admin: bool = True,
         seasons: list[int] | None = None,
         is_4k: bool = False,
         server_id: int | None = None,
@@ -271,8 +308,13 @@ class MediaHub:
             body["seasons"] = sorted({int(s) for s in seasons}) if seasons else "all"
         extra = (("serverId", server_id), ("profileId", profile_id), ("rootFolder", root_folder))
         body.update({key: value for key, value in extra if value not in (None, "")})
-        if (seerr_user := self.seerr_user(user_id)) is not None:
+        seerr_user = self.seerr_user(user_id)
+        if seerr_user is not None:
             body["userId"] = seerr_user
+        elif not admin:
+            # Never as the API key's account (Seerr's administrator: auto-approved) for someone who is not an
+            # administrator in Home Assistant.
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_seerr_account")
         try:
             result = await self._seerr().create_request(body)
         except SeerrError as err:

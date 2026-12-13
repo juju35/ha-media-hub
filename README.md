@@ -42,7 +42,7 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 - **Server** — four counters (streams, pending requests, downloads, free space), the streams with Tautulli's direct play / direct stream / transcode and bandwidth, the storage of each folder, the libraries' counts and whether each integration is connected
 - **Modular** — each section only shows what Home Assistant has: no Seerr, no carousels (the rest still works); no Tautulli, no transcode figures
 - **For the household** — the panel is open to every user: they browse and request (or only the administrators, an option); approving, declining and the settings stay the administrators'
-- **Each user requests as themselves** — link each Home Assistant user to their Seerr account (Settings tab): their requests follow that account's permissions (auto-approval, limits)
+- **Each user requests as themselves** — link each Home Assistant user to their Seerr account (Settings tab): their requests follow that account's permissions (auto-approval, limits). A user who is not an administrator never requests as the API key's account (Seerr's administrator, auto-approved)
 - **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB
 - **Actions** — `media_hub.request`, `media_hub.approve_request` and `media_hub.decline_request` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
 - **Sensors** — pending requests, streams and downloads, for automations; a badge on the sidebar item counts the requests waiting for an administrator
@@ -111,7 +111,7 @@ Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, t
 |---|---|---|
 | Who may request | Everyone | Everyone, or the administrators only. Approving and declining are always the administrators' |
 | Days ahead in Calendar | `14` | 1 to 30 |
-| Seerr accounts | none | Each Home Assistant user's Seerr account: their requests are made for it, with its own permissions (auto-approval, limits). **Everyone else** is the account of the users left unlinked; unset, they request as the API key's account (Seerr's administrator: auto-approved) |
+| Seerr accounts | none | Each Home Assistant user's Seerr account: their requests are made for it, with its own permissions (auto-approval, limits). **Everyone else** is the account of the users left unlinked; with no one there, they can't request (the panel tells them to ask an administrator). Administrators can always request — as the API key's account when unlinked |
 
 ### Actions
 

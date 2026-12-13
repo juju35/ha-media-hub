@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Het type moet movie of tv zijn."
+    },
+    "no_seerr_account": {
+      "message": "Je Home Assistant-account is niet gekoppeld aan een Seerr-account: vraag een beheerder om het te koppelen in het tabblad Instellingen van Media Hub."
     }
   }
 }

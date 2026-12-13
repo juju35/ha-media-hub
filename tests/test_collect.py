@@ -135,6 +135,24 @@ async def test_server(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain="jellyfin", title="Home server")
     entry.add_to_hass(hass)
     assert collect.services(hass) == [
-        {"domain": "jellyfin", "name": "Jellyfin", "title": "Home server", "state": "error"}
+        {"domain": "jellyfin", "name": "Jellyfin", "title": "Home server", "state": "retry"}
     ]
     assert collect.found(hass) == []
+
+
+def test_eta() -> None:
+    assert collect._eta("00:10:00") == "00:10:00"
+    assert collect._eta("2400:00:00") is None  # qBittorrent's "unknown"
+    assert collect._eta(8_640_000) is None and collect._eta("None") is None and collect._eta(None) is None
+    assert collect._eta(3725) == "01:02:05"
+
+
+async def test_starting_integration_is_not_broken(hass: HomeAssistant) -> None:
+    from homeassistant.config_entries import ConfigEntryState
+
+    entry = MockConfigEntry(domain="plex", title="Plex")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    assert collect.services(hass)[0]["state"] == "retry"
+    entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
+    assert collect.services(hass)[0]["state"] == "error"

@@ -75,3 +75,16 @@ async def test_options_keep_users(hass: HomeAssistant, aioclient_mock) -> None:
     assert entry.options[CONF_USERS] == {"abc": 3}
     assert entry.options[CONF_REQUESTS] == "admins"
     assert entry.runtime_data.days == 7
+
+
+async def test_options_keep_the_client(hass: HomeAssistant, aioclient_mock) -> None:
+    """A setting that is not Seerr's keeps the client (and its cache); a new key makes a new one."""
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    client = entry.runtime_data.client
+    hass.config_entries.async_update_entry(entry, options={CONF_UPCOMING_DAYS: 3})
+    await hass.async_block_till_done()
+    assert entry.runtime_data.client is client
+    hass.config_entries.async_update_entry(entry, options={CONF_SEERR_KEY: "other"})
+    await hass.async_block_till_done()
+    assert entry.runtime_data.client is not client

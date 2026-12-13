@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Тип мора бити movie или tv."
+    },
+    "no_seerr_account": {
+      "message": "Ваш Home Assistant налог није повезан ни са једним Seerr налогом: замолите администратора да га повеже на картици Подешавања у Media Hub-у."
     }
   }
 }

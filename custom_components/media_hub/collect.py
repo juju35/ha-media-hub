@@ -28,6 +28,9 @@ _PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%?\s*$")
 # Sonarr's and Lidarr's disk space attributes: "123.45/931.51GB (13.25%)".
 _DISK = re.compile(r"^\s*([\d.]+)\s*/\s*([\d.]+)\s*([KMGTP]i?B)", re.IGNORECASE)
 _SXXEXX = re.compile(r"S(\d{1,3})E(\d{1,4})", re.IGNORECASE)
+_HHMMSS = re.compile(r"^\s*(\d+):(\d{2}):(\d{2})\s*$")
+# qBittorrent's "unknown" time left: 8 640 000 s (100 days), shown by Home Assistant as 2400:00:00.
+_ETA_UNKNOWN = 8_640_000
 _TITLE_KEYS = ("series_title", "title", "series", "show", "movie_title", "album_title", "name")
 _DATE_KEYS = (
     "air_date_utc",
@@ -69,6 +72,22 @@ def _entities(hass: HomeAssistant, platforms: tuple[str, ...], domain: str | Non
         for e in reg.entities.values()
         if e.platform in platforms and (domain is None or e.domain == domain) and not e.disabled_by
     ]
+
+
+def _eta(value: Any) -> str | None:
+    """A time left as the app gives it, or None when it is unknown (None, "None", qBittorrent's 100 days)."""
+    if value in (None, "", "None", "none", "∞"):
+        return None
+    if isinstance(value, int | float):
+        return (
+            None
+            if value <= 0 or value >= _ETA_UNKNOWN
+            else f"{int(value) // 3600:02d}:{int(value) % 3600 // 60:02d}:{int(value) % 60:02d}"
+        )
+    m = _HHMMSS.match(str(value))
+    if m and int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) >= _ETA_UNKNOWN:
+        return None
+    return str(value)
 
 
 def _key(entry: er.RegistryEntry) -> str:
@@ -227,7 +246,7 @@ def items_of(resp: Any, kind: str, app: str) -> list[dict[str, Any]]:
                 "date": when.isoformat() if when else None,
                 "progress": progress,
                 "status": str(o.get("status") or o.get("state") or "").lower(),
-                "eta": o.get("eta") or o.get("timeleft") or o.get("time_left") or None,
+                "eta": _eta(o.get("eta", o.get("timeleft", o.get("time_left")))),
             }
         )
         return True
@@ -467,14 +486,19 @@ def services(hass: HomeAssistant) -> list[dict[str, Any]]:
                     "domain": domain,
                     "name": NAMES.get(domain, domain),
                     "title": entry.title,
-                    "state": "ok"
-                    if state is ConfigEntryState.LOADED
-                    else "retry"
-                    if state is ConfigEntryState.SETUP_RETRY
-                    else "error",
+                    "state": _SERVICE_STATE.get(state, "error"),
                 }
             )
     return out
+
+
+# A config entry's state, as the Server tab shows it: still starting or retrying is not "not working".
+_SERVICE_STATE = {
+    ConfigEntryState.LOADED: "ok",
+    ConfigEntryState.SETUP_RETRY: "retry",
+    ConfigEntryState.SETUP_IN_PROGRESS: "retry",
+    ConfigEntryState.NOT_LOADED: "retry",
+}
 
 
 def found(hass: HomeAssistant) -> list[str]:

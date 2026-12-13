@@ -78,12 +78,16 @@ def _admin(connection: websocket_api.ActiveConnection) -> bool:
     return bool(connection.user and connection.user.is_admin)
 
 
+def _user_id(connection: websocket_api.ActiveConnection) -> str | None:
+    return connection.user.id if connection.user else None
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/state"})
 @websocket_api.async_response
 @_with_hub
 async def ws_state(hass, connection, msg, hub) -> None:
     """Streams, downloads, coming up, requests, disks, libraries, services; the settings for administrators."""
-    connection.send_result(msg["id"], hub.state(admin=_admin(connection)))
+    connection.send_result(msg["id"], hub.state(admin=_admin(connection), user_id=_user_id(connection)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/home", vol.Optional("language"): str})
@@ -144,7 +148,8 @@ async def ws_request(hass, connection, msg, hub) -> None:
     result = await hub.request(
         msg["media_type"],
         msg["tmdb_id"],
-        user_id=connection.user.id if connection.user else None,
+        user_id=_user_id(connection),
+        admin=admin,
         seasons=msg.get("seasons"),
         **advanced,
     )
@@ -211,5 +216,6 @@ async def ws_save(hass, connection, msg, hub) -> None:
 @websocket_api.async_response
 @_with_hub
 async def ws_refresh(hass, connection, msg, hub) -> None:
-    await hub.async_refresh()
-    connection.send_result(msg["id"], hub.state(admin=_admin(connection)))
+    """Read the state again now (at most every few seconds, whoever asks)."""
+    await hub.async_refresh_soon()
+    connection.send_result(msg["id"], hub.state(admin=_admin(connection), user_id=_user_id(connection)))

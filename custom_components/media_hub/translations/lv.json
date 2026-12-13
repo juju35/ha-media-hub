@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Veidam jābūt movie vai tv."
+    },
+    "no_seerr_account": {
+      "message": "Jūsu Home Assistant konts nav saistīts ar Seerr kontu: lūdziet administratoram to sasaistīt Media Hub cilnē Iestatījumi."
     }
   }
 }

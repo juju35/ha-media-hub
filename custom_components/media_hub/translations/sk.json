@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Typ musí byť movie alebo tv."
+    },
+    "no_seerr_account": {
+      "message": "Váš účet Home Assistant nie je prepojený so žiadnym účtom Seerr: požiadajte správcu o prepojenie na karte Nastavenia v Media Hub."
     }
   }
 }

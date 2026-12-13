@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Tipul trebuie să fie movie sau tv."
+    },
+    "no_seerr_account": {
+      "message": "Contul tău Home Assistant nu este legat de niciun cont Seerr: cere unui administrator să-l lege în fila Setări din Media Hub."
     }
   }
 }

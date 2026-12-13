@@ -67,9 +67,15 @@
   },
   "entity": {
     "sensor": {
-      "pending_requests": { "name": "Pending requests" },
-      "streams": { "name": "Streams" },
-      "downloads": { "name": "Downloads" }
+      "pending_requests": {
+        "name": "Pending requests"
+      },
+      "streams": {
+        "name": "Streams"
+      },
+      "downloads": {
+        "name": "Downloads"
+      }
     }
   },
   "services": {
@@ -77,33 +83,69 @@
       "name": "Request",
       "description": "Requests a film or a series in Seerr.",
       "fields": {
-        "media_type": { "name": "Type", "description": "A film or a series." },
-        "tmdb_id": { "name": "TMDB ID", "description": "The title's TMDB ID." },
-        "seasons": { "name": "Seasons", "description": "The seasons of a series (all of them when empty)." },
-        "is_4k": { "name": "4K", "description": "Request the 4K version." },
-        "server_id": { "name": "Server", "description": "The Radarr or Sonarr server's ID in Seerr." },
-        "profile_id": { "name": "Quality profile", "description": "The quality profile's ID." },
-        "root_folder": { "name": "Root folder", "description": "The folder the title is stored in." }
+        "media_type": {
+          "name": "Type",
+          "description": "A film or a series."
+        },
+        "tmdb_id": {
+          "name": "TMDB ID",
+          "description": "The title's TMDB ID."
+        },
+        "seasons": {
+          "name": "Seasons",
+          "description": "The seasons of a series (all of them when empty)."
+        },
+        "is_4k": {
+          "name": "4K",
+          "description": "Request the 4K version."
+        },
+        "server_id": {
+          "name": "Server",
+          "description": "The Radarr or Sonarr server's ID in Seerr."
+        },
+        "profile_id": {
+          "name": "Quality profile",
+          "description": "The quality profile's ID."
+        },
+        "root_folder": {
+          "name": "Root folder",
+          "description": "The folder the title is stored in."
+        }
       }
     },
     "approve_request": {
       "name": "Approve a request",
       "description": "Approves a pending Seerr request.",
       "fields": {
-        "request_id": { "name": "Request ID", "description": "The request's ID in Seerr." }
+        "request_id": {
+          "name": "Request ID",
+          "description": "The request's ID in Seerr."
+        }
       }
     },
     "decline_request": {
       "name": "Decline a request",
       "description": "Declines a pending Seerr request.",
       "fields": {
-        "request_id": { "name": "Request ID", "description": "The request's ID in Seerr." }
+        "request_id": {
+          "name": "Request ID",
+          "description": "The request's ID in Seerr."
+        }
       }
     }
   },
   "exceptions": {
-    "not_loaded": { "message": "Media Hub is not set up." },
-    "no_seerr": { "message": "Seerr is not set up in Media Hub's options." },
-    "bad_media_type": { "message": "The type must be movie or tv." }
+    "not_loaded": {
+      "message": "Media Hub is not set up."
+    },
+    "no_seerr": {
+      "message": "Seerr is not set up in Media Hub's options."
+    },
+    "bad_media_type": {
+      "message": "The type must be movie or tv."
+    },
+    "no_seerr_account": {
+      "message": "Your Home Assistant account isn't linked to a Seerr account: ask an administrator to link it in Media Hub's Settings tab."
+    }
   }
 }

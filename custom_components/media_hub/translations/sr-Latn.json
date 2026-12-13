@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Tip mora biti movie ili tv."
+    },
+    "no_seerr_account": {
+      "message": "Vaš Home Assistant nalog nije povezan ni sa jednim Seerr nalogom: zamolite administratora da ga poveže na kartici Podešavanja u Media Hub-u."
     }
   }
 }

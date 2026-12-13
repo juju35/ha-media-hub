@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Vrsta mora biti movie ali tv."
+    },
+    "no_seerr_account": {
+      "message": "Vaš račun Home Assistant ni povezan z nobenim računom Seerr: prosite skrbnika, naj ga poveže na zavihku Nastavitve v Media Hub."
     }
   }
 }

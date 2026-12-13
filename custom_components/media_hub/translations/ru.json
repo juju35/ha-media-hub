@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Тип должен быть movie или tv."
+    },
+    "no_seerr_account": {
+      "message": "Ваша учётная запись Home Assistant не привязана к учётной записи Seerr: попросите администратора привязать её на вкладке «Настройки» в Media Hub."
     }
   }
 }

@@ -3,7 +3,10 @@
 Mounts the panel in Chromium, pushes Home Assistant updates and fails when:
 - the panel's DOM changes on an update of an entity it does not follow;
 - the search field loses its focus (or what is typed in it) while the results come in;
-- a data refresh drops the focus of a Settings field being edited.
+- a data refresh drops the focus of a Settings field being edited;
+- a refresh that changes a stream's progress throws a carousel back to its start;
+- ticking a season in a title's page scrolls the drawer back to its top;
+- a release given as a day alone (Radarr's "2026-12-13") shows a time or lands on another day.
 
 Usage: python scripts/layout_check.py  (needs `pip install playwright` and `playwright install chromium`;
 CHROMIUM_PATH=/path/to/chrome to use another browser). Run by the Screenshots workflow.
@@ -28,8 +31,18 @@ async () => {
     downloads: { items: [], speeds: [], counts: [] }, requests: [], disks: [], libraries: [], services: [],
     options: { requests_for: 'everyone', upcoming_days: 14, users: {} } };
   const item = (n) => ({ id: n, type: 'movie', title: 'Title ' + n, year: 2025, poster: null, status: 'unknown' });
+  const many = (from) => Array.from({ length: 20 }, (_, i) => item(from + i));
+  const day = new Date(); day.setDate(day.getDate() + 2);
+  const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  data.upcoming = [{ app: 'radarr', kind: 'upcoming', title: 'Day alone', episode: '', season: null, number: null, date: iso, progress: null, status: '', eta: null }];
+  const session = (p) => ({ player: 'media_player.tv', app: 'jellyfin', title: 'Film', episode: '', season: null, number: null, device: 'TV', paused: false, progress: p, controls: true });
+  data.streams = { sessions: [session(10)], tautulli: null, users: [] };
+  const detail = { id: 9, type: 'tv', title: 'Series', year: 2025, poster: null, backdrop: null, overview: 'x '.repeat(400), rating: 7, status: 'unknown',
+    genres: [], cast: [], trailer: null, runtime: 40, tagline: '', requested: [],
+    seasons: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, name: 'Season ' + (i + 1), episodes: 8, status: 'unknown' })) };
   const answer = async (m) => {
-    if (m.type === 'media_hub/home') return { recent: [item(1), item(2)], trending: [item(3)] };
+    if (m.type === 'media_hub/home') return { recent: many(1), trending: many(30) };
+    if (m.type === 'media_hub/details') return structuredClone(detail);
     if (m.type === 'media_hub/search') { await wait(20); return { results: [item(7), item(8)] }; }
     if (m.type === 'media_hub/users') return { ha: [{ id: 'u1', name: 'Sam' }], seerr: [{ id: 3, name: 'Sam' }] };
     return structuredClone(data);
@@ -73,7 +86,38 @@ async () => {
   await frames(2);
   const focusKept = el.shadowRoot.activeElement === days && days.isConnected;
   const saveEnabled = !el.shadowRoot.querySelector('[data-act="save"]').disabled;
-  return { unrelated, searchKept, focusKept, saveEnabled };
+  // A carousel scrolled, then a refresh with a stream further on: the carousel stays where it was.
+  el._setTab('home');
+  el._search('');
+  await wait(60);
+  const strip = () => el.shadowRoot.querySelector('.strip[data-row="recent"]');
+  strip().scrollLeft = 300;
+  await frames(2);
+  const before = Math.round(strip().scrollLeft); // where scroll snapping left it
+  data.streams = { sessions: [session(40)], tautulli: null, users: [] };
+  hass = { ...hass, states: { ...hass.states, [id]: { ...hass.states[id], attributes: { media_hub: true, stamp: 'c' } } } };
+  el.hass = hass;
+  await wait(80);
+  await frames(2);
+  const stripKept = before > 0 && Math.round(strip().scrollLeft) === before && el.shadowRoot.querySelector('.session .prog > span').style.width === '40%';
+  // A title's page scrolled down, a season ticked: the drawer stays where it was.
+  await el._open('tv', 9);
+  await frames(1);
+  const drawer = () => el.shadowRoot.querySelector('.drawer');
+  drawer().scrollTop = 200;
+  const box = el.shadowRoot.querySelector('input[data-season="10"]');
+  box.checked = true;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
+  await frames(1);
+  const drawerKept = drawer().scrollTop === 200 && el.shadowRoot.querySelector('input[data-season="10"]').checked;
+  el._detail = null;
+  // A day alone: on its own day (in two days), without a time.
+  el._setTab('calendar');
+  await wait(40);
+  const heading = el.shadowRoot.querySelector('.day h2').textContent;
+  const expected = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
+  const dayKept = heading === expected && el.shadowRoot.querySelector('.day .cell.end').textContent.trim() === '';
+  return { unrelated, searchKept, focusKept, saveEnabled, stripKept, drawerKept, dayKept };
 }
 """
 
@@ -82,7 +126,7 @@ def main() -> int:
     errors = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
-        page = browser.new_page()
+        page = browser.new_page(viewport={"width": 1100, "height": 800})
         page.on("pageerror", lambda err: errors.append(f"page error: {err}"))
         # A real origin (not about:blank), so that the panel can keep its tab in the address.
         html = "<!doctype html><body style='margin:0;font-family:sans-serif'></body>"
@@ -98,6 +142,12 @@ def main() -> int:
         errors.append("panel: the search field lost its focus or its text while the results came in")
     if not panel["focusKept"] or not panel["saveEnabled"]:
         errors.append("panel: a data refresh dropped the field being edited")
+    if not panel["stripKept"]:
+        errors.append("panel: a refresh threw a carousel back to its start")
+    if not panel["drawerKept"]:
+        errors.append("panel: ticking a season scrolled the title's page back to its top")
+    if not panel["dayKept"]:
+        errors.append("panel: a release given as a day alone showed a time or landed on another day")
     for error in errors:
         print(f"::error::{error}")
     return 1 if errors else 0

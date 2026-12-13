@@ -143,6 +143,9 @@
     },
     "bad_media_type": {
       "message": "Der Typ muss movie oder tv sein."
+    },
+    "no_seerr_account": {
+      "message": "Dein Home-Assistant-Konto ist mit keinem Seerr-Konto verknüpft: Bitte einen Administrator, es im Tab Einstellungen von Media Hub zu verknüpfen."
     }
   }
 }

@@ -27,6 +27,8 @@ def test_shapes() -> None:
     assert [s["number"] for s in tv["seasons"]] == [1, 2]  # no specials
     assert tv["seasons"][0]["status"] == "available" and tv["seasons"][1]["status"] == "unknown"
     assert tv["status"] == "partial"
+    unsafe = {**MOVIE, "relatedVideos": [{"type": "Trailer", "url": "javascript:alert(1)"}]}
+    assert details_of("movie", unsafe)["trailer"] is None
     movie = details_of("movie", MOVIE)
     assert movie["trailer"].startswith("https://www.youtube.com/")
     assert movie["cast"][0] == {"name": "Robin Vale", "character": "Ivy", "photo": "/robin123.jpg"}
