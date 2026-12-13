@@ -6,10 +6,10 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.0.1"
+VERSION: Final = "1.1.0"
 
 PANEL_URL: Final = "media-hub"
-PANEL_ICON: Final = "mdi:television-play"
+PANEL_ICON: Final = "mdi:movie-open-play"
 
 # Config entry / options
 CONF_SEERR_URL: Final = "seerr_url"
