@@ -171,7 +171,9 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _tabs() {
-    return this._admin() ? MHP_TABS : MHP_USER_TABS;
+    if (this._admin()) return MHP_TABS;
+    // An age limit: no Calendar nor Downloads, whose titles (from the *arr apps) can't be rated.
+    return this._data?.age_limit != null ? MHP_USER_TABS.filter((tab) => tab !== "calendar" && tab !== "downloads") : MHP_USER_TABS;
   }
 
   _dark() {
@@ -742,7 +744,7 @@ export class MediaHubPanel extends HTMLElement {
     );
     this._set(
       ".top .btns",
-      `${d?.seerr?.configured ? `<button class="round" type="button" data-act="find" title="${mhpEsc(t.search)}" aria-label="${mhpEsc(t.search)}">${mhpIcon("search")}</button>` : ""}
+      `${d?.seerr?.configured ? `<button class="round${this._tab === "home" ? " on-home" : ""}" type="button" data-act="find" title="${mhpEsc(t.search)}" aria-label="${mhpEsc(t.search)}">${mhpIcon("search")}</button>` : ""}
       <button class="round${this._busy.has("refresh") ? " spinning" : ""}" type="button" data-act="refresh" title="${mhpEsc(t.refresh)}" aria-label="${mhpEsc(t.refresh)}">${mhpIcon("refresh")}</button>`,
     );
     const openIssues = (d?.issues || []).filter((i) => i.status === "open").length;

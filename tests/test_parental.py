@@ -49,6 +49,7 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     state = (await _ws(client, type="media_hub/state"))["result"]
     assert state["age_limit"] == 12
     assert state["requests"] == [] and state["issues"] == []  # TV-MA and PG-13: beyond 12
+    assert state["upcoming"] == [] and state["downloads"]["items"] == []  # the *arr titles can't be rated
     details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
     assert details["age"] == 13 and details["blocked"] is True
     found = (await _ws(client, type="media_hub/search", query="glass"))["result"]["results"]

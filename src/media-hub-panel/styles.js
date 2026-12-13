@@ -232,6 +232,14 @@ export var MHP_STYLES = `
   .disk.low .nm { color: var(--bad); }
   .maprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .8fr); }
   .maprow.head { padding-bottom: 2px; }
+  /* A phone: the user's name on its own line, the account and the age limit side by side under it. */
+  @media (max-width: 600px) {
+    .maprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; }
+    .maprow > .nm { grid-column: 1 / -1; }
+    .maprow.head > span:first-child { display: none; }
+  }
+  /* The header's search on Home: the search bar is right there, until the top bar folds. */
+  :host(:not([pf-folded])) .round.on-home { display: none; }
   .copyline { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .copyline code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 6px 8px;
                    border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,.1)); }

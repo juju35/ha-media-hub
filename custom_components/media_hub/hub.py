@@ -332,7 +332,12 @@ class MediaHub:
         beyond it (the other people's requests would show their posters)."""
         out = self.state(admin=admin, user_id=user_id)
         limit = out["age_limit"]
-        if limit is None or self.client is None:
+        if limit is None:
+            return out
+        # What the *arr apps and the download clients name can't be rated (no TMDB id): left out.
+        out["upcoming"] = []
+        out["downloads"] = {**(out.get("downloads") or {}), "items": []}
+        if self.client is None:
             return out
         for key, kind, ident in (("requests", "type", "tmdb_id"), ("issues", "media_type", "tmdb_id")):
             items = out.get(key) or []

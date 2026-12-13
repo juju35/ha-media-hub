@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2026-12-13
+
+### Fixes
+
+- Phones: the Settings tab's account and age limit side by side under each user's name; no header search button on Home while its search bar is in view
+- Parental control: a user with an age limit no longer sees the Calendar and Downloads tabs, whose titles (from the *arr apps and the download clients) can't be rated
+
 ## 1.0.0 - 2026-12-13
 
 ### Features
