@@ -63,6 +63,26 @@ carries the new version, updated together in one commit:
   Marketplace → Add from link", `/local/community/` resources) and the **Buy Me a Coffee**
   link; the public description must not mention the author's city.
 
+## User guide (`docs/`) — keep it up to date in the same PR
+`docs/content/*.md` is the user guide served by GitHub Pages at https://juju35.github.io/ha-media-hub/, linked from the
+top of the README. The README is the full reference; the guide is the short path for a new user.
+- **Every PR that changes what a user sees or does updates the guide too**, in the same PR: a tab, a setting, a default,
+  an action, an event, an entity, a request or report step, a permission. Check each page: welcome, getting started,
+  browsing, requesting, reporting a problem, the other tabs, for administrators, automations, words used,
+  troubleshooting. A change with nothing to say there (internal refactor, CI) leaves it alone.
+- Same facts as the README and the code: defaults from `const.py` (`DEFAULT_*`), labels from
+  `src/media-hub-panel/i18n/en.js`, never invented.
+- Built with Astro (`cd docs && npm ci && npm run build`, into `docs/dist/`, not committed), with the layout shared by
+  every ha-* user guide (`docs/src/`, shared: change only `docs/guide.config.mjs` and `docs/content/` here; see
+  `docs/README.md` for the front matter and the Markdown it understands).
+- Each page opens with `> [!SUMMARY]` (in short), each feature gets a `> [!EXAMPLE]`; callouts `> [!TIP]` /
+  `> [!NOTE]` / `> [!WARNING]`; captures `![alt](shot:<name>|<width>)` (the `-dark` twin switched with the theme),
+  only captures the README already shows. English only, short steps, no option reference tables beyond the essentials
+  (link to the README instead). Glossary then troubleshooting stay last.
+- A guide-only change is `docs:`, no bump. **Deployment is automatic**: `pages.yml` deploys at each merge on `main`
+  that touches `docs/`, and the `guide` job of `release.yml` calls it after each published release
+  (Settings → Pages → Source: GitHub Actions).
+
 ## Supported integrations
 This builds on other Home Assistant integrations (Jellyfin, Plex, Emby, Tautulli, Sonarr, Radarr, Lidarr, the download
 clients) and talks to Seerr itself, so keep the `## Supported integrations` section (title verbatim) listing them, with a

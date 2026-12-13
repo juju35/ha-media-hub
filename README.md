@@ -25,6 +25,10 @@
   <a href="https://github.com/seerr-team/seerr"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/overseerr.png" alt="Seerr" height="24"></a>
 </p>
 
+<p align="center"><a href="https://juju35.github.io/ha-media-hub/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20User%20manual-start%20here-2E7D32?style=for-the-badge" alt="User manual — start here" height="36"></a></p>
+
+<p align="center"><b>New to Media Hub?</b> The <a href="https://juju35.github.io/ha-media-hub/">user manual</a> walks you through it: <a href="https://juju35.github.io/ha-media-hub/getting-started.html">getting started</a> · <a href="https://juju35.github.io/ha-media-hub/browsing.html">browsing</a> · <a href="https://juju35.github.io/ha-media-hub/requesting.html">requesting</a> · <a href="https://juju35.github.io/ha-media-hub/administrators.html">for administrators</a> · <a href="https://juju35.github.io/ha-media-hub/troubleshooting.html">troubleshooting</a></p>
+
 Home Assistant integration with a **sidebar panel for your whole media server**: browse what is new and trending, search, open a title's page and **request** it from Seerr in one click; see what is playing (and pause it), what is coming up, what is downloading, and the server's health — without leaving Home Assistant, for the whole household.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-media-hub&category=integration)
