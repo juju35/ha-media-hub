@@ -25,5 +25,5 @@
   "issue_tracker": "https://github.com/juju35/ha-media-hub/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.4.0"
+  "version": "1.4.1"
 }

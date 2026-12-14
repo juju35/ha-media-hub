@@ -5,7 +5,7 @@ export default {
   tab_calendar: "Календар",
   cal_month: "Месец",
   cal_week: "Седмица",
-  cal_agenda: "Дневен ред",
+  cal_agenda: "График",
   tab_downloads: "Изтегляния",
   tab_server: "Сървър",
   tab_settings: "Настройки",

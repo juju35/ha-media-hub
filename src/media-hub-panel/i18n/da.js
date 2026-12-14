@@ -5,7 +5,7 @@ export default {
   tab_calendar: "Kalender",
   cal_month: "Måned",
   cal_week: "Uge",
-  cal_agenda: "Dagsorden",
+  cal_agenda: "Tidsplan",
   tab_downloads: "Downloads",
   tab_server: "Server",
   tab_settings: "Indstillinger",

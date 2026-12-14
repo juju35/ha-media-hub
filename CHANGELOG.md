@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 - 2026-12-15
+
+### Fixes
+
+- Calendar: the Agenda view is now called « График » in Bulgarian and « Tidsplan » in Danish, instead of words meaning a meeting agenda.
+
 ## 1.4.0 - 2026-12-14
 
 ### Features
