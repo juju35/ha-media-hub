@@ -363,16 +363,23 @@ class SeerrClient:
 
     async def lists(self, path: str, params: dict[str, Any], default: str, language: str | None) -> list[dict]:
         """A list of titles (a discover list with filters, a title's recommendations), cached a while."""
+        return (await self.lists_page(path, params, default, language))[0]
+
+    async def lists_page(
+        self, path: str, params: dict[str, Any], default: str, language: str | None
+    ) -> tuple[list[dict[str, Any]], int]:
+        """A page of a list of titles and the number of pages Seerr has for it."""
         lang = lang_of(language)
         query = {**params, "page": params.get("page", 1), "language": lang}
 
-        async def fetch() -> list[dict[str, Any]]:
-            data = await self._call("GET", path, params=query)
-            return [
+        async def fetch() -> tuple[list[dict[str, Any]], int]:
+            data = await self._call("GET", path, params=query) or {}
+            items = [
                 title_of({"mediaType": default, **r})
-                for r in (data or {}).get("results", [])
+                for r in data.get("results", [])
                 if r.get("mediaType", default) in ("movie", "tv") and not r.get("adult")
             ]
+            return items, int(data.get("totalPages") or 1)
 
         key = "list:" + path + ":" + ",".join(f"{k}={v}" for k, v in sorted(query.items()))
         return await self._cached(key, LISTS_TTL, fetch)

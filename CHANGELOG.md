@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 - 2026-12-14
+
+### Features
+
+- Home: **All**, **Films** and **Series** show their titles at once (Films and Series did nothing without a genre or a platform); **All** brings the carousels back (#10)
+- Home: a **ranking** to browse by — Popular, Trending today, Trending this week, Top rated (100+ votes), Recently released, Coming soon — for films and series; the trends take no genre nor platform (Seerr's), so their filters hide (#10)
+- Home: the genre and the platform folded under **Filters** with the number picked, each one shown as a pill to remove it (#10)
+- Posters: the **TMDB rating** in a corner (no extra request) (#10)
+
+### Fixes
+
+- Home: **More** stays while Seerr has pages left (it could vanish early for someone with an age limit), and an answer that comes back after another choice is dropped (#10)
+
 ## 1.2.0 - 2026-12-13
 
 ### Features

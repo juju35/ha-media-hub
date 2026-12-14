@@ -6,17 +6,17 @@ subtitle: Find something to watch — carousels, search, genres and people.
 ---
 
 > [!SUMMARY]
-> **Home** shows what is playing and what is new. Type in the search bar, or pick **Films** or **Series** with a **genre** and a **platform**. Tap a poster to open its page, tap an actor to see their other titles.
+> **Home** shows what is playing and what is new. Type in the search bar, or pick **Films** or **Series**, a **ranking**, and if you like a **genre** and a **platform**. Tap a poster to open its page, tap an actor to see their other titles.
 
 ## Home
 
 From top to bottom:
 
 - **Now playing**: what the TVs and tablets play right now, with **play / pause**.
-- **Films / Series**, **All genres**, **All platforms**: browse the catalogue (below).
+- **All / Films / Series**, the ranking and **Filters**: browse the catalogue (below).
 - The carousels: **Recently added** (what arrived on the server), **Trending**, **Popular films**, **Popular series**, **Coming to cinemas**. Arrows on a computer, a swipe on a phone.
 
-Each poster carries its state: **Available**, **Partly available** (some seasons), **Downloading**, **Pending** (asked, waiting for approval), or nothing when nobody asked for it yet.
+Each poster carries its state (top) and its **TMDB rating** out of 10 (bottom): **Available**, **Partly available** (some seasons), **Downloading**, **Pending** (asked, waiting for approval), or nothing when nobody asked for it yet.
 
 ## Search
 
@@ -27,12 +27,26 @@ Type in **Search films and series**: the results come as you type. Clear the bar
 > [!TIP]
 > On another tab, the magnifier at the top brings you back to Home with the cursor in the search bar.
 
-## Browse by genre and platform
+## Browse films and series
 
-Pick **Films** or **Series**, then a **genre** (*Drama*, *Animation*…) and/or a **platform** (*Netflix*, *Disney+*…). The platforms are those of Home Assistant's country. **More** loads the next titles; **Clear** goes back.
+Tap **Films** or **Series**: their titles show at once. **All** brings the carousels back.
+
+Pick a ranking in the list next to them:
+
+- **Popular** (the default)
+- **Trending today**, **Trending this week**
+- **Top rated (100+ votes)**
+- **Recently released**, **Coming soon**
+
+**Filters** opens a **genre** (*Drama*, *Animation*…) and a **platform** (*Netflix*, *Disney+*…); the number next to it tells how many you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
+
+![Browsing films](shot:browse|700)
 
 > [!EXAMPLE]
-> Friday night with the kids: **Films**, **Animation**, **Disney+** — and you see at once which ones are already on the server.
+> Friday night with the kids: **Films**, **Top rated**, then **Filters** → **Animation** and **Disney+** — and you see at once which ones are already on the server.
+
+> [!NOTE]
+> The trends (**Trending today**, **Trending this week**) come from Seerr without a genre or a platform: **Filters** hides while one of them is picked.
 
 ## A title's page
 

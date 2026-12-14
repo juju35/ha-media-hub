@@ -7,7 +7,7 @@ from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.media_hub.const import CONF_USERS
 
-from .common import API, mock_seerr, setup_hub
+from .common import API, MOVIE, SERIES, mock_seerr, setup_hub
 
 
 async def _ws(client, **msg):
@@ -84,3 +84,36 @@ async def test_admin_tools(hass: HomeAssistant, aioclient_mock, hass_ws_client) 
     stopped = async_mock_service(hass, "transmission", "stop_torrent")
     assert (await _ws(client, type="media_hub/torrent", entry_id="abc", torrent_id=4, start=False))["success"]
     assert stopped[0].data == {"entry_id": "abc", "id": 4}
+
+
+async def test_browse_rankings(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    trend = {"results": [{**SERIES, "mediaType": "tv"}, {**MOVIE, "mediaType": "movie"}], "totalPages": 1}
+    movies = {"results": [MOVIE], "totalPages": 3}
+    mock_seerr(aioclient_mock, **{"/discover/trending": trend, "/discover/movies": movies})
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+
+    def asked(path: str) -> dict:
+        urls = [c[1] for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == f"/api/v1{path}"]
+        return dict(urls[-1].query)
+
+    # Films, as they are: popular first, more pages to read.
+    first = (await _ws(client, type="media_hub/browse", media_type="movie"))["result"]
+    assert first["results"][0]["id"] == 603 and first["more"] is True
+    assert asked("/discover/movies")["sortBy"] == "popularity.desc"
+    last = (await _ws(client, type="media_hub/browse", media_type="movie", page=3))["result"]
+    assert last["more"] is False
+    # Top rated: enough votes; recently released: dated, a few votes.
+    await _ws(client, type="media_hub/browse", media_type="movie", ranking="rated")
+    assert asked("/discover/movies")["voteCountGte"] == "100"
+    await _ws(client, type="media_hub/browse", media_type="movie", ranking="recent", genre=18)
+    recent = asked("/discover/movies")
+    assert recent["sortBy"] == "primary_release_date.desc" and recent["genre"] == "18"
+    assert recent["primaryReleaseDateLte"] >= recent["primaryReleaseDateGte"]
+    # Trends: no genre nor platform, and only the kind asked for (an older Seerr mixes them).
+    week = (await _ws(client, type="media_hub/browse", media_type="tv", ranking="week", genre=18))["result"]
+    assert [i["type"] for i in week["results"]] == ["tv"] and week["more"] is False
+    query = asked("/discover/trending")
+    assert query["timeWindow"] == "week" and query["mediaType"] == "tv" and "genre" not in query
+    # An unknown ranking is refused.
+    assert (await _ws(client, type="media_hub/browse", media_type="movie", ranking="best"))["success"] is False

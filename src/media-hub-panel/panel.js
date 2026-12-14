@@ -16,7 +16,7 @@ import {
   mhpIcon,
   mhpImage,
 } from "./base.js";
-import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport } from "./extras.js";
+import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
 import { mediaHubScene } from "./scene.js";
@@ -119,7 +119,7 @@ export class MediaHubPanel extends HTMLElement {
     this._confirmDel = null;
     this._issueFilter = "open";
     // Home's browse bar: films or series, a genre and/or a platform, the pages read so far.
-    this._browse = { kind: "movie", genre: "", provider: "", page: 1, items: null, more: false, filters: {} };
+    this._browse = { kind: "movie", ranking: "popular", genre: "", provider: "", page: 1, items: null, more: false, filters: {} };
     this._tab = new URLSearchParams(location.search).get("tab") || "home";
     this._parts = new Map();
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
@@ -241,7 +241,8 @@ export class MediaHubPanel extends HTMLElement {
 
   async _loadBrowse(more = false) {
     const b = this._browse;
-    if (!b.genre && !b.provider) {
+    if (!b.selected && !b.genre && !b.provider) {
+      b.asked = null;
       b.items = null;
       this._render();
       return;
@@ -251,17 +252,21 @@ export class MediaHubPanel extends HTMLElement {
     b.loading = true;
     this._render();
     const msg = { type: "media_hub/browse", media_type: b.kind, page: b.page, language: this._lang() };
-    if (b.genre) msg.genre = Number(b.genre);
-    if (b.provider) msg.provider = Number(b.provider);
-    const ask = JSON.stringify(msg);
+    msg.ranking = b.ranking;
+    if (!mhxTrending(b.ranking)) {
+      if (b.genre) msg.genre = Number(b.genre);
+      if (b.provider) msg.provider = Number(b.provider);
+    }
+    const ask = Symbol();
     b.asked = ask;
     try {
       const r = await this._hass.callWS(msg);
       if (b.asked !== ask) return;
       const found = r.results || [];
       b.items = more ? [...(b.items || []), ...found] : found;
-      b.more = found.length >= 10;
+      b.more = Boolean(r.more);
     } catch (_err) {
+      if (b.asked !== ask) return;
       b.items = b.items || [];
       b.more = false;
     }
@@ -502,6 +507,7 @@ export class MediaHubPanel extends HTMLElement {
       this._render();
     } else if (el.dataset?.browse) {
       this._browse[el.dataset.browse] = el.value;
+      if (el.dataset.browse === "ranking") this._browse.selected = true;
       this._loadBrowse();
     } else if (el.dataset?.editSeason && this._edit) {
       const n = Number(el.dataset.editSeason);
@@ -618,13 +624,23 @@ export class MediaHubPanel extends HTMLElement {
       this._render();
     } else if (act === "report-send") this._sendReport();
     else if (act === "browse-kind") {
-      if (b.kind === el.dataset.kind) return true;
-      Object.assign(b, { kind: el.dataset.kind, genre: "", provider: "", items: null });
+      const changed = b.kind !== el.dataset.kind;
+      b.selected = true;
+      if (changed) Object.assign(b, { kind: el.dataset.kind, genre: "", provider: "" });
+      this._loadBrowse();
+      if (!b.filters[b.kind]) this._loadFilters();
+    } else if (act === "browse-filters") {
+      b.filtersOpen = !b.filtersOpen;
+      this._render();
+    } else if (act === "browse-remove") {
+      if (el.dataset.filter === "genre" || el.dataset.filter === "provider") {
+        b[el.dataset.filter] = "";
+        this._loadBrowse();
+      }
+    } else if (act === "browse-clear") {
+      Object.assign(b, { kind: "movie", selected: false, filtersOpen: false, ranking: "popular", genre: "", provider: "", items: null, asked: null, loading: false });
       this._render();
       if (!b.filters[b.kind]) this._loadFilters();
-    } else if (act === "browse-clear") {
-      Object.assign(b, { genre: "", provider: "", items: null });
-      this._render();
     } else if (act === "browse-more") this._loadBrowse(true);
     else if (act === "retry") this._ws({ type: "media_hub/manage", request_id: Number(el.dataset.id), action: "retry" }, `mod:${el.dataset.id}`, t.retried_ok);
     else if (act === "delete") {
@@ -829,17 +845,18 @@ export class MediaHubPanel extends HTMLElement {
     return `<span class="tag t-${tones[status] || "idle"}">${mhpEsc(label || status)}</span>`;
   }
 
-  _art(item, size, cls) {
+  _art(item, size, cls, badge = "") {
     const [a, b] = mhpHue(item.title || "");
     const src = mhpImage(item.poster, size);
-    return `<span class="${cls || "art"}" style="--a:${a};--b:${b}">${src ? `<img src="${mhpEsc(src)}" alt="" loading="lazy" decoding="async">` : `<span class="initial">${mhpEsc((item.title || "?").slice(0, 1))}</span>`}</span>`;
+    return `<span class="${cls || "art"}" style="--a:${a};--b:${b}">${src ? `<img src="${mhpEsc(src)}" alt="" loading="lazy" decoding="async">` : `<span class="initial">${mhpEsc((item.title || "?").slice(0, 1))}</span>`}${badge}</span>`;
   }
 
   _poster(item, t) {
     const kind = item.type === "tv" ? t.series : t.film;
     const st = item.status && item.status !== "unknown" ? this._tag(item.status, t) : "";
     return `<button type="button" class="poster" data-act="open" data-type="${mhpEsc(item.type)}" data-id="${mhpEsc(item.id)}" title="${mhpEsc(item.title)}">
-      ${this._art(item, "w342")}${st}
+      ${this._art(item, "w342", "art", Number.isFinite(item.rating) && item.rating > 0
+        ? `<span class="score" title="${mhpEsc(t.browse_rating)}">${mhpIcon("star")}${item.rating.toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>` : "")}${st}
       <span class="pt">${mhpEsc(item.title)}</span><span class="py">${mhpEsc([item.year, kind].filter(Boolean).join(" · "))}</span>
     </button>`;
   }
@@ -885,7 +902,7 @@ export class MediaHubPanel extends HTMLElement {
         : items.length
           ? `<h2>${mhpEsc(mhpFill(t.results_for, { q: r.query }))}</h2><div class="grid">${items.map((i) => this._poster(i, t)).join("")}</div>`
           : `<div class="empty">${mhpEsc(r.error || mhpFill(t.search_none, { q: r.query }))}</div>`;
-    } else if (this._browse.genre || this._browse.provider) {
+    } else if (this._browse.selected || this._browse.genre || this._browse.provider) {
       content = `${mhxBrowseBar(this, t)}${mhxBrowseResults(this, t)}`;
     } else {
       const rows = this._rows;

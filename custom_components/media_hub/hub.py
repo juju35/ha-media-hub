@@ -20,6 +20,11 @@ from homeassistant.util import dt as dt_util
 
 from . import announce, collect, history
 from .const import (
+    BROWSE_MAX_PAGE,
+    BROWSE_RATED_VOTES,
+    BROWSE_RECENT_VOTES,
+    BROWSE_TRENDING,
+    BROWSE_WINDOW_DAYS,
     CAROUSEL_SIZE,
     CONF_DISK_ALERT,
     CONF_LIMITS,
@@ -468,24 +473,59 @@ class MediaHub:
         self,
         media_type: str,
         *,
+        ranking: str = "popular",
         genre: int | None,
         provider: int | None,
         page: int,
         language: str | None,
         limit: int | None = None,
-    ) -> list[dict[str, Any]]:
-        """Seerr's discover list of a genre and/or a platform."""
+    ) -> dict[str, Any]:
+        """A page of Seerr's discover list, ranked, of a genre and/or a platform, or a daily/weekly trend."""
         params: dict[str, Any] = {"page": page}
-        if genre:
-            params["genre"] = genre
-        if provider:
-            params.update({"watchProviders": provider, "watchRegion": self.region})
-        path = "/discover/movies" if media_type == "movie" else "/discover/tv"
+        trending = ranking in BROWSE_TRENDING
+        if trending:
+            # Seerr's trends take no genre nor platform.
+            path = "/discover/trending"
+            params.update(mediaType=media_type, timeWindow=ranking)
+        else:
+            movie = media_type == "movie"
+            path = "/discover/movies" if movie else "/discover/tv"
+            if genre:
+                params["genre"] = genre
+            if provider:
+                params.update({"watchProviders": provider, "watchRegion": self.region})
+            params.update(self._ranking(ranking, movie))
         try:
-            found = await self._seerr().lists(path, params, media_type, language)
+            found, pages = await self._seerr().lists_page(path, params, media_type, language)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
-        return await self._filter(found, limit, language)
+        if trending:
+            # An older Seerr ignores mediaType and mixes films and series.
+            found = [i for i in found if i["type"] == media_type]
+        return {"results": await self._filter(found, limit, language), "more": page < min(pages, BROWSE_MAX_PAGE)}
+
+    @staticmethod
+    def _ranking(ranking: str, movie: bool) -> dict[str, Any]:
+        """Seerr's sort and bounds of a ranking (the titles nobody voted for left out of the dated ones)."""
+        if ranking == "rated":
+            return {"sortBy": "vote_average.desc", "voteCountGte": BROWSE_RATED_VOTES}
+        if ranking not in ("recent", "upcoming"):
+            return {"sortBy": "popularity.desc"}
+        today = dt_util.now().date()
+        field = "primaryReleaseDate" if movie else "firstAirDate"
+        if ranking == "recent":
+            return {
+                f"{field}Gte": (today - timedelta(days=BROWSE_WINDOW_DAYS)).isoformat(),
+                f"{field}Lte": today.isoformat(),
+                "sortBy": ("primary_release_date" if movie else "first_air_date") + ".desc",
+                "voteCountGte": BROWSE_RECENT_VOTES,
+            }
+        # Coming soon: the most awaited first (nobody has voted yet for a title not out).
+        return {
+            f"{field}Gte": (today + timedelta(days=1)).isoformat(),
+            f"{field}Lte": (today + timedelta(days=BROWSE_WINDOW_DAYS)).isoformat(),
+            "sortBy": "popularity.desc",
+        }
 
     async def me(self, user_id: str | None) -> dict[str, Any]:
         """The user's Seerr account and its request quota."""

@@ -309,6 +309,7 @@ PANEL_SHOTS = [
     ("home", "home", None),
     ("details", "home", "details"),
     ("search", "home", "search"),
+    ("browse", "home", "browse"),
     ("requests", "requests", None),
     ("issues", "issues", None),
     ("person", "home", "person"),
@@ -381,6 +382,9 @@ MOCK_WS = """
     if (m.type === 'media_hub/request_options') return options;
     if (m.type === 'media_hub/search') return { results: search };
     if (m.type === 'media_hub/related') return { results: search };
+    if (m.type === 'media_hub/filters') return { genres: [{ id: 16, name: 'Animation' }, { id: 18, name: 'Drama' }],
+      providers: [{ id: 8, name: 'Netflix' }, { id: 337, name: 'Disney+' }] };
+    if (m.type === 'media_hub/browse') return { results: [...rows.movies, ...rows.trending].filter((t) => t.type === m.media_type), more: true };
     if (m.type === 'media_hub/me') return { seerr_id: 1, quota: { movie: { limit: 10, days: 7, used: 3, remaining: 7 }, tv: {} } };
     if (m.type === 'media_hub/person') return { id: 7, name: 'Robin Vale', photo: null, known_for: 'Acting',
       biography: 'Robin Vale is a stage and screen actor known for quiet, patient characters.',
@@ -431,6 +435,11 @@ def shoot_panel(page, tmp, stem, tab, step, theme):
         page.evaluate(f"async () => {{ await {panel}._requestOptions(); }}")
     elif step == "person":
         page.evaluate(f"async () => {{ await {panel}._openPerson(7); }}")
+    elif step == "browse":
+        # Films, top rated, the filters open with a genre picked.
+        page.evaluate(f"""async () => {{ const p = {panel}; Object.assign(p._browse, {{ ranking: 'rated', genre: '18', filtersOpen: true }});
+            p.shadowRoot.querySelector('[data-act="browse-kind"][data-kind="movie"]').click();
+            await new Promise((r) => setTimeout(r, 200)); }}""")
     elif step == "search":
         page.evaluate(f"""async () => {{ const q = {panel}.shadowRoot.querySelector('#q'); q.value = 'signal';
             q.dispatchEvent(new Event('input', {{ bubbles: true, composed: true }}));

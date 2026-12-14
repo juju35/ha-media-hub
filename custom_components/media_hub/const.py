@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.2.0"
+VERSION: Final = "1.3.0"
 
 PANEL_URL: Final = "media-hub"
 PANEL_ICON: Final = "mdi:movie-open-play"
@@ -81,6 +81,14 @@ ISSUE_TYPES: Final = {1: "video", 2: "audio", 3: "subtitles", 4: "other"}
 ISSUE_STATUS: Final = {1: "open", 2: "resolved"}
 
 # Discover lists of the Home tab: key -> Seerr path.
+# Browsing (Home): the rankings, the trends among them, Seerr's last page the panel asks for.
+BROWSE_RANKINGS: Final = ("popular", "day", "week", "rated", "recent", "upcoming")
+BROWSE_TRENDING: Final = ("day", "week")
+BROWSE_MAX_PAGE: Final = 50
+BROWSE_RATED_VOTES: Final = 100
+BROWSE_RECENT_VOTES: Final = 10
+BROWSE_WINDOW_DAYS: Final = 180
+
 DISCOVER: Final = {
     "trending": "/discover/trending",
     "movies": "/discover/movies",

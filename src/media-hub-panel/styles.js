@@ -80,6 +80,10 @@ export var MHP_STYLES = `
   .art { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
          background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.08)); }
   .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .art .score { position: absolute; bottom: 7px; right: 7px; display: inline-flex; align-items: center; gap: 3px; border-radius: 999px;
+    padding: 3px 8px 3px 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.55);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .art .score svg { width: 12px; height: 12px; fill: var(--warning-color, #ffb300); }
   .art .initial { font-size: 34px; font-weight: 700; color: rgba(255,255,255,.85); }
   .poster:hover .art { transform: translateY(-2px); transition: transform .15s; }
   .poster > .tag { position: absolute; left: 8px; top: 8px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -206,7 +210,19 @@ export var MHP_STYLES = `
   .btn.disclose { align-self: flex-start; }
   /* Browse by genre or platform, people, reports, the request editor, the settings' extra rows. */
   .browse { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .browse .sel { min-width: 160px; flex: 1 1 160px; max-width: 260px; }
+  .browse .sel { min-width: 0; flex: 1 1 150px; max-width: 260px; min-height: 40px; }
+  .browse .chip { min-height: 40px; justify-content: center; }
+  .browse .chip svg { width: 16px; height: 16px; fill: currentColor; }
+  .browse .fold { display: inline-flex; transition: transform .15s; }
+  .browse .fold.open { transform: rotate(180deg); }
+  .browse-kinds, .browse-filters { display: flex; gap: 6px; }
+  .browse-filters { flex-wrap: wrap; flex-basis: 100%; }
+  .browse-filters .chip { max-width: 100%; overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .browse-kinds { flex-basis: 100%; }
+    .browse-kinds .chip { flex: 1; }
+    .browse .sel { max-width: 100%; }
+  }
   .grid.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px 10px; }
   .strip.small { grid-auto-columns: 110px; gap: 10px; }
   .actions.center { justify-content: center; }
