@@ -79,3 +79,18 @@ async def test_requests_status(hass: HomeAssistant, aioclient_mock) -> None:
         (7, "available", "Glass Garden", "Alex"),
     ]
     assert items[0]["seasons"] == [2]
+
+
+def test_available_media_links() -> None:
+    url = "https://emby.example/web/index.html#!/item?id=7"
+
+    def details(**info):
+        return details_of("movie", {"mediaInfo": info})
+
+    assert details(status=5, mediaUrl=url)["media_url"] == url
+    assert details(status=5, mediaUrl4k=url)["media_url"] == url
+    assert details(status=3, status4k=5, mediaUrl4k=url)["status"] == "available"
+    assert details(status=3, status4k=5, mediaUrl4k=url)["media_url"] == url
+    assert details(status=3, mediaUrl=url)["media_url"] is None
+    for invalid in ("javascript:void(0)", "http://", "https://user:pass@example.org", "https://["):
+        assert details(status=5, mediaUrl=invalid)["media_url"] is None

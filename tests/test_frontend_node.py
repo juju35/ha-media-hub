@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_frontend_node_tests() -> None:
     """Run the frontend's Node tests."""
     run = subprocess.run(
-        ["node", "--test", "test/i18n-race.test.mjs", "test/charter.test.mjs"],
+        ["node", "--test", "test/i18n-race.test.mjs", "test/charter.test.mjs", "test/available.test.mjs"],
         cwd=ROOT,
         capture_output=True,
         text=True,

@@ -17,7 +17,7 @@ import {
   mhpImage,
 } from "./base.js";
 import { mhpCalendar, mhpCalendarClick, mhpDate, mhpDayDiff, mhpFmt, mhpPatchCalendar } from "./calendar.js";
-import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
+import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxMediaLink, mhxVisible, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
 import { mediaHubScene } from "./scene.js";
@@ -615,6 +615,9 @@ export class MediaHubPanel extends HTMLElement {
       if (changed) Object.assign(b, { kind: el.dataset.kind, genre: "", provider: "" });
       this._loadBrowse();
       if (!b.filters[b.kind]) this._loadFilters();
+    } else if (act === "browse-available") {
+      b.available = !b.available;
+      this._render();
     } else if (act === "browse-filters") {
       b.filtersOpen = !b.filtersOpen;
       this._render();
@@ -624,7 +627,7 @@ export class MediaHubPanel extends HTMLElement {
         this._loadBrowse();
       }
     } else if (act === "browse-clear") {
-      Object.assign(b, { kind: "movie", selected: false, filtersOpen: false, ranking: "popular", genre: "", provider: "", items: null, asked: null, loading: false });
+      Object.assign(b, { kind: "movie", selected: false, available: false, filtersOpen: false, ranking: "popular", genre: "", provider: "", items: null, asked: null, loading: false });
       this._render();
       if (!b.filters[b.kind]) this._loadFilters();
     } else if (act === "browse-more") this._loadBrowse(true);
@@ -893,7 +896,8 @@ export class MediaHubPanel extends HTMLElement {
       content = `${mhxBrowseBar(this, t)}${mhxBrowseResults(this, t)}`;
     } else {
       const rows = this._rows;
-      content = !rows ? `<div class="empty">${mhpEsc(t.loading)}</div>` : `${playing}${mhxBrowseBar(this, t)}${MHP_ROWS.map((k) => this._strip(k, t[`row_${k}`], rows[k], t)).join("")}`;
+      const strips = rows && MHP_ROWS.map((k) => this._strip(k, t[`row_${k}`], mhxVisible(rows[k] || [], this._browse), t)).join("");
+      content = !rows ? `<div class="empty">${mhpEsc(t.loading)}</div>` : `${playing}${mhxBrowseBar(this, t)}${strips || `<div class="empty">${mhpEsc(t.nothing_here)}</div>`}`;
     }
     return `${this._seerrNote(d, t)}${content}`;
   }
@@ -1171,6 +1175,7 @@ export class MediaHubPanel extends HTMLElement {
       ${x.tagline ? `<p class="tagline">${mhpEsc(x.tagline)}</p>` : ""}
       ${genres ? `<div class="chips">${genres}</div>` : ""}
       <p class="overview">${mhpEsc(x.overview)}</p>
+      ${mhxMediaLink(x, this._data?.services, t)}
       ${x.trailer ? `<a class="btn link" href="${mhpEsc(x.trailer)}" target="_blank" rel="noopener noreferrer">${mhpIcon("open")}${mhpEsc(t.trailer)}</a>` : ""}
       ${cast ? `<div class="block"><h3>${mhpEsc(t.cast)}</h3><div class="cast">${cast}</div></div>` : ""}
       ${can && !requested ? seasons : ""}${advanced}

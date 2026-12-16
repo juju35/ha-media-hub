@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 - 2026-12-16
+
+### Features
+- Show embymedia sessions, filter Home to available titles and open available editions via Seerr playback links (#15).
+
 ## 1.4.1 - 2026-12-15
 
 ### Fixes

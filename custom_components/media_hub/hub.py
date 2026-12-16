@@ -443,7 +443,8 @@ class MediaHub:
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
         age = age_for(info.get("certifications") or {}, self.region)
-        return {**info, "age": age, "blocked": not allowed(age, bool(info.get("adult")), limit)}
+        blocked = not allowed(age, bool(info.get("adult")), limit)
+        return {**info, "age": age, "blocked": blocked, "media_url": None if blocked else info.get("media_url")}
 
     async def related(self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None) -> list:
         if media_type not in MEDIA_TYPES:

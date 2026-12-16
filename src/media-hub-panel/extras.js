@@ -1,5 +1,5 @@
 // ── Extras: browse by genre or platform, a person's page, reporting a problem, the Issues tab, a request's editor ──
-import { mhpEp, mhpEsc, mhpFill, mhpIcon, mhpImage } from "./base.js";
+import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpIcon, mhpImage } from "./base.js";
 
 // The kinds of problem a title can be reported for (Seerr's issue types).
 export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
@@ -10,6 +10,19 @@ export var MHP_AGES = ["", 0, 6, 10, 12, 14, 16, 18];
 /** Whether a ranking is one of Seerr's trends (which take no genre nor platform). */
 export function mhxTrending(ranking) {
   return ranking === "day" || ranking === "week";
+}
+
+export function mhxMediaLink(item, services, t) {
+  if (item.blocked || item.status !== "available" || !/^https?:\/\//i.test(item.media_url || "")) return "";
+  const players = ["emby", "embymedia", "jellyfin", "plex"];
+  const names = new Set((services || []).filter((s) => players.includes(s.domain)).map((s) => MHP_APPS[s.domain]));
+  const known = item.media_url.match(/(?:\/\/|[./-])(emby|jellyfin|plex)(?:[.:/-]|$)/i);
+  const app = known ? MHP_APPS[known[1].toLowerCase()] : names.size === 1 ? [...names][0] : t.media_server;
+  return `<a class="btn link" href="${mhpEsc(item.media_url)}" target="_blank" rel="noopener noreferrer">${mhpIcon("open")}${mhpEsc(mhpFill(t.open_media, { app }))}</a>`;
+}
+
+export function mhxVisible(items, browse) {
+  return browse.available ? items.filter((item) => item.status === "available") : items;
 }
 
 /** The browse bar of the Home tab: all, films or series, a ranking, the filters (a genre, a platform). */
@@ -32,6 +45,7 @@ export function mhxBrowseBar(panel, t) {
     ["genre", f.genres, t.genre, t.all_genres],
     ["provider", f.providers, t.platform, t.all_platforms],
   ];
+  const available = `<button type="button" class="chip${b.available ? " on" : ""}" data-act="browse-available" aria-pressed="${!!b.available}">${b.available ? "✓ " : ""}${mhpEsc(t.only_available)}</button>`;
   const applied = filters.filter(([key]) => b[key]);
   const chips = applied.map(([key, items, label]) => {
     const name = items?.find((i) => String(i.id) === b[key])?.name || label;
@@ -44,10 +58,11 @@ export function mhxBrowseBar(panel, t) {
     <select class="sel" data-browse="ranking" aria-label="${mhpEsc(t.browse_sort)}">
       ${rankings.map(([id, label]) => `<option value="${id}"${b.ranking === id ? " selected" : ""}>${mhpEsc(label)}</option>`).join("")}
     </select>
-    ${trending ? "" : `
+    ${trending ? available : `
       <button type="button" class="chip${b.filtersOpen ? " on" : ""}" data-act="browse-filters" aria-expanded="${!!b.filtersOpen}">${mhpEsc(t.browse_filters)}${applied.length ? `<span class="n">${applied.length}</span>` : ""}<span class="fold${b.filtersOpen ? " open" : ""}">${mhpIcon("down")}</span></button>
       ${b.filtersOpen ? `<div class="browse-filters">${filters.map(([key, items, label, all]) =>
-        `<select class="sel" data-browse="${key}" aria-label="${mhpEsc(label)}">${options(items, b[key], all)}</select>`).join("")}</div>` : ""}
+        `<select class="sel" data-browse="${key}" aria-label="${mhpEsc(label)}">${options(items, b[key], all)}</select>`).join("")}${available}</div>` : ""}
+      ${b.available && !b.filtersOpen ? available : ""}
       ${chips ? `<div class="browse-filters">${chips}</div>` : ""}`}
   </div>`;
 }
@@ -56,8 +71,9 @@ export function mhxBrowseBar(panel, t) {
 export function mhxBrowseResults(panel, t) {
   const b = panel._browse;
   if (!b.items) return `<div class="empty">${mhpEsc(t.loading)}</div>`;
-  if (!b.items.length) return `<div class="empty">${mhpEsc(t.nothing_here)}</div>`;
-  return `<div class="grid">${b.items.map((i) => panel._poster(i, t)).join("")}</div>
+  const items = mhxVisible(b.items, b);
+  const grid = items.length ? `<div class="grid">${items.map((i) => panel._poster(i, t)).join("")}</div>` : `<div class="empty">${mhpEsc(t.nothing_here)}</div>`;
+  return `${grid}
     ${b.more ? `<div class="actions center"><button type="button" class="btn" data-act="browse-more"${b.loading ? " disabled" : ""}>${mhpEsc(b.loading ? t.loading : t.more)}</button></div>` : ""}`;
 }
 

@@ -38,6 +38,7 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 ## Features
 
 - **Home** — a search bar, what is **playing now** (with play / pause), then the carousels: **Recently added**, **Trending**, **Popular films**, **Popular series** and **Coming to cinemas**, each poster with its availability (*Available*, *Pending*, *Downloading*…)
+- **Available only** (#15) filters the titles loaded on Home and in browse results. More pages remain accessible even when none of the loaded titles match. Available titles can open in Emby, Jellyfin or Plex next to the trailer if Seerr provides a web link (standard or 4K). Playback sessions also support the custom `embymedia` integration.
 - **Browse** — **All**, **Films** or **Series** at once, ranked (**Popular**, **Trending today / this week**, **Top rated**, **Recently released**, **Coming soon**), narrowed by **genre** and **streaming platform** (the platforms of Home Assistant's country) under **Filters**; each poster shows its TMDB rating
 - **A title's page** — in a drawer: backdrop and poster, year, runtime, age rating, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked); **You may also like** under it
 - **A person's page** — tap an actor in the cast: their photo, biography and the titles they are **known for**, each opening its page

@@ -6,7 +6,7 @@
  * an illustrated header across the whole width, the tabs under it, the current tab in the address.
  * https://github.com/juju35/ha-media-hub
  */
-export var MEDIA_HUB_PANEL_VERSION = '1.4.1';
+export var MEDIA_HUB_PANEL_VERSION = '1.5.0';
 
 export var MHP_TABS = ['home', 'requests', 'issues', 'calendar', 'downloads', 'server', 'settings'];
 // The Settings tab is the administrators' only.
@@ -17,7 +17,7 @@ export var MHP_ROWS = ['recent', 'trending', 'movies', 'tv', 'upcoming'];
 export var MHP_ACCENT = '#ae3ec9';
 // A title's or a request's status → its tone (the ha-* tile colours).
 export var MHP_TONES = { available: 'ok', partial: 'ok', processing: 'info', approved: 'info', pending: 'warn', declined: 'bad', failed: 'bad', completed: 'ok', unknown: 'idle', deleted: 'idle' };
-export var MHP_APPS = { jellyfin: 'Jellyfin', plex: 'Plex', emby: 'Emby', tautulli: 'Tautulli', sonarr: 'Sonarr', radarr: 'Radarr', lidarr: 'Lidarr', qbittorrent: 'qBittorrent', transmission: 'Transmission', sabnzbd: 'SABnzbd', deluge: 'Deluge', nzbget: 'NZBGet', overseerr: 'Seerr', seerr: 'Seerr' };
+export var MHP_APPS = { jellyfin: 'Jellyfin', plex: 'Plex', emby: 'Emby', embymedia: 'Emby', tautulli: 'Tautulli', sonarr: 'Sonarr', radarr: 'Radarr', lidarr: 'Lidarr', qbittorrent: 'qBittorrent', transmission: 'Transmission', sabnzbd: 'SABnzbd', deluge: 'Deluge', nzbget: 'NZBGet', overseerr: 'Seerr', seerr: 'Seerr' };
 export var MHP_ICONS = {
   tv: 'M21,3H3C1.89,3 1,3.89 1,5V17A2,2 0 0,0 3,19H8V21H16V19H21A2,2 0 0,0 23,17V5C23,3.89 22.1,3 21,3M21,17H3V5H21M16,11L9,15V7',
   search: 'M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z',

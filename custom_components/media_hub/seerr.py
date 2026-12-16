@@ -10,7 +10,7 @@ import asyncio
 import time
 from collections import OrderedDict
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import aiohttp
 
@@ -75,7 +75,7 @@ def title_of(item: dict[str, Any]) -> dict[str, Any]:
         "backdrop": item.get("backdropPath"),
         "overview": item.get("overview") or "",
         "rating": round(float(item["voteAverage"]), 1) if item.get("voteAverage") else None,
-        "status": MEDIA_STATUS.get(info.get("status"), "unknown") if info else "unknown",
+        "status": "available" if info.get("status4k") == 5 else MEDIA_STATUS.get(info.get("status"), "unknown"),
     }
 
 
@@ -90,6 +90,23 @@ def certifications_of(data: dict[str, Any]) -> dict[str, str]:
         if rating.get("rating") and rating.get("iso_3166_1"):
             out[rating["iso_3166_1"]] = rating["rating"]
     return out
+
+
+def _media_url(info: dict[str, Any]) -> str | None:
+    """Only direct web links for available editions, preferring the standard one."""
+    for suffix in ("", "4k"):
+        url = info.get("mediaUrl" + suffix)
+        if not isinstance(url, str) or not url or any(c.isspace() for c in url):
+            continue
+        if info.get("status" + suffix, info.get("status")) != 5:
+            continue
+        try:
+            parts = urlsplit(url)
+            if parts.scheme in ("https", "http") and parts.hostname and parts.username is None:
+                return url
+        except ValueError:
+            continue
+    return None
 
 
 def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -118,6 +135,7 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
                 for c in (data.get("credits") or {}).get("cast", [])[:12]
                 if c.get("name")
             ],
+            "media_url": _media_url(info),
             "trailer": videos[0]["url"] if videos else None,
             "runtime": data.get("runtime") or (data.get("episodeRunTime") or [None])[0],
             "tagline": data.get("tagline") or "",
@@ -263,7 +281,7 @@ class SeerrClient:
             *(self.details(m["mediaType"], m["tmdbId"], language) for m in media), return_exceptions=True
         )
         return [
-            {**d, "status": "available", "added": m.get("mediaAddedAt")}
+            {**d, "media_url": None, "status": "available", "added": m.get("mediaAddedAt")}
             for m, d in zip(media, found, strict=True)
             if isinstance(d, dict)
         ]

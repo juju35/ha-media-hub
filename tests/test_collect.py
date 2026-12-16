@@ -186,3 +186,10 @@ async def test_starting_integration_is_not_broken(hass: HomeAssistant) -> None:
     assert collect.services(hass)[0]["state"] == "retry"
     entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
     assert collect.services(hass)[0]["state"] == "error"
+
+
+async def test_embymedia_session(hass: HomeAssistant) -> None:
+    _entity(hass, "embymedia", "media_player.tv", "playing", {"media_title": "The Coast"})
+    (session,) = collect.streams(hass)["sessions"]
+    assert session["app"] == "embymedia"
+    assert session["title"] == "The Coast"

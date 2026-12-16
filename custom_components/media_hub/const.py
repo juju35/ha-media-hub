@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.4.1"
+VERSION: Final = "1.5.0"
 
 PANEL_URL: Final = "media-hub"
 PANEL_ICON: Final = "mdi:movie-open-play"
@@ -51,7 +51,7 @@ REQUESTS_TAKE: Final = 50
 SEARCH_MAX: Final = 40
 
 # The integrations Media Hub reads, by role.
-PLAYERS: Final = ("jellyfin", "plex", "emby")
+PLAYERS: Final = ("jellyfin", "plex", "emby", "embymedia")
 ARR_APPS: Final = ("sonarr", "radarr", "lidarr")
 DOWNLOADERS: Final = ("qbittorrent", "transmission", "sabnzbd", "deluge", "nzbget")
 STATS_APPS: Final = ("tautulli",)
@@ -61,6 +61,7 @@ NAMES: Final = {
     "jellyfin": "Jellyfin",
     "plex": "Plex",
     "emby": "Emby",
+    "embymedia": "Emby",
     "tautulli": "Tautulli",
     "sonarr": "Sonarr",
     "radarr": "Radarr",
