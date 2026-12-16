@@ -147,3 +147,32 @@ async def test_refresh_throttled(hass: HomeAssistant, aioclient_mock, hass_ws_cl
     for _ in range(3):
         assert (await _ws(client, type="media_hub/refresh"))["success"]
     assert aioclient_mock.call_count == calls  # read at set-up, under 10 s ago: nothing asked again
+
+
+async def test_play_available(hass, aioclient_mock, hass_ws_client, monkeypatch):
+    from homeassistant.components.media_player import MediaPlayerEntityFeature
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    from .common import MOVIE
+    from .test_collect import _entity
+
+    monkeypatch.setitem(MOVIE["mediaInfo"], "jellyfinMediaId", "abc")
+    monkeypatch.setitem(MOVIE["mediaInfo"], "ratingKey", "77")
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    calls = async_mock_service(hass, "media_player", "play_media")
+    for app in ("embymedia", "plex", "kodi"):
+        _entity(
+            hass, app, f"media_player.{app}", "idle", {"supported_features": int(MediaPlayerEntityFeature.PLAY_MEDIA)}
+        )
+    client = await hass_ws_client(hass)
+    title = {"media_type": "movie", "tmdb_id": 603}
+    details = (await _ws(client, type="media_hub/details", **title))["result"]
+    assert {p["platform"] for p in details["players"]} == {"embymedia", "plex"}
+    for app in ("embymedia", "plex"):
+        assert (await _ws(client, type="media_hub/play", player=f"media_player.{app}", **title))["success"]
+    assert calls[0].data["media_content_id"] == "abc"
+    assert calls[1].data["media_content_id"] == '{"rating_key": 77}'
+    hass.states.async_set("media_player.plex", "unavailable")
+    assert not (await _ws(client, type="media_hub/play", player="media_player.plex", **title))["success"]
+    assert len(calls) == 2

@@ -48,6 +48,8 @@ export default {
   only_available: "Endast tillgängliga",
   open_media: "Öppna i {app}",
   media_server: "medieservern",
+  play_on: "Spela upp på…",
+  play_title: "Spela upp",
   trailer: "Se trailern",
   runtime_min: "{n} min",
   advanced: "Avancerat",

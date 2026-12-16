@@ -48,6 +48,8 @@ export default {
   only_available: "Лише доступні",
   open_media: "Відкрити в {app}",
   media_server: "медіасервері",
+  play_on: "Відтворити на…",
+  play_title: "Відтворити",
   trailer: "Дивитися трейлер",
   runtime_min: "{n} хв",
   advanced: "Додатково",

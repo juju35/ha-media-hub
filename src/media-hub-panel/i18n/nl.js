@@ -48,6 +48,8 @@ export default {
   only_available: "Alleen beschikbaar",
   open_media: "Openen in {app}",
   media_server: "mediaserver",
+  play_on: "Afspelen op…",
+  play_title: "Afspelen",
   trailer: "Trailer bekijken",
   runtime_min: "{n} min",
   advanced: "Geavanceerd",

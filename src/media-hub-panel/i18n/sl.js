@@ -48,6 +48,8 @@ export default {
   only_available: "Samo razpoložljivi",
   open_media: "Odpri v {app}",
   media_server: "predstavnostnem strežniku",
+  play_on: "Predvajaj na…",
+  play_title: "Predvajaj",
   trailer: "Oglej si napovednik",
   runtime_min: "{n} min",
   advanced: "Napredno",

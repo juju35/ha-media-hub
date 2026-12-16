@@ -48,6 +48,8 @@ export default {
   only_available: "Само наличните",
   open_media: "Отвори в {app}",
   media_server: "медийния сървър",
+  play_on: "Пускане на…",
+  play_title: "Пусни",
   trailer: "Гледай трейлъра",
   runtime_min: "{n} мин",
   advanced: "Разширени",

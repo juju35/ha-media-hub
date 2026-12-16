@@ -48,6 +48,8 @@ export default {
   only_available: "Nur verfügbare Titel",
   open_media: "In {app} öffnen",
   media_server: "Medienserver",
+  play_on: "Abspielen auf…",
+  play_title: "Abspielen",
   trailer: "Trailer ansehen",
   runtime_min: "{n} Min.",
   advanced: "Erweitert",

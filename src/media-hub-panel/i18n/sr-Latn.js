@@ -48,6 +48,8 @@ export default {
   only_available: "Samo dostupni",
   open_media: "Otvori u {app}",
   media_server: "medijskom serveru",
+  play_on: "Pusti na…",
+  play_title: "Pusti",
   trailer: "Pogledaj najavu",
   runtime_min: "{n} min",
   advanced: "Napredno",

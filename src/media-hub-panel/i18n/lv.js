@@ -48,6 +48,8 @@ export default {
   only_available: "Tikai pieejamie",
   open_media: "Atvērt ar {app}",
   media_server: "multivides serveri",
+  play_on: "Atskaņot ierīcē…",
+  play_title: "Atskaņot",
   trailer: "Skatīt treileri",
   runtime_min: "{n} min",
   advanced: "Papildu",

@@ -48,6 +48,8 @@ export default {
   only_available: "Disponibles uniquement",
   open_media: "Ouvrir dans {app}",
   media_server: "le serveur multimédia",
+  play_on: "Lire sur…",
+  play_title: "Lire",
   trailer: "Voir la bande-annonce",
   runtime_min: "{n} min",
   advanced: "Avancé",

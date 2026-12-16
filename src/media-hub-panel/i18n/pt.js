@@ -48,6 +48,8 @@ export default {
   only_available: "Apenas disponíveis",
   open_media: "Abrir em {app}",
   media_server: "servidor multimédia",
+  play_on: "Reproduzir em…",
+  play_title: "Reproduzir",
   trailer: "Ver o trailer",
   runtime_min: "{n} min",
   advanced: "Avançado",

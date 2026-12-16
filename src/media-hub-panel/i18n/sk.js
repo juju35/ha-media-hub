@@ -48,6 +48,8 @@ export default {
   only_available: "Iba dostupné",
   open_media: "Otvoriť v {app}",
   media_server: "mediálnom serveri",
+  play_on: "Prehrať na…",
+  play_title: "Prehrať",
   trailer: "Pozrieť trailer",
   runtime_min: "{n} min",
   advanced: "Rozšírené",

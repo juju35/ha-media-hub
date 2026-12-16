@@ -48,6 +48,8 @@ export default {
   only_available: "Csak elérhetők",
   open_media: "Megnyitás itt: {app}",
   media_server: "médiaszerver",
+  play_on: "Lejátszás ezen…",
+  play_title: "Lejátszás",
   trailer: "Előzetes megnézése",
   runtime_min: "{n} perc",
   advanced: "Haladó",

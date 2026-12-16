@@ -48,6 +48,8 @@ export default {
   only_available: "Doar disponibile",
   open_media: "Deschide în {app}",
   media_server: "serverul media",
+  play_on: "Redă pe…",
+  play_title: "Redă",
   trailer: "Vezi trailerul",
   runtime_min: "{n} min",
   advanced: "Avansat",

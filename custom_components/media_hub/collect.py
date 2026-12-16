@@ -13,6 +13,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
@@ -183,6 +184,22 @@ def _tautulli(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[dict[str
             }
         )
     return (totals or None), sessions
+
+
+def players(hass: HomeAssistant, ids: dict[str, str]) -> list[dict[str, str]]:
+    """Online players supporting direct playback for one of this title's server IDs."""
+    found = []
+    for entry in _entities(hass, PLAYERS, "media_player"):
+        state = hass.states.get(entry.entity_id)
+        if state is None or state.state not in ("idle", "playing", "paused", "on", "buffering"):
+            continue
+        if not (state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.PLAY_MEDIA):
+            continue
+        if ("plex" if entry.platform == "plex" else "jellyfin") in ids:
+            found.append(
+                {"entity_id": entry.entity_id, "name": state.name, "platform": entry.platform, "state": state.state}
+            )
+    return found
 
 
 def streams(hass: HomeAssistant) -> dict[str, Any]:

@@ -92,6 +92,19 @@ def certifications_of(data: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _play_ids(info: dict[str, Any]) -> dict[str, str]:
+    """Server item identifiers for available editions, preferring the standard edition."""
+    ids = {}
+    for suffix in ("", "4k"):
+        if info.get("status" + suffix) != 5:
+            continue
+        for platform, field in (("plex", "ratingKey"), ("jellyfin", "jellyfinMediaId")):
+            value = str(info.get(field + suffix) or "").strip()
+            if value and (platform != "plex" or (value.isdecimal() and len(value) < 20)):
+                ids.setdefault(platform, value)
+    return ids
+
+
 def _media_url(info: dict[str, Any]) -> str | None:
     """Only direct web links for available editions, preferring the standard one."""
     for suffix in ("", "4k"):
@@ -136,6 +149,7 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
                 if c.get("name")
             ],
             "media_url": _media_url(info),
+            "play_ids": _play_ids(info),
             "trailer": videos[0]["url"] if videos else None,
             "runtime": data.get("runtime") or (data.get("episodeRunTime") or [None])[0],
             "tagline": data.get("tagline") or "",
@@ -281,7 +295,7 @@ class SeerrClient:
             *(self.details(m["mediaType"], m["tmdbId"], language) for m in media), return_exceptions=True
         )
         return [
-            {**d, "media_url": None, "status": "available", "added": m.get("mediaAddedAt")}
+            {**d, "play_ids": {}, "media_url": None, "status": "available", "added": m.get("mediaAddedAt")}
             for m, d in zip(media, found, strict=True)
             if isinstance(d, dict)
         ]

@@ -48,6 +48,8 @@ export default {
   only_available: "Pouze dostupné",
   open_media: "Otevřít v {app}",
   media_server: "mediálním serveru",
+  play_on: "Přehrát na…",
+  play_title: "Přehrát",
   trailer: "Přehrát trailer",
   runtime_min: "{n} min",
   advanced: "Pokročilé",

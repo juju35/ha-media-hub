@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 - 2026-12-17
+
+### Features
+- Play available Seerr titles on compatible Emby, Jellyfin or Plex players directly from the drawer (#17).
+
 ## 1.5.0 - 2026-12-16
 
 ### Features

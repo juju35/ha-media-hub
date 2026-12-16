@@ -471,7 +471,10 @@ export class MediaHubPanel extends HTMLElement {
   _change(ev) {
     const el = ev.target;
     const d = this._detail;
-    if (el.dataset?.season && d) {
+    if (el.dataset?.playerTarget && d) {
+      d.player = el.value;
+      this._render();
+    } else if (el.dataset?.season && d) {
       const n = Number(el.dataset.season);
       const set = new Set(d.seasons || []);
       if (el.checked) set.add(n);
@@ -594,7 +597,9 @@ export class MediaHubPanel extends HTMLElement {
     const act = el.dataset.act;
     const d = this._detail;
     const b = this._browse;
-    if (act === "person") this._openPerson(el.dataset.id);
+    if (act === "play-title" && d?.player && !this._busy.has("play-title")) {
+      this._ws({ type: "media_hub/play", media_type: d.type, tmdb_id: d.id, player: d.player, language: this._lang() }, "play-title");
+    } else if (act === "person") this._openPerson(el.dataset.id);
     else if (act === "back") {
       this._detail = d?.back || null;
       this._render();
@@ -1177,6 +1182,10 @@ export class MediaHubPanel extends HTMLElement {
       <p class="overview">${mhpEsc(x.overview)}</p>
       ${mhxMediaLink(x, this._data?.services, t)}
       ${x.trailer ? `<a class="btn link" href="${mhpEsc(x.trailer)}" target="_blank" rel="noopener noreferrer">${mhpIcon("open")}${mhpEsc(t.trailer)}</a>` : ""}
+      ${x.players?.length && !x.blocked && x.status === "available" ? `<div class="actions">
+        <select class="sel" data-player-target="1" aria-label="${mhpEsc(t.play_on)}"><option value="">${mhpEsc(t.play_on)}</option>
+        ${x.players.map((p) => `<option value="${mhpEsc(p.entity_id)}"${det.player === p.entity_id ? " selected" : ""}>${mhpEsc(p.name)}</option>`).join("")}</select>
+        <button type="button" class="btn" data-act="play-title"${!det.player || this._busy.has("play-title") ? " disabled" : ""}>${mhpEsc(t.play_title)}</button></div>` : ""}
       ${cast ? `<div class="block"><h3>${mhpEsc(t.cast)}</h3><div class="cast">${cast}</div></div>` : ""}
       ${can && !requested ? seasons : ""}${advanced}
       <div class="dact">${mhxReport(det, t)}<span class="grow"></span>${action}</div>

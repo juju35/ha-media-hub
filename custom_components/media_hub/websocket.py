@@ -7,16 +7,19 @@ administrators keep requests for themselves). Administrators only: approve and d
 
 from __future__ import annotations
 
+import json
 from collections.abc import Awaitable, Callable
 from functools import wraps
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
+from . import collect
 from .const import (
     AGE_LIMITS,
     BROWSE_MAX_PAGE,
@@ -79,6 +82,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_home,
         ws_search,
         ws_details,
+        ws_play,
         ws_request,
         ws_request_options,
         ws_moderate,
@@ -145,7 +149,49 @@ async def ws_search(hass, connection, msg, hub) -> None:
 @_with_hub
 async def ws_details(hass, connection, msg, hub) -> None:
     details = await hub.details(msg["media_type"], msg["tmdb_id"], msg.get("language"), _limit(hub, connection))
+    ids = details.pop("play_ids", {})
+    details["players"] = _players(hass, connection, details, ids)
     connection.send_result(msg["id"], details)
+
+
+def _players(hass, connection, details, ids):
+    if details.get("blocked") or details.get("status") != "available" or not ids:
+        return []
+    permissions = connection.user.permissions
+    return [
+        p
+        for p in collect.players(hass, ids)
+        if all(permissions.check_entity(p["entity_id"], action) for action in (POLICY_READ, POLICY_CONTROL))
+    ]
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/play", **_TITLE, vol.Required("player"): str})
+@websocket_api.async_response
+@_with_hub
+async def ws_play(hass, connection, msg, hub) -> None:
+    """Resolve the title and recheck permissions and availability at the time of playback."""
+    details = await hub.details(msg["media_type"], msg["tmdb_id"], msg.get("language"), _limit(hub, connection))
+    ids = details.get("play_ids", {})
+    target = next((p for p in _players(hass, connection, details, ids) if p["entity_id"] == msg["player"]), None)
+    if not target:
+        connection.send_error(msg["id"], "not_available", "No compatible player for this title")
+        return
+    if target["platform"] == "plex":
+        kind, content = "plex", json.dumps({"rating_key": int(ids["plex"])})
+    else:
+        kind, content = ("movie" if msg["media_type"] == "movie" else "tvshow"), ids["jellyfin"]
+    await hass.services.async_call(
+        "media_player",
+        "play_media",
+        {
+            "entity_id": target["entity_id"],
+            "media_content_type": kind,
+            "media_content_id": content,
+        },
+        blocking=True,
+        context=connection.context(msg),
+    )
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command(

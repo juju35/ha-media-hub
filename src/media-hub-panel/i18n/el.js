@@ -48,6 +48,8 @@ export default {
   only_available: "Μόνο διαθέσιμα",
   open_media: "Άνοιγμα στο {app}",
   media_server: "διακομιστή πολυμέσων",
+  play_on: "Αναπαραγωγή σε…",
+  play_title: "Αναπαραγωγή",
   trailer: "Δείτε το τρέιλερ",
   runtime_min: "{n} λεπ.",
   advanced: "Για προχωρημένους",
