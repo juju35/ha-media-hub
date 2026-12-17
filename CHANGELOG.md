@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-17
+
+### Features
+- Show Music Assistant (`music_assistant`) playback sessions (with artist and album metadata, play/pause) and service status in the panel.
+
 ## 1.6.0 - 2026-12-17
 
 ### Features

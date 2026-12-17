@@ -13,7 +13,7 @@ subtitle: Install Media Hub, connect Seerr, link the family.
 You need:
 
 - **Home Assistant 2024.12** or newer
-- The integrations of your media server **already set up in Home Assistant**: Jellyfin, Plex or Emby, and if you have them Sonarr, Radarr, Lidarr, Tautulli, qBittorrent, Transmission or SABnzbd. Media Hub reads them; it doesn't replace them.
+- The integrations of your media server **already set up in Home Assistant**: Jellyfin, Plex, Emby or Music Assistant, and if you have them Sonarr, Radarr, Lidarr, Tautulli, qBittorrent, Transmission or SABnzbd. Media Hub reads them; it doesn't replace them.
 - To browse and request: **Seerr** (Overseerr or Jellyseerr), its address and its **API key** (*Seerr → Settings → General → API Key*)
 
 > [!NOTE]

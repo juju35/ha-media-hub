@@ -18,6 +18,7 @@
   <a href="https://jellyfin.org"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/jellyfin.png" alt="Jellyfin" height="24"></a>&nbsp;&nbsp;
   <a href="https://www.plex.tv"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/plex.png" alt="Plex" height="24"></a>&nbsp;&nbsp;
   <a href="https://emby.media"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/emby.png" alt="Emby" height="24"></a>&nbsp;&nbsp;
+  <a href="https://www.music-assistant.io"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/music_assistant.png" alt="Music Assistant" height="24"></a>&nbsp;&nbsp;
   <a href="https://tautulli.com"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/tautulli.png" alt="Tautulli" height="24"></a>&nbsp;&nbsp;
   <a href="https://sonarr.tv"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/sonarr.png" alt="Sonarr" height="24"></a>&nbsp;&nbsp;
   <a href="https://radarr.video"><img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/radarr.png" alt="Radarr" height="24"></a>&nbsp;&nbsp;
@@ -74,6 +75,7 @@ Media Hub talks to Seerr itself (search, details, requests); everything else is 
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/jellyfin.png" alt="Jellyfin" height="16"> | [Jellyfin](https://www.home-assistant.io/integrations/jellyfin/) (built in) | Sessions: what is playing, on which device, how far; play / pause |
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/plex.png" alt="Plex" height="16"> | [Plex](https://www.home-assistant.io/integrations/plex/) (built in) | Sessions; the libraries' counts |
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/emby.png" alt="Emby" height="16"> | [Emby](https://www.home-assistant.io/integrations/emby/) (built in) | Sessions |
+| <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/music_assistant.png" alt="Music Assistant" height="16"> | [Music Assistant](https://www.home-assistant.io/integrations/music_assistant/) (built in) | Sessions: what is playing, artist and album, on which speaker, how far; play / pause |
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/tautulli.png" alt="Tautulli" height="16"> | [Tautulli](https://www.home-assistant.io/integrations/tautulli/) (built in) | Streams per user, direct play / direct stream / transcode, bandwidth |
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/sonarr.png" alt="Sonarr" height="16"> | [Sonarr](https://www.home-assistant.io/integrations/sonarr/) (built in) | Upcoming episodes, queue, disk space, series count |
 | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/images/radarr.png" alt="Radarr" height="16"> | [Radarr](https://www.home-assistant.io/integrations/radarr/) (built in) | Upcoming films (calendar), queue, disk space, films count |

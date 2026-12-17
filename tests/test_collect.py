@@ -193,3 +193,42 @@ async def test_embymedia_session(hass: HomeAssistant) -> None:
     (session,) = collect.streams(hass)["sessions"]
     assert session["app"] == "embymedia"
     assert session["title"] == "The Coast"
+
+
+async def test_music_assistant_session_and_service(hass: HomeAssistant) -> None:
+    from homeassistant.components.media_player import MediaPlayerEntityFeature
+    from homeassistant.config_entries import ConfigEntryState
+
+    _entity(
+        hass,
+        "music_assistant",
+        "media_player.kitchen_speaker",
+        "playing",
+        {
+            "media_title": "Nightcall",
+            "media_artist": "Kavinsky",
+            "media_album_name": "OutRun",
+            "media_content_type": "music",
+            "media_duration": 258,
+            "media_position": 129,
+            "friendly_name": "Kitchen speaker",
+            "supported_features": int(MediaPlayerEntityFeature.PAUSE | MediaPlayerEntityFeature.PLAY_MEDIA),
+        },
+    )
+    (session,) = collect.streams(hass)["sessions"]
+    assert session["app"] == "music_assistant"
+    assert session["title"] == "Nightcall"
+    assert session["artist"] == "Kavinsky"
+    assert session["album"] == "OutRun"
+    assert session["device"] == "Kitchen speaker"
+    assert session["progress"] == 50.0
+    assert session["controls"] is True
+    assert collect.players(hass, {"jellyfin": "abc", "plex": "77"}) == []
+    entry = MockConfigEntry(domain="music_assistant", title="Music Assistant")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert collect.services(hass) == [
+        {"domain": "music_assistant", "name": "Music Assistant", "title": "Music Assistant", "state": "ok"}
+    ]
+    assert collect.found(hass) == ["music_assistant"]
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)

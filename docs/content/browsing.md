@@ -12,7 +12,7 @@ subtitle: Find something to watch — carousels, search, genres and people.
 
 From top to bottom:
 
-- **Now playing**: what the TVs and tablets play right now, with **play / pause**.
+- **Now playing**: what the TVs, tablets and speakers play right now, with **play / pause**.
 - **All / Films / Series**, the ranking and **Filters**: browse the catalogue (below).
 - The carousels: **Recently added** (what arrived on the server), **Trending**, **Popular films**, **Popular series**, **Coming to cinemas**. Arrows on a computer, a swipe on a phone.
 

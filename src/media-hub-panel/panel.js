@@ -867,7 +867,7 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _session(s, t) {
-    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.device].filter(Boolean).join(" · ");
+    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device].filter(Boolean).join(" · ");
     const pct = s.progress == null ? "" : `<span class="prog"><span style="width:${Math.round(s.progress)}%"></span></span>`;
     return `<div class="session${s.paused ? " paused" : ""}">
       ${this._art({ title: s.title }, "", "dot-art")}

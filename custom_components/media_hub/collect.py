@@ -1,9 +1,9 @@
 """What the media server is doing, read from the integrations already in Home Assistant.
 
-Nothing here talks to a server: the sessions' media players (Jellyfin, Plex, Emby), Tautulli's sensors, the *arr apps'
-sensors and actions (Sonarr, Radarr, Lidarr), the download clients' sensors and actions (qBittorrent, Transmission,
-SABnzbd…), their calendars, and the config entries of all of them (is each one connected?). Each reader is on its own:
-one integration missing or failing never empties the others.
+Nothing here talks to a server: the sessions' media players (Jellyfin, Plex, Emby, Music Assistant), Tautulli's sensors,
+the *arr apps' sensors and actions (Sonarr, Radarr, Lidarr), the download clients' sensors and actions (qBittorrent,
+Transmission, SABnzbd…), their calendars, and the config entries of all of them (is each one connected?). Each reader
+is on its own: one integration missing or failing never empties the others.
 """
 
 from __future__ import annotations
@@ -118,6 +118,8 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         "app": platform,
         "title": series or a.get("media_title") or a.get("media_album_name") or "",
         "episode": a.get("media_title") if series and a.get("media_title") != series else "",
+        "artist": "" if series else (a.get("media_artist") or ""),
+        "album": "" if series else (a.get("media_album_name") or ""),
         "season": season,
         "number": episode,
         "type": a.get("media_content_type") or "",
@@ -186,16 +188,19 @@ def _tautulli(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[dict[str
     return (totals or None), sessions
 
 
+_PLAY_ID = {"plex": "plex", "jellyfin": "jellyfin", "emby": "jellyfin", "embymedia": "jellyfin"}
+
+
 def players(hass: HomeAssistant, ids: dict[str, str]) -> list[dict[str, str]]:
     """Online players supporting direct playback for one of this title's server IDs."""
     found = []
-    for entry in _entities(hass, PLAYERS, "media_player"):
+    for entry in _entities(hass, tuple(_PLAY_ID), "media_player"):
         state = hass.states.get(entry.entity_id)
         if state is None or state.state not in ("idle", "playing", "paused", "on", "buffering"):
             continue
         if not (state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.PLAY_MEDIA):
             continue
-        if ("plex" if entry.platform == "plex" else "jellyfin") in ids:
+        if _PLAY_ID[entry.platform] in ids:
             found.append(
                 {"entity_id": entry.entity_id, "name": state.name, "platform": entry.platform, "state": state.state}
             )
@@ -208,7 +213,11 @@ def streams(hass: HomeAssistant) -> dict[str, Any]:
         state = hass.states.get(entry.entity_id)
         if state is None or state.state not in ("playing", "paused"):
             continue
-        if not (state.attributes.get("media_title") or state.attributes.get("media_series_title")):
+        if not (
+            state.attributes.get("media_title")
+            or state.attributes.get("media_series_title")
+            or state.attributes.get("media_album_name")
+        ):
             continue
         out.append(_session(state, entry.platform))
     totals, users = _tautulli(hass)

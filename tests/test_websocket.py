@@ -161,7 +161,7 @@ async def test_play_available(hass, aioclient_mock, hass_ws_client, monkeypatch)
     mock_seerr(aioclient_mock)
     await setup_hub(hass)
     calls = async_mock_service(hass, "media_player", "play_media")
-    for app in ("embymedia", "plex", "kodi"):
+    for app in ("embymedia", "plex", "kodi", "music_assistant"):
         _entity(
             hass, app, f"media_player.{app}", "idle", {"supported_features": int(MediaPlayerEntityFeature.PLAY_MEDIA)}
         )
@@ -171,6 +171,7 @@ async def test_play_available(hass, aioclient_mock, hass_ws_client, monkeypatch)
     assert {p["platform"] for p in details["players"]} == {"embymedia", "plex"}
     for app in ("embymedia", "plex"):
         assert (await _ws(client, type="media_hub/play", player=f"media_player.{app}", **title))["success"]
+    assert not (await _ws(client, type="media_hub/play", player="media_player.music_assistant", **title))["success"]
     assert calls[0].data["media_content_id"] == "abc"
     assert calls[1].data["media_content_id"] == '{"rating_key": 77}'
     hass.states.async_set("media_player.plex", "unavailable")
