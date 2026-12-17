@@ -15,7 +15,7 @@ subtitle: Start here — what Media Hub does and who it is for.
 Without it, the media server is spread over five apps: Jellyfin or Plex to watch, Seerr to request, Sonarr and Radarr to download, qBittorrent for the transfers, Tautulli for the streams. With it, the household opens **one page**:
 
 - **Home**: what is playing now, then the carousels — recently added, trending, popular films and series, coming to cinemas.
-- **A title's page**: synopsis, cast, trailer, and the **Request** button.
+- **A title's page**: synopsis, cast, trailer, and **Request** (or open and play when already available).
 - **Requests**: who asked for what, and its progress; the administrators approve or decline.
 - **Issues**: the problems reported on a title (no sound, late subtitles…).
 - **Calendar**, **Downloads** and **Server**: what is coming up, what is downloading, and how the server is doing.

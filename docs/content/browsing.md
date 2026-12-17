@@ -12,8 +12,8 @@ subtitle: Find something to watch — carousels, search, genres and people.
 
 From top to bottom:
 
-- **Now playing**: what the TVs, tablets and speakers play right now, with **play / pause**.
-- **All / Films / Series**, the ranking and **Filters**: browse the catalogue (below).
+- **Now playing**: what the TVs, tablets and speakers play right now (with the artist and album for music), and **play / pause**.
+- **All / Films / Series**, the ranking, **Available only** and **Filters**: browse the catalogue (below).
 - The carousels: **Recently added** (what arrived on the server), **Trending**, **Popular films**, **Popular series**, **Coming to cinemas**. Arrows on a computer, a swipe on a phone.
 
 Each poster carries its state (top) and its **TMDB rating** out of 10 (bottom): **Available**, **Partly available** (some seasons), **Downloading**, **Pending** (asked, waiting for approval), or nothing when nobody asked for it yet.
@@ -40,6 +40,8 @@ Pick a ranking in the list next to them:
 
 **Filters** opens a **genre** (*Drama*, *Animation*…) and a **platform** (*Netflix*, *Disney+*…); the number next to it tells how many you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
 
+Tap **Available only** to show only titles already on the server (on **Home** and in browse results; **More** still loads the next pages).
+
 ![Browsing films](shot:browse|700)
 
 > [!EXAMPLE]
@@ -53,6 +55,7 @@ Pick a ranking in the list next to them:
 Tap a poster: its page opens on the side with the year, runtime, **age rating** (*14+*), rating, genres, synopsis and a **Watch the trailer** link.
 
 - **Cast**: tap a name (dotted underline) to open that person's page.
+- **Watch or play**: when the title is available, open it in Jellyfin, Plex or Emby (if Seerr supplies its link), or pick a compatible online player under **Play on…** and tap **Play**.
 - **You may also like**: titles of the same kind, at the bottom.
 - **Request** and **Report a problem**: see [Requesting](requesting.md) and [Reporting a problem](problems.md).
 
