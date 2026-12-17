@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 - 2026-12-17
+
+### Fixes
+- Improve Greek (`el`) grammar, gender agreement and natural phrasing across the integration and sidebar panel.
+
 ## 1.7.0 - 2026-12-17
 
 ### Features
