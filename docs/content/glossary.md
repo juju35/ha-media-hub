@@ -16,7 +16,7 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Request** | Asking Seerr for a film or some seasons of a series | Season 2 of *North Line* |
 | **Approve** | An administrator agrees: the request goes to Sonarr or Radarr | **Approve** in Requests |
 | **The *arr apps** | Sonarr (series), Radarr (films) and Lidarr (music), which find and download | Radarr downloads *Glass Garden* |
-| **Download client** | The app that transfers the files | qBittorrent, Transmission, SABnzbd |
+| **Download client** | The app that transfers the files | qBittorrent, Transmission, SABnzbd, NZBGet |
 | **Quota** | How many requests a Seerr account may make over some days | 10 films over 7 days |
 | **Issue** | A problem reported on a title | No sound in S01E04 |
 | **Age limit** | The highest age rating shown to a user | 12+ |

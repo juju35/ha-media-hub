@@ -26,7 +26,7 @@ The problem goes to Seerr with your name, so the administrators know who to ask.
 
 Everyone sees the problems reported, filtered by **Open**, **Resolved** or **All**, with the kind, the episode, the message, who reported it and when.
 
-![The Issues tab](shot:issues|700)
+![The Issues tab](shot:panel-issues|700)
 
 The administrators **Resolve** a problem once fixed, or **Reopen** it if it comes back. The tab's badge counts the open ones, for them.
 

@@ -17,13 +17,13 @@ What Sonarr, Radarr and Lidarr expect in the next days (14 by default). **Month*
 
 Dimmed dates are outside the available period. In **Month**, weeks outside this period take less space on large screens. Each day shows up to two posters and a count of additional releases. The calendar reuses artwork from requests and Home, then looks up missing film and series posters through Seerr when configured. An icon and a short title stand in for missing or ambiguous artwork.
 
-![The Calendar tab](shot:calendar|700)
+![The Calendar tab](shot:panel-calendar|700)
 
 ## Downloads
 
 At the top, each client's **Download speed**. Below, each item with its app, its progress and the time left: the Sonarr, Radarr and Lidarr queues, and the active transfers of qBittorrent and Transmission.
 
-![The Downloads tab](shot:downloads|700)
+![The Downloads tab](shot:panel-downloads|700)
 
 The administrators can **Pause** and **Resume** a Transmission transfer.
 
@@ -40,12 +40,12 @@ Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finish
 ## Server
 
 - Four counters: **Streams**, **Pending requests**, **Downloading**, **Free space**.
-- **Streams**: who watches what, with Tautulli's *direct play*, *direct stream* or *transcode* and the bandwidth.
+- **Streams**: who watches or listens to what (with artist and album for music), and Tautulli's *direct play*, *direct stream* or *transcode* and bandwidth.
 - **Storage**: each folder's free space. A folder under the *low disk space* threshold shows in red with **Low space**.
 - **Libraries**: how many films, series and albums.
 - **Services**: each media integration, **Connected**, **Reconnecting** or **Not working**.
 
-![The Server tab](shot:server|700)
+![The Server tab](shot:panel-server|700)
 
 > [!NOTE]
 > Each part shows only what Home Assistant has: no Tautulli, no transcode figures; no download client, no transfers.

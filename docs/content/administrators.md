@@ -26,7 +26,7 @@ Next to each request:
 
 ## Settings
 
-![The Settings tab](shot:settings|700)
+![The Settings tab](shot:panel-settings|700)
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -48,7 +48,7 @@ Each user requests **as their Seerr account**, with its permissions: auto-approv
 
 ### Age limits
 
-Per user who isn't an administrator: **No limit**, **6+**, **10+**, **12+**, **14+**, **16+** or **18+**. The titles rated above it, and adult titles, disappear from their carousels, search, browsing, people's pages, **Requests** and **Issues**, and can't be requested. They don't get the **Calendar** and **Downloads** tabs.
+Per user who isn't an administrator: **No limit**, **0+**, **6+**, **10+**, **12+**, **14+**, **16+** or **18+**. The titles rated above it, and adult titles, disappear from their carousels, search, browsing, people's pages, **Requests** and **Issues**, and can't be requested, opened or played. They don't get the **Calendar** and **Downloads** tabs.
 
 The rating used is the one of Home Assistant's country (*Settings → System → General*), then the United States', then the highest known.
 

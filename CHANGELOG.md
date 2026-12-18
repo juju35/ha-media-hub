@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2 - 2026-12-18
+
+### Fixes
+- Fix broken screenshot links in the user guide and update the user guide and README (`0+` parental limit, **Available only**, **Open in…** / **Play on…**, Music Assistant, `embymedia`, Deluge and NZBGet).
+
 ## 1.7.1 - 2026-12-17
 
 ### Fixes

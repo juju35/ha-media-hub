@@ -22,7 +22,7 @@ Each poster carries its state (top) and its **TMDB rating** out of 10 (bottom): 
 
 Type in **Search films and series**: the results come as you type. Clear the bar to come back to the carousels.
 
-![Searching](shot:search|700)
+![Searching](shot:panel-search|700)
 
 > [!TIP]
 > On another tab, the magnifier at the top brings you back to Home with the cursor in the search bar.
@@ -38,11 +38,11 @@ Pick a ranking in the list next to them:
 - **Top rated (100+ votes)**
 - **Recently released**, **Coming soon**
 
-**Filters** opens a **genre** (*Drama*, *Animation*…) and a **platform** (*Netflix*, *Disney+*…); the number next to it tells how many you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
+**Filters** opens a **genre** (*Drama*, *Animation*…), a **platform** (*Netflix*, *Disney+*…) and **Available only**; the number next to it tells how many genres and platforms you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
 
-Tap **Available only** to show only titles already on the server (on **Home** and in browse results; **More** still loads the next pages).
+Tap **Available only** (inside **Filters**, or straight in the bar for trends) to show only titles already on the server, both on **Home** and in browse results; **More** still loads the next pages.
 
-![Browsing films](shot:browse|700)
+![Browsing films](shot:panel-browse|700)
 
 > [!EXAMPLE]
 > Friday night with the kids: **Films**, **Top rated**, then **Filters** → **Animation** and **Disney+** — and you see at once which ones are already on the server.
@@ -55,17 +55,17 @@ Tap **Available only** to show only titles already on the server (on **Home** an
 Tap a poster: its page opens on the side with the year, runtime, **age rating** (*14+*), rating, genres, synopsis and a **Watch the trailer** link.
 
 - **Cast**: tap a name (dotted underline) to open that person's page.
-- **Watch or play**: when the title is available, open it in Jellyfin, Plex or Emby (if Seerr supplies its link), or pick a compatible online player under **Play on…** and tap **Play**.
+- **Watch or play**: when the title is available, open it in Jellyfin, Plex or Emby (if Seerr supplies its link), or pick a compatible online player under **Play on…** and tap **Play** (Jellyfin, Plex or Emby players supporting playback; audio speakers aren't listed here).
 - **You may also like**: titles of the same kind, at the bottom.
 - **Request** and **Report a problem**: see [Requesting](requesting.md) and [Reporting a problem](problems.md).
 
-![A title's page](shot:details|700)
+![A title's page](shot:panel-details|700)
 
 ## A person's page
 
 Their photo, biography and the titles they are **known for**, each with the role they played. **Back** returns to the title you came from.
 
-![A person's page](shot:person|700)
+![A person's page](shot:panel-person|700)
 
 > [!NOTE]
 > With an **age limit**, the titles above it don't appear anywhere: carousels, search, browsing and people's pages. A title opened another way says **Not available for your age**.

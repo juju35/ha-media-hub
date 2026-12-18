@@ -23,9 +23,12 @@ The request goes to Seerr **in your name**, with your Seerr account's permission
 
 The **Requests** tab lists every request, newest first, with who asked and when.
 
-![The Requests tab](shot:requests|700)
+![The Requests tab](shot:panel-requests|700)
 
 The chips filter the list: **All**, **Mine**, **Pending**, **Approved**, **Downloading**, **Available**, **Declined** (and **Failed** when there is one).
+
+> [!EXAMPLE]
+> Tap **Mine** to see only what you asked for, with your remaining quota right above the list.
 
 | Status | What it means |
 |---|---|

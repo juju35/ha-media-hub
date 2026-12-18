@@ -24,6 +24,12 @@ Seerr isn't set up, or can't be reached. The page says which:
 - The title is already **Available** or **Pending**: no need to ask again.
 - Your **quota** is used up: wait, or ask an administrator.
 
+## I don't see Open in… or Play on…
+
+- The title isn't **Available** yet, or is beyond your **age limit**.
+- **Open in…** needs Seerr to supply a web link for that title.
+- **Play on…** needs Seerr to know the item's Plex, Jellyfin or Emby ID, and an online Jellyfin, Plex or Emby player in Home Assistant that supports playback and that your user is allowed to control.
+
 ## A tab or a part is empty
 
 Media Hub reads the integrations of Home Assistant: an app missing there is missing here. Check **Server → Services**: each one should say **Connected**. Nothing in **Calendar**? Sonarr, Radarr or Lidarr's integration isn't set up, or has nothing in the next days.
