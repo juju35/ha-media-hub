@@ -218,6 +218,9 @@ export var MHP_STYLES = `
   .cal-mini .cal-placeholder span { font-size: 9px; -webkit-line-clamp: 2; }
   .cal-mini .cal-placeholder .ic { width: 15px; height: 15px; }
   .cal-event .nm, .cal-event .sub { white-space: normal; overflow-wrap: anywhere; }
+  .cal-open { cursor: pointer; }
+  .cal-open:hover .nm { color: var(--accent); }
+  .cal-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
   .cal-event + .cal-event { border-top: 1px solid var(--cal-line); border-radius: 0; padding-top: 14px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--card-background-color, #fff);
               border-radius: 14px; border: 1px solid var(--cal-line); overflow: hidden; }

@@ -445,6 +445,11 @@ export class MediaHubPanel extends HTMLElement {
       this._render();
       return;
     }
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target?.matches?.('[data-act="open"][role="button"]')) {
+      ev.preventDefault();
+      this._open(ev.target.dataset.type, ev.target.dataset.id, !!ev.target.closest(".drawer"));
+      return;
+    }
     if (!ev.target?.classList?.contains("tab")) return;
     const tabs = this._tabs();
     const i = tabs.indexOf(this._tab);
