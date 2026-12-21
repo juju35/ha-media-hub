@@ -332,12 +332,15 @@ export class MediaHubPanel extends HTMLElement {
     if (this._detail === d) this._render();
     this.shadowRoot.querySelector(".drawer .x")?.focus({ preventScroll: true });
     if (!d.data) return;
-    try {
-      const r = await this._hass.callWS({ type: "media_hub/related", media_type: type, tmdb_id: Number(id), language: this._lang() });
-      d.related = r.results || [];
-    } catch (_err) {
-      d.related = [];
-    }
+    const lang = this._lang();
+    const [rel, col] = await Promise.all([
+      this._hass.callWS({ type: "media_hub/related", media_type: type, tmdb_id: Number(id), language: lang }).catch(() => ({ results: [] })),
+      d.data.collection?.id && !d.data.blocked
+        ? this._hass.callWS({ type: "media_hub/collection", collection_id: Number(d.data.collection.id), language: lang }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    d.related = rel?.results || [];
+    d.collection = col?.parts?.length > 1 ? col : null;
     if (this._detail === d) this._render();
   }
 
@@ -1189,6 +1192,7 @@ export class MediaHubPanel extends HTMLElement {
       ${cast ? `<div class="block"><h3>${mhpEsc(t.cast)}</h3><div class="cast">${cast}</div></div>` : ""}
       ${can && !requested ? seasons : ""}${advanced}
       <div class="dact">${mhxReport(det, t)}<span class="grow"></span>${action}</div>
+      ${det.collection?.parts?.length > 1 ? `<div class="block">${det.collection.name ? `<h3>${mhpEsc(det.collection.name)}</h3>` : ""}<div class="strip small" data-row="collection">${det.collection.parts.map((i) => this._poster(i, t)).join("")}</div></div>` : ""}
       ${det.related?.length ? `<div class="block"><h3>${mhpEsc(t.similar)}</h3><div class="strip small" data-row="related">${det.related.map((i) => this._poster(i, t)).join("")}</div></div>` : ""}
     </aside>`;
   }

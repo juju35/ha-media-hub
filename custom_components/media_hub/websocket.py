@@ -90,6 +90,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_save,
         ws_refresh,
         ws_related,
+        ws_collection,
         ws_person,
         ws_filters,
         ws_browse,
@@ -307,6 +308,21 @@ async def ws_related(hass, connection, msg, hub) -> None:
     """Titles like this one (a title's page)."""
     found = await hub.related(msg["media_type"], msg["tmdb_id"], msg.get("language"), _limit(hub, connection))
     connection.send_result(msg["id"], {"results": found})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/collection",
+        vol.Required("collection_id"): vol.All(int, vol.Range(min=1)),
+        vol.Optional("language"): str,
+    }
+)
+@websocket_api.async_response
+@_with_hub
+async def ws_collection(hass, connection, msg, hub) -> None:
+    """A movie collection's films (a title's page)."""
+    result = await hub.collection(msg["collection_id"], msg.get("language"), _limit(hub, connection))
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(
