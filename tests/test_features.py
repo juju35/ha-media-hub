@@ -241,3 +241,30 @@ async def test_browse_decade_and_min_rating(hass: HomeAssistant, aioclient_mock,
     # Invalid values are refused.
     assert (await _ws(client, type="media_hub/browse", media_type="movie", decade=1995))["success"] is False
     assert (await _ws(client, type="media_hub/browse", media_type="movie", min_rating=9))["success"] is False
+
+
+async def test_downloader_control(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+    from homeassistant.helpers import entity_registry as er
+
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    reg = er.async_get(hass)
+    reg.async_get_or_create("button", "sabnzbd", "pause", suggested_object_id="sab_pause", translation_key="pause")
+    reg.async_get_or_create("switch", "qbittorrent", "alt_speed", suggested_object_id="qb_alternative_speed")
+    reg.async_get_or_create("switch", "qbittorrent", "other", suggested_object_id="qb_other")
+    reg.async_get_or_create("switch", "light", "unrelated", suggested_object_id="unrelated")
+    pressed = async_mock_service(hass, "button", "press")
+    assert (await _ws(client, type="media_hub/downloader_control", entity_id="button.sab_pause"))["success"]
+    assert pressed[0].data == {"entity_id": "button.sab_pause"}
+    toggled = async_mock_service(hass, "switch", "toggle")
+    ok = await _ws(client, type="media_hub/downloader_control", entity_id="switch.qb_alternative_speed")
+    assert ok["success"] and toggled[0].data == {"entity_id": "switch.qb_alternative_speed"}
+    # Non-speed switches and unrelated switches are refused.
+    for bad in ("switch.qb_other", "switch.unrelated", "switch.missing"):
+        res = await _ws(client, type="media_hub/downloader_control", entity_id=bad)
+        assert res["success"] is False
+    # Non-admins are refused.
+    hass_admin_user.groups = []
+    res = await _ws(client, type="media_hub/downloader_control", entity_id="button.sab_pause")
+    assert res["error"]["code"] == "unauthorized"

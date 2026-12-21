@@ -217,4 +217,7 @@ export default {
   all_ratings: "Jakékoliv hodnocení",
   surprise: "Překvap mě",
   surprise_none: "Žádné dostupné tituly k výběru",
+  stop: "Zastavit",
+  next_track: "Další skladba",
+  speed_limit: "Limit rychlosti",
 };

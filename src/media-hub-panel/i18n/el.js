@@ -217,4 +217,7 @@ export default {
   all_ratings: "Κάθε βαθμολογία",
   surprise: "Έκπληξέ με",
   surprise_none: "Δεν υπάρχουν διαθέσιμοι τίτλοι για επιλογή",
+  stop: "Διακοπή",
+  next_track: "Επόμενο κομμάτι",
+  speed_limit: "Όριο ταχύτητας",
 };

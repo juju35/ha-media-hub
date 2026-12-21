@@ -217,4 +217,7 @@ export default {
   all_ratings: "Toutes les notes",
   surprise: "Au hasard",
   surprise_none: "Aucun titre disponible à choisir",
+  stop: "Arrêter",
+  next_track: "Piste suivante",
+  speed_limit: "Limite de vitesse",
 };

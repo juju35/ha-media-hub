@@ -255,7 +255,7 @@ class MediaHub:
             names = ("upcoming", "downloads", "history", "requests")
             empty = {
                 "upcoming": [],
-                "downloads": {"items": [], "speeds": [], "counts": []},
+                "downloads": {"items": [], "speeds": [], "counts": [], "controls": []},
                 "history": _no_history(),
                 "requests": (self.data.get("requests", []), self.data.get("request_counts", {})),
             }
@@ -806,6 +806,23 @@ class MediaHub:
         await self.hass.services.async_call(
             "transmission", service, {"entry_id": entry_id, "id": int(torrent_id)}, blocking=True
         )
+        await self.async_refresh()
+
+    async def downloader_control(self, entity_id: str) -> None:
+        """Press SABnzbd's pause or resume button, or toggle a torrent client's alternative speed limit."""
+        entry = er.async_get(self.hass).async_get(entity_id)
+        kind = collect.downloader_control(entry)
+        if entry is None or kind is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
+        call = self.hass.services.async_call
+        if kind == "speed_limit":
+            await call("switch", "toggle", {"entity_id": entry.entity_id}, blocking=True)
+        else:
+            await call("button", "press", {"entity_id": entry.entity_id}, blocking=True)
+            # SABnzbd's own read comes later: ask for it now, so that the panel shows the new state.
+            status = collect.sabnzbd_status(self.hass, entry.config_entry_id)
+            if status is not None and self.hass.services.has_service("homeassistant", "update_entity"):
+                await call("homeassistant", "update_entity", {"entity_id": status.entity_id}, blocking=True)
         await self.async_refresh()
 
     async def moderate(self, request_id: int, approve: bool) -> None:

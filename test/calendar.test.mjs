@@ -116,3 +116,22 @@ test("reuse localized home artwork without confusing sequels", () => {
   assert.match(html, /poster03.jpg/);
   assert.doesNotMatch(html, /poster02.jpg/);
 });
+
+test("matched calendar releases expose data-act=open with unambiguous TMDB id", () => {
+  const show = calendar(
+    [
+      { app: "radarr", date: "2026-12-29", title: "Glass Garden" },
+      { app: "radarr", date: "2026-12-29", title: "Ambiguous" },
+      { app: "lidarr", date: "2026-12-29", title: "Album" },
+    ],
+    [
+      { tmdb_id: 603, type: "movie", title: "Glass Garden", poster: "/glass01.jpg" },
+      { tmdb_id: 1, type: "movie", title: "Ambiguous", poster: "/ambig01.jpg" },
+      { tmdb_id: 2, type: "movie", title: "Ambiguous", poster: "/ambig02.jpg" },
+    ],
+  );
+  const html = show();
+  assert.match(html, /cal-open[^>]*data-act="open" data-type="movie" data-id="603"/);
+  assert.doesNotMatch(html, /data-id="1"|data-id="2"/);
+  assert.equal((html.match(/data-act="open"/g) || []).length, 1);
+});

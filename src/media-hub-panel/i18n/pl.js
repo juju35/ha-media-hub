@@ -217,4 +217,7 @@ export default {
   all_ratings: "Dowolna ocena",
   surprise: "Zaskocz mnie",
   surprise_none: "Brak dostępnych tytułów do wyboru",
+  stop: "Zatrzymaj",
+  next_track: "Następny utwór",
+  speed_limit: "Limit prędkości",
 };

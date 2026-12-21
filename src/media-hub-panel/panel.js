@@ -9,9 +9,11 @@ import {
   MHP_TONES,
   MHP_USER_TABS,
   mhpBrand,
+  mhpBytes,
   mhpEp,
   mhpEsc,
   mhpFill,
+  mhpFolderLabel,
   mhpHue,
   mhpIcon,
   mhpImage,
@@ -65,17 +67,6 @@ const mhpByDay = (items) => {
 const MHP_HISTORY_FIRST = 10;
 // The pages read after the ones shown, to find an available title for "Surprise me".
 const MHP_SURPRISE_PAGES = 4;
-// A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
-const mhpBytes = (b) => {
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  let v = Number(b);
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u += 1;
-  }
-  return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
-};
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
 const MHP_DISK_GB = { B: 1e-9, KB: 1e-6, MB: 1e-3, GB: 1, TB: 1e3, KIB: 1.024e-6, MIB: 1.048576e-3, GIB: 1.073741824, TIB: 1099.511627776 };
@@ -91,6 +82,8 @@ const mhpTotalFree = (disks) => {
   }
   return gb >= 1000 ? mhpSize(gb / 1000, "TB") : mhpSize(gb, "GB");
 };
+// Only same-origin relative paths or http(s) URLs for media player artwork.
+const mhpSafeUrl = (u) => (typeof u === "string" && (/^\/(?!\/)/.test(u) || /^https?:\/\//i.test(u)) ? u : "");
 
 export class MediaHubPanel extends HTMLElement {
   constructor() {
@@ -173,12 +166,25 @@ export class MediaHubPanel extends HTMLElement {
       this._onEsc ||
       ((ev) => {
         if (ev.key === "Escape" && this._detail) {
-          this._detail = this._detail.back || null;
-          this._render();
+          if (this._detail.back) {
+            this._detail = this._detail.back;
+            this._render();
+          } else this._closeDetail();
         }
+      });
+    this._onSlash =
+      this._onSlash ||
+      ((ev) => {
+        if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || ev.altKey || this._detail || !this._data?.seerr?.configured) return;
+        const target = ev.composedPath()[0];
+        if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+        ev.preventDefault();
+        this._setTab("home");
+        this.shadowRoot.querySelector("#q")?.focus();
       });
     window.addEventListener("popstate", this._onPop);
     window.addEventListener("keydown", this._onEsc);
+    window.addEventListener("keydown", this._onSlash);
   }
 
   disconnectedCallback() {
@@ -192,6 +198,7 @@ export class MediaHubPanel extends HTMLElement {
     document.removeEventListener("visibilitychange", this._onVis);
     window.removeEventListener("popstate", this._onPop);
     window.removeEventListener("keydown", this._onEsc);
+    window.removeEventListener("keydown", this._onSlash);
   }
 
   _lang() {
@@ -371,6 +378,7 @@ export class MediaHubPanel extends HTMLElement {
     this._draft = {};
     this._confirm = null;
     this._historyAll = false;
+    this._historyFailed = false;
     if (push) {
       const url = new URL(location.href);
       url.searchParams.set("tab", tab);
@@ -409,9 +417,17 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
+  _closeDetail() {
+    this._detail = null;
+    this._render();
+    this._opener?.focus?.({ preventScroll: true });
+    this._opener = null;
+  }
+
   // `inside`: opened from the drawer (a similar title, a person's title): Back returns to the page it came from.
   async _open(type, id, inside = false) {
     if (!type || !id) return;
+    if (!inside) this._opener = this.shadowRoot.activeElement;
     this._detail = { type, id: Number(id), data: null, seasons: null, options: null, pick: {}, back: inside ? this._detail : null };
     this._render();
     const d = this._detail;
@@ -430,7 +446,7 @@ export class MediaHubPanel extends HTMLElement {
         ? this._hass.callWS({ type: "media_hub/collection", collection_id: Number(d.data.collection.id), language: lang }).catch(() => null)
         : Promise.resolve(null),
     ]);
-    d.related = rel?.results || [];
+    d.related = (rel?.results || []).filter((i) => !(i.type === type && Number(i.id) === Number(id)));
     d.collection = col?.parts?.length > 1 ? col : null;
     if (this._detail === d) this._render();
   }
@@ -541,6 +557,19 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _key(ev) {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target?.matches?.('[data-act="bio-toggle"]')) {
+      ev.preventDefault();
+      if (this._detail) {
+        this._detail.bioOpen = !this._detail.bioOpen;
+        this._render();
+      }
+      return;
+    }
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target?.matches?.('[data-act="open"][role="button"]')) {
+      ev.preventDefault();
+      this._open(ev.target.dataset.type, ev.target.dataset.id, !!ev.target.closest(".drawer"));
+      return;
+    }
     if (!ev.target?.classList?.contains("tab")) return;
     const tabs = this._tabs();
     const i = tabs.indexOf(this._tab);
@@ -627,16 +656,20 @@ export class MediaHubPanel extends HTMLElement {
     }
     if (el && this._extraClick(el)) return;
     if (!el) {
-      if (ev.target?.classList?.contains("scrim")) {
-        this._detail = null;
-        this._render();
-      }
+      if (ev.target?.classList?.contains("scrim")) this._closeDetail();
       return;
     }
     const t = this._t();
     const act = el.dataset.act;
     if (act === "tab") this._setTab(el.dataset.tab);
-    else if (act === "find") {
+    else if (act === "go-tab") {
+      if (el.dataset.filter) this._filter = el.dataset.filter;
+      this._setTab(el.dataset.tab);
+    } else if (act === "history-failed") {
+      this._historyFailed = !this._historyFailed;
+      this._historyAll = false;
+      this._render();
+    } else if (act === "find") {
       this._setTab("home");
       this.shadowRoot.querySelector("#q")?.focus();
     } else if (act === "refresh") this._ws({ type: "media_hub/refresh" }, "refresh").then((r) => r && (this._data = r) && this._render());
@@ -648,8 +681,9 @@ export class MediaHubPanel extends HTMLElement {
         q.focus();
       }
     } else if (act === "open") this._open(el.dataset.type, el.dataset.id, !!el.closest(".drawer"));
-    else if (act === "close") {
-      this._detail = null;
+    else if (act === "close") this._closeDetail();
+    else if (act === "bio-toggle" && this._detail) {
+      this._detail.bioOpen = !this._detail.bioOpen;
       this._render();
     } else if (act === "scroll") {
       const row = this.shadowRoot.querySelector(`.strip[data-row="${el.dataset.row}"]`);
@@ -671,6 +705,8 @@ export class MediaHubPanel extends HTMLElement {
       this._confirm = null;
       this._render();
     } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player })?.catch?.(() => {});
+    else if (act === "stop-media") this._hass.callService("media_player", "media_stop", { entity_id: el.dataset.player })?.catch?.(() => {});
+    else if (act === "next-track") this._hass.callService("media_player", "media_next_track", { entity_id: el.dataset.player })?.catch?.(() => {});
     else if (act === "requests-for") {
       this._draft.requests_for = el.dataset.value;
       this._render();
@@ -769,6 +805,10 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "torrent") {
       const start = el.dataset.start === "true";
       this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
+    } else if (act === "dl-control") {
+      const id = el.dataset.entity;
+      const done = el.dataset.kind === "pause" ? t.paused_ok : el.dataset.kind === "resume" ? t.resumed_ok : "";
+      this._ws({ type: "media_hub/downloader_control", entity_id: id }, `dl:${id}`, done).then((r) => r && this._load());
     } else if (act === "notify-set") {
       this._draft.notify_requester = el.dataset.on === "true";
       this._render();
@@ -888,7 +928,7 @@ export class MediaHubPanel extends HTMLElement {
       ".head",
       `<span class="ico">${mhpIcon("tv")}</span>
       <span class="htxt"><span class="title">Media Hub</span><span class="subtitle">${mhpEsc(subtitle)}</span></span>
-      ${pending ? `<span class="pill">${mhpEsc(mhpFill(t.pill_pending, { n: pending }))}</span>` : ""}`,
+      ${pending ? `<button type="button" class="pill" data-act="go-tab" data-tab="requests" data-filter="pending">${mhpEsc(mhpFill(t.pill_pending, { n: pending }))}</button>` : ""}`,
     );
     this._set(
       ".top .btns",
@@ -919,7 +959,9 @@ export class MediaHubPanel extends HTMLElement {
     const clear = bar.querySelector(".x");
     clear.hidden = !this._query;
     clear.setAttribute("aria-label", t.search_clear);
-    this._set(".drawer-box", !this._detail ? "" : "personId" in this._detail ? mhxPerson(this, this._detail, t) : this._drawer(this._detail, t));
+    const opening = Boolean(this._detail) && !this._drawerOpen;
+    this._drawerOpen = Boolean(this._detail);
+    this._set(".drawer-box", !this._detail ? "" : "personId" in this._detail ? mhxPerson(this, this._detail, t, opening) : this._drawer(this._detail, t, opening));
     const toast = this.shadowRoot.querySelector(".toast");
     toast.textContent = this._toast || "";
     toast.hidden = !this._toast;
@@ -977,12 +1019,20 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _session(s, t) {
-    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device].filter(Boolean).join(" · ");
+    const left = s.remaining != null ? mhpFill(t.eta, { t: mhpFill(t.runtime_min, { n: s.remaining }) }) : "";
+    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device, left].filter(Boolean).join(" · ");
     const pct = s.progress == null ? "" : `<span class="prog"><span style="width:${Math.round(s.progress)}%"></span></span>`;
+    const [a, b] = mhpHue(s.title || "");
+    const pic = mhpSafeUrl(s.picture);
+    const btns = [
+      s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : "",
+      s.can_stop ? `<button type="button" class="round sm" data-act="stop-media" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.stop)}" title="${mhpEsc(t.stop)}">${mhpIcon("stop")}</button>` : "",
+      s.can_next ? `<button type="button" class="round sm" data-act="next-track" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.next_track)}" title="${mhpEsc(t.next_track)}">${mhpIcon("skip")}</button>` : "",
+    ].join("");
     return `<div class="session${s.paused ? " paused" : ""}">
-      ${this._art({ title: s.title }, "", "dot-art")}
+      <span class="dot-art" style="--a:${a};--b:${b}"><span class="initial">${mhpEsc((s.title || "?").slice(0, 1))}</span>${pic ? `<img src="${mhpEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}</span>
       <span class="txt"><span class="nm">${mhpEsc(s.title)}</span><span class="sub">${mhpEsc(sub)}</span>${pct}</span>
-      ${s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : s.paused ? `<span class="tag t-idle">${mhpEsc(t.paused)}</span>` : ""}
+      ${btns ? `<span class="session-ctl">${btns}</span>` : s.paused ? `<span class="tag t-idle">${mhpEsc(t.paused)}</span>` : ""}
     </div>`;
   }
 
@@ -1091,8 +1141,18 @@ export class MediaHubPanel extends HTMLElement {
           <span class="cell end">${i.paused ? mhpEsc(t.paused) : i.progress == null ? "" : `${Math.round(i.progress)} %`}</span>${ctl}</div>`;
       })
       .join("");
+    const ctls =
+      this._admin() && dl.controls?.length
+        ? `<div class="chips">${dl.controls
+            .map((c) => {
+              const icon = c.kind === "speed_limit" ? "speed" : c.kind === "resume" ? "play" : "pause";
+              const pressed = c.kind === "speed_limit" ? ` aria-pressed="${!!c.on}"` : "";
+              return `<button type="button" class="chip${c.on ? " on" : ""}"${pressed} data-act="dl-control" data-kind="${mhpEsc(c.kind)}" data-entity="${mhpEsc(c.entity_id)}"${this._busy.has(`dl:${c.entity_id}`) ? " disabled" : ""}>${mhpIcon(icon)}${mhpEsc(`${MHP_APPS[c.app] || c.app} · ${t[c.kind]}`)}</button>`;
+            })
+            .join("")}</div>`
+        : "";
     const queue = `<div class="list">${rows || `<div class="empty">${mhpEsc(t.no_downloads)}</div>`}</div>`;
-    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}${queue}${this._admin() ? this._history(d.history || {}, t, dark) : ""}`;
+    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}${ctls}${queue}${this._admin() ? this._history(d.history || {}, t, dark) : ""}`;
   }
 
   // The recent history of SABnzbd and NZBGet (administrators): grouped by day, the first MHP_HISTORY_FIRST, then
@@ -1105,7 +1165,9 @@ export class MediaHubPanel extends HTMLElement {
     const now = this._data?.now || new Date().toISOString();
     const apps = (h.apps || []).map((a) => MHP_APPS[a] || a).join(", ");
     const failed = items.filter((i) => i.status === "failed").length;
-    const shown = this._historyAll ? items : items.slice(0, MHP_HISTORY_FIRST);
+    if (!failed) this._historyFailed = false;
+    const list = this._historyFailed ? items.filter((i) => i.status === "failed") : items;
+    const shown = this._historyAll ? list : list.slice(0, MHP_HISTORY_FIRST);
     const hm = mhpFmt(lang, { hour: "2-digit", minute: "2-digit" });
     const days = mhpByDay(shown)
       .map((g) => {
@@ -1129,9 +1191,9 @@ export class MediaHubPanel extends HTMLElement {
         return `<section class="day"><h2>${mhpEsc(label)}</h2><div class="list">${rows}</div></section>`;
       })
       .join("");
-    const more = !this._historyAll && items.length > MHP_HISTORY_FIRST ? `<button type="button" class="btn hmore" data-act="history-more">${mhpEsc(mhpFill(t.show_more, { n: items.length - MHP_HISTORY_FIRST }))}</button>` : "";
+    const more = !this._historyAll && list.length > MHP_HISTORY_FIRST ? `<button type="button" class="btn hmore" data-act="history-more">${mhpEsc(mhpFill(t.show_more, { n: list.length - MHP_HISTORY_FIRST }))}</button>` : "";
     const err = errors.length ? `<div class="card note warn"><p class="text">${mhpEsc(mhpFill(t.history_error, { apps: errors.join(", ") }))}</p></div>` : "";
-    const pill = failed ? `<span class="chip static t-bad">${mhpEsc(mhpFill(t.history_failed, { n: failed }))}</span>` : "";
+    const pill = failed ? `<button type="button" class="chip${this._historyFailed ? " on" : ""}" data-act="history-failed" aria-pressed="${!!this._historyFailed}">${mhpEsc(mhpFill(t.history_failed, { n: failed }))}</button>` : "";
     return `<div class="hhead"><h2>${mhpEsc(apps ? mhpFill(t.history_title, { apps }) : t.history)}</h2>${pill}</div>${err}${days}${more}`;
   }
 
@@ -1139,13 +1201,18 @@ export class MediaHubPanel extends HTMLElement {
     const c = d.counts || {};
     const disks = d.disks || [];
     const free = mhpTotalFree(disks);
+    const tabs = this._tabs();
     const tiles = [
-      ["c_streams", c.streams || 0, c.streams ? "play" : "idle"],
-      ["c_pending", c.pending || 0, c.pending ? "warn" : "idle"],
-      ["c_downloads", c.downloads || 0, c.downloads ? "info" : "idle"],
-      ["c_free", free, "idle"],
+      ["c_streams", c.streams || 0, c.streams ? "play" : "idle", "", ""],
+      ["c_pending", c.pending || 0, c.pending ? "warn" : "idle", d.seerr?.configured ? "requests" : "", "pending"],
+      ["c_downloads", c.downloads || 0, c.downloads ? "info" : "idle", tabs.includes("downloads") ? "downloads" : "", ""],
+      ["c_free", free, "idle", "", ""],
     ]
-      .map(([k, v, tone]) => `<div class="tile t-${tone}"><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></div>`)
+      .map(([k, v, tone, tab, filter]) =>
+        tab
+          ? `<button type="button" class="tile tile-btn t-${tone}" data-act="go-tab" data-tab="${tab}"${filter ? ` data-filter="${filter}"` : ""}><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></button>`
+          : `<div class="tile t-${tone}"><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></div>`,
+      )
       .join("");
     const st = d.streams || {};
     const tau = st.tautulli;
@@ -1231,10 +1298,11 @@ export class MediaHubPanel extends HTMLElement {
 
   // ── A title's page ──
 
-  _drawer(det, t) {
+  _drawer(det, t, opening = false) {
+    const enter = opening ? " entering" : "";
     const x = det.data;
     const head = `${det.back ? `<button type="button" class="round x back-x" data-act="back" aria-label="${mhpEsc(t.back)}">${mhpIcon("left")}</button>` : ""}<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
-    if (!x) return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">${head}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
+    if (!x) return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true">${head}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
     const back = mhpImage(x.backdrop, "w780");
     const meta = [x.year, x.type === "tv" ? t.series : t.film, x.runtime ? mhpFill(t.runtime_min, { n: x.runtime }) : "", x.age != null ? mhpFill(t.age_n, { n: x.age }) : ""].filter(Boolean).join(" · ");
     const rating = x.rating ? `<span class="rating">${mhpIcon("star")}${mhpEsc(x.rating)}</span>` : "";
@@ -1242,11 +1310,15 @@ export class MediaHubPanel extends HTMLElement {
     // Each actor opens their page (their other titles).
     const cast = (x.cast || [])
       .slice(0, 8)
-      .map((c) =>
-        c.id
-          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></button>`
-          : `<span class="person"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`,
-      )
+      .map((c) => {
+        const [ca, cb] = mhpHue(c.name || "");
+        const photo = mhpImage(c.photo, "w185");
+        const avatar = `<span class="avatar" style="--a:${ca};--b:${cb}"><span class="initial">${mhpEsc((c.name || "?").slice(0, 1))}</span>${photo ? `<img src="${mhpEsc(photo)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
+        const body = `${avatar}<span class="ptxt"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`;
+        return c.id
+          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}">${body}</button>`
+          : `<span class="person">${body}</span>`;
+      })
       .join("");
     // Beyond the user's parental limit: no request.
     const can = this._data?.can_request && !x.blocked;
@@ -1274,7 +1346,7 @@ export class MediaHubPanel extends HTMLElement {
         const sel = (k, label, items, val) => `<label class="field">${mhpEsc(label)}<select class="sel" data-pick="${k}"><option value="">${mhpEsc(t.default)}</option>${items.map((i) => `<option value="${mhpEsc(i.v)}"${String(val ?? "") === String(i.v) ? " selected" : ""}>${mhpEsc(i.l)}</option>`).join("")}</select></label>`;
         advanced = `<div class="block adv">${sel("server_id", t.server, o.servers.map((s) => ({ v: s.id, l: s.name + (s.is4k ? " (4K)" : "") })), pick.server_id)}
           ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
-          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}
+          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: mhpFolderLabel(f, t) })), pick.root_folder)}
           <label class="check"><input type="checkbox" data-pick="is_4k"${pick.is_4k ? " checked" : ""}>${mhpEsc(t.request_4k)}</label></div>`;
       }
     }
@@ -1284,7 +1356,7 @@ export class MediaHubPanel extends HTMLElement {
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
       action = `<button type="button" class="btn primary big${busy ? " spin" : ""}" data-act="request"${busy ? " disabled" : ""}>${mhpIcon("plus")}${mhpEsc(busy ? t.requesting : t.request)}</button>`;
-    return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
+    return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
       <div class="hero"${back ? ` style="background-image:url('${mhpEsc(back)}')"` : ""}>${head}</div>
       <div class="dhead">${this._art(x, "w342", "art big")}<div class="dtxt"><h1>${mhpEsc(x.title)}</h1><span class="sub">${mhpEsc(meta)}</span>${rating}</div></div>
       ${x.tagline ? `<p class="tagline">${mhpEsc(x.tagline)}</p>` : ""}

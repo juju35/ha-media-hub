@@ -101,6 +101,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_report,
         ws_issue_status,
         ws_torrent,
+        ws_downloader_control,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -491,4 +492,19 @@ async def ws_issue_status(hass, connection, msg, hub) -> None:
 async def ws_torrent(hass, connection, msg, hub) -> None:
     """Pause or resume a Transmission transfer."""
     await hub.torrent(msg["entry_id"], msg["torrent_id"], msg["start"])
+    connection.send_result(msg["id"], {"done": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/downloader_control",
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+@_with_hub
+async def ws_downloader_control(hass, connection, msg, hub) -> None:
+    """Pause/resume SABnzbd or toggle a torrent client's alternative speed limit."""
+    await hub.downloader_control(msg["entity_id"])
     connection.send_result(msg["id"], {"done": True})

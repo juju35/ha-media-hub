@@ -46,6 +46,8 @@ async def test_streams_and_tautulli(hass: HomeAssistant) -> None:
     assert [s["title"] for s in out["sessions"]] == ["North Line"]
     session = out["sessions"][0]
     assert session["episode"] == "The Junction" and session["progress"] == 50.0 and session["controls"]
+    assert session["remaining"] == 25
+    assert session["can_stop"] is False and session["can_next"] is False
     assert out["tautulli"] == {"count": 2.0, "transcode": 1.0, "bandwidth": 14.2, "bandwidth_unit": "Mbit/s"}
     assert out["users"] == [
         {
@@ -223,6 +225,7 @@ async def test_music_assistant_session_and_service(hass: HomeAssistant) -> None:
     assert session["device"] == "Kitchen speaker"
     assert session["progress"] == 50.0
     assert session["controls"] is True
+    assert session["remaining"] == 2
     assert collect.players(hass, {"jellyfin": "abc", "plex": "77"}) == []
     entry = MockConfigEntry(domain="music_assistant", title="Music Assistant")
     entry.add_to_hass(hass)
@@ -232,3 +235,47 @@ async def test_music_assistant_session_and_service(hass: HomeAssistant) -> None:
     ]
     assert collect.found(hass) == ["music_assistant"]
     entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_session_controls_and_download_controls(hass: HomeAssistant) -> None:
+    from homeassistant.components.media_player import MediaPlayerEntityFeature
+
+    _entity(
+        hass,
+        "plex",
+        "media_player.cinema",
+        "playing",
+        {
+            "media_title": "Glass Garden",
+            "media_duration": 6000,
+            "media_position": 4200,
+            "supported_features": int(
+                MediaPlayerEntityFeature.PAUSE | MediaPlayerEntityFeature.STOP | MediaPlayerEntityFeature.NEXT_TRACK
+            ),
+        },
+    )
+    (session,) = collect.streams(hass)["sessions"]
+    assert session["remaining"] == 30
+    assert session["can_stop"] is True and session["can_next"] is True
+
+    _entity(hass, "sabnzbd", "sensor.sabnzbd_status", "Paused", key="status")
+    _entity(hass, "sabnzbd", "button.sabnzbd_pause", "unknown", key="pause")
+    _entity(hass, "sabnzbd", "button.sabnzbd_resume", "unknown", key="resume")
+    _entity(hass, "qbittorrent", "switch.qb_alternative_speed", "on")
+    _entity(hass, "transmission", "switch.tr_turtle_mode", "off")
+    _entity(hass, "qbittorrent", "switch.qb_other", "on")
+
+    controls = (await collect.downloads(hass))["controls"]
+    assert controls == [
+        {"app": "sabnzbd", "kind": "resume", "entity_id": "button.sabnzbd_resume", "on": True},
+        {"app": "qbittorrent", "kind": "speed_limit", "entity_id": "switch.qb_alternative_speed", "on": True},
+        {"app": "transmission", "kind": "speed_limit", "entity_id": "switch.tr_turtle_mode", "on": False},
+    ]
+    # Running: Pause instead of Resume.
+    hass.states.async_set("sensor.sabnzbd_status", "Downloading")
+    hass.states.async_set("switch.qb_alternative_speed", "unavailable")
+    controls = (await collect.downloads(hass))["controls"]
+    assert [(c["entity_id"], c["on"]) for c in controls] == [
+        ("button.sabnzbd_pause", False),
+        ("switch.tr_turtle_mode", False),
+    ]

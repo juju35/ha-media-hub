@@ -217,4 +217,7 @@ export default {
   all_ratings: "Alle Bewertungen",
   surprise: "Überrasch mich",
   surprise_none: "Kein verfügbarer Titel zur Auswahl",
+  stop: "Stopp",
+  next_track: "Nächster Titel",
+  speed_limit: "Geschwindigkeitslimit",
 };

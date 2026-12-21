@@ -149,6 +149,8 @@ async def test_diagnostics_hide_the_key(hass: HomeAssistant, aioclient_mock) -> 
 
     mock_seerr(aioclient_mock)
     entry = await setup_hub(hass)
+    entry.runtime_data.data["streams"]["sessions"] = [{"title": "Glass Garden", "picture": "/api/x?token=secret-token"}]
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["options"]["seerr_api_key"] == "**REDACTED**" and diag["seerr"]["url"] == "**REDACTED**"
     assert diag["options"]["webhook_id"] == "**REDACTED**"
+    assert "secret-token" not in str(diag) and diag["state"]["streams"]["sessions"][0]["title"] == "Glass Garden"

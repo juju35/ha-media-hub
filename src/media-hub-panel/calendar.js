@@ -99,7 +99,9 @@ function mhcMatch(rows, query) {
   const ids = new Set(matches.map((r) => r.tmdb_id ?? r.id).filter(Boolean));
   if (ids.size > 1) return null;
   const paths = new Set(matches.map((r) => r.poster));
-  return paths.size === 1 ? matches[0].poster : null;
+  return paths.size === 1
+    ? { path: matches[0].poster, id: ids.size === 1 ? Number([...ids][0]) : null, type: query.type }
+    : null;
 }
 
 // Only queue missing posters used by this view. Never send album titles to Seerr.
@@ -118,20 +120,22 @@ function mhcPosters(d, state, lang, rows) {
     if (Array.isArray(list)) known.push(...list);
   }
   return (item) => {
-    if (item.poster) return item.poster;
     const type = item.app === "sonarr" ? "tv" : item.app === "radarr" ? "movie" : "";
+    const id = Number(item.tmdb_id ?? item.tmdbId) || null;
+    if (item.poster) return { path: item.poster, id, type };
     if (!type || !item.title) return null;
     const query = item.title.replace(/\s*\((\d{4})\)\s*$/, "").trim();
     const year = Number(item.year || item.title.match(/\((\d{4})\)\s*$/)?.[1]) || null;
     const title = mhcTitle(query);
-    const id = Number(item.tmdb_id ?? item.tmdbId) || null;
     const release = type === "movie" && item.date ? mhpDate(item.date).getFullYear() : null;
     const lookup = { type, title, year, release, id, query };
     const key = `${type}:${id}:${year}:${release}:${title}`;
     const match = mhcMatch(known, lookup);
     if (match) return match;
     const saved = cache.get(key);
-    if (saved && saved.until > Date.now()) return saved.path;
+    if (saved && saved.until > Date.now()) {
+      return saved.path ? { path: saved.path, id: saved.id || null, type: saved.type || type } : null;
+    }
     if (title && query.length <= 100 && d.seerr?.configured && d.seerr.ok !== false && d.age_limit == null &&
         state.queue.size + cache.size < 128) {
       state.queue.set(key, lookup);
@@ -148,7 +152,7 @@ async function mhcLoadArt(panel, state) {
     while (state.queue.size && panel._tab === "calendar" && panel.isConnected && panel._cal === state && state.cache === cache) {
       const batch = [...state.queue].slice(0, 2);
       await Promise.all(batch.map(async ([key, item]) => {
-        let path = null;
+        let match = null;
         try {
           const clean = item.query.replace(/[:–—-]+/g, " ").replace(/\s+/g, " ").trim();
           const attempts = [...new Set([lang, "en"])].map((language) => [item.query, language]);
@@ -156,13 +160,18 @@ async function mhcLoadArt(panel, state) {
           for (const [query, language] of attempts) {
             if (!panel.isConnected || panel._tab !== "calendar" || panel._cal !== state || state.cache !== cache) return;
             const result = await panel._hass.callWS({ type: "media_hub/search", query, language });
-            path = mhcMatch(result.results || [], item);
-            if (path) break;
+            match = mhcMatch(result.results || [], item);
+            if (match) break;
           }
         } catch (_err) {
           // A temporary outage should leave the calendar usable.
         }
-        cache.set(key, { path, until: Date.now() + (path ? 3600000 : 300000) });
+        cache.set(key, {
+          path: match?.path || null,
+          id: match?.id || null,
+          type: match?.type || item.type,
+          until: Date.now() + (match ? 3600000 : 300000),
+        });
         if (state.cache === cache) state.queue.delete(key);
       }));
       if (panel.isConnected && panel._tab === "calendar" && panel._cal === state && state.cache === cache) panel._render();
@@ -175,7 +184,7 @@ async function mhcLoadArt(panel, state) {
 
 function mhcArt(item, posters) {
   const title = item.title || "";
-  const path = posters(item);
+  const path = posters(item)?.path || null;
   const src = mhpImage(path, "w185");
   const [a, b] = mhpHue(title);
   const icon = item.app === "sonarr" ? "tv" : item.app === "lidarr" ? "play" : "movie";
@@ -235,15 +244,20 @@ function mhcDetails(ctx, day, rows, weekly = false) {
     const time = day != null && mhpHasTime(item.date) ? mhpFmt(lang, { hour: "2-digit", minute: "2-digit" }).format(mhpDate(item.date)) : "";
     const sub = [mhpEp(item.season, item.number), item.episode].filter(Boolean).join(" · ");
     const key = mhpEsc(JSON.stringify([item.app, item.title, item.date, item.season, item.number]));
+    const match = item.app !== "lidarr" ? posters(item) : null;
+    const open = match?.id && match?.type
+      ? ` data-act="open" data-type="${mhpEsc(match.type)}" data-id="${mhpEsc(match.id)}" role="button" tabindex="0"`
+      : "";
+    const openCls = open ? " cal-open" : "";
     const info = `<span class="txt"><span class="sub">${mhcDot(item.app)} ${mhpEsc(labels[item.app] || MHP_APPS[item.app] || item.app)}</span>
       <span class="nm" title="${mhpEsc(item.title)}">${mhpEsc(item.title)}</span>${sub ? `<span class="sub cal-episode" title="${mhpEsc(sub)}">${mhpEsc(sub)}</span>` : ""}</span>`;
     const clock = `<span class="cell end">${mhpEsc(time)}</span>`;
     if (ctx.agenda) {
-      return `<article class="cal-tile card" data-entry="${key}">
+      return `<article class="cal-tile card${openCls}" data-entry="${key}"${open}>
         <div class="cal-date"${day === today ? ' aria-current="date"' : ""}><span>${mhpEsc(date)}</span>${clock}</div>
         ${mhcArt(item, posters)}${info}</article>`;
     }
-    return `<div class="row cal-event" data-entry="${key}">${mhcArt(item, posters)}${info}${clock}</div>`;
+    return `<div class="row cal-event${openCls}" data-entry="${key}"${open}>${mhcArt(item, posters)}${info}${clock}</div>`;
   });
   if (ctx.agenda) return content.join("");
   const available = day == null || (day >= today && day < ctx.end);

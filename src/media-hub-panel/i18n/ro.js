@@ -217,4 +217,7 @@ export default {
   all_ratings: "Orice scor",
   surprise: "Surprinde-mă",
   surprise_none: "Niciun titlu disponibil de ales",
+  stop: "Oprește",
+  next_track: "Piesa următoare",
+  speed_limit: "Limită de viteză",
 };

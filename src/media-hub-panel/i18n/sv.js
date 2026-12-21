@@ -217,4 +217,7 @@ export default {
   all_ratings: "Alla betyg",
   surprise: "Överraska mig",
   surprise_none: "Inga tillgängliga titlar att välja mellan",
+  stop: "Stoppa",
+  next_track: "Nästa spår",
+  speed_limit: "Hastighetsgräns",
 };

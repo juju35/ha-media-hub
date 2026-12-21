@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 - 2026-12-22
+
+### Features
+- **Now playing** shows the player's artwork and the time left, with **stop** and **next** next to play / pause.
+- Downloads (administrators): pause and resume SABnzbd, and switch the speed limit of qBittorrent and Transmission.
+- A film or a series of the Calendar opens its page.
+- The pending pill, the **Pending requests** and **Downloading** counters and the **N failed** count can be tapped.
+- Cast portraits, the free space of each root folder, the whole biography on tap, and the **/** key to search.
+- A title's page slides in, keeps its buttons in view, and gives the focus back when it closes.
+
 ## 1.8.0 - 2026-12-22
 
 ### Features

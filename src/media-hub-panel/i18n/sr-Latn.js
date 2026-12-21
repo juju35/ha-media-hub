@@ -217,4 +217,7 @@ export default {
   all_ratings: "Bilo koja ocena",
   surprise: "Iznenadi me",
   surprise_none: "Nema dostupnih naslova za izbor",
+  stop: "Zaustavi",
+  next_track: "Sledeća numera",
+  speed_limit: "Ograničenje brzine",
 };

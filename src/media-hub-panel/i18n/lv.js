@@ -217,4 +217,7 @@ export default {
   all_ratings: "Jebkurš vērtējums",
   surprise: "Pārsteidz mani",
   surprise_none: "Nav pieejamu nosaukumu, ko izvēlēties",
+  stop: "Apturēt",
+  next_track: "Nākamais celiņš",
+  speed_limit: "Ātruma ierobežojums",
 };

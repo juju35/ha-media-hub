@@ -217,4 +217,7 @@ export default {
   all_ratings: "Katera koli ocena",
   surprise: "Preseneti me",
   surprise_none: "Ni razpoložljivih naslovov za izbiro",
+  stop: "Ustavi",
+  next_track: "Naslednja skladba",
+  speed_limit: "Omejitev hitrosti",
 };

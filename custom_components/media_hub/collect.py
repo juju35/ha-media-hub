@@ -109,9 +109,12 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         stamp = at if not isinstance(at, str) else dt_util.parse_datetime(at)
         if stamp is not None:
             position = float(position) + max(0.0, (dt_util.utcnow() - stamp).total_seconds())
+    features = int(a.get("supported_features") or 0)
     progress = None
+    remaining = None
     if isinstance(duration, int | float) and duration > 0 and isinstance(position, int | float):
         progress = round(min(100.0, max(0.0, position / duration * 100)), 1)
+        remaining = max(0, round((duration - position) / 60))
     season, episode = a.get("media_season"), a.get("media_episode")
     return {
         "player": state.entity_id,
@@ -126,8 +129,11 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         "device": a.get("friendly_name") or state.entity_id,
         "paused": state.state == "paused",
         "progress": progress,
+        "remaining": remaining,
         "picture": a.get("entity_picture"),
-        "controls": bool(int(a.get("supported_features") or 0) & MediaPlayerEntityFeature.PAUSE),
+        "controls": bool(features & int(MediaPlayerEntityFeature.PAUSE)),
+        "can_stop": bool(features & int(MediaPlayerEntityFeature.STOP)),
+        "can_next": bool(features & int(MediaPlayerEntityFeature.NEXT_TRACK)),
     }
 
 
@@ -432,6 +438,47 @@ async def upcoming(hass: HomeAssistant, days: int) -> list[dict[str, Any]]:
     return out
 
 
+def downloader_control(entry: er.RegistryEntry | None) -> str | None:
+    """What an entity does to its whole download client: "pause", "resume" or "speed_limit" (None: nothing here)."""
+    if entry is None:
+        return None
+    if entry.platform == "sabnzbd" and entry.domain == "button" and entry.translation_key in ("pause", "resume"):
+        return entry.translation_key
+    if entry.platform in ("qbittorrent", "transmission") and entry.domain == "switch":
+        return "speed_limit" if re.search(r"alternative_speed|turtle_mode", _key(entry)) else None
+    return None
+
+
+def sabnzbd_status(hass: HomeAssistant, config_entry_id: str | None) -> State | None:
+    """The state of a SABnzbd's status sensor ("Paused", "Downloading"…)."""
+    for entry in _entities(hass, ("sabnzbd",), "sensor"):
+        if entry.config_entry_id == config_entry_id and entry.translation_key == "status":
+            return hass.states.get(entry.entity_id)
+    return None
+
+
+def _download_controls(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The controls of a whole download client: SABnzbd's pause / resume buttons, the torrent clients' speed limit."""
+    controls: list[dict[str, Any]] = []
+    for entry in _entities(hass, ("sabnzbd", "qbittorrent", "transmission")):
+        kind = downloader_control(entry)
+        state = hass.states.get(entry.entity_id) if kind else None
+        if kind is None or state is None or state.state == STATE_UNAVAILABLE:
+            continue
+        if kind == "speed_limit":
+            if state.state not in _BAD:
+                controls.append(
+                    {"app": entry.platform, "kind": kind, "entity_id": entry.entity_id, "on": state.state == "on"}
+                )
+            continue
+        # One button at a time: Resume while the client is paused, else Pause (a button never pressed is "unknown").
+        status = sabnzbd_status(hass, entry.config_entry_id)
+        paused = status is not None and status.state.lower() == "paused"
+        if (kind == "resume") == paused:
+            controls.append({"app": entry.platform, "kind": kind, "entity_id": entry.entity_id, "on": paused})
+    return controls
+
+
 async def downloads(hass: HomeAssistant) -> dict[str, Any]:
     """The download queue of the *arr apps and the active transfers of the download clients, with the speeds."""
     items: list[dict[str, Any]] = []
@@ -474,7 +521,7 @@ async def downloads(hass: HomeAssistant) -> dict[str, Any]:
             queued.append({"app": entry.platform, "count": int(value)})
     # The furthest first, then the ones without a progress.
     items.sort(key=lambda i: (i["progress"] is None, -(i["progress"] or 0), i["title"]))
-    return {"items": items, "speeds": speeds, "counts": queued}
+    return {"items": items, "speeds": speeds, "counts": queued, "controls": _download_controls(hass)}
 
 
 # ── Server: disks, libraries, services ─────────────────────────────────────────

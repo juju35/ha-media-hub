@@ -217,4 +217,7 @@ export default {
   all_ratings: "Any rating",
   surprise: "Surprise me",
   surprise_none: "No available title to pick from",
+  stop: "Stop",
+  next_track: "Next track",
+  speed_limit: "Speed limit",
 };

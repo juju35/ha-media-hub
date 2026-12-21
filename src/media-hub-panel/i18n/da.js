@@ -217,4 +217,7 @@ export default {
   all_ratings: "Alle vurderinger",
   surprise: "Overrask mig",
   surprise_none: "Ingen tilgængelige titler at vælge imellem",
+  stop: "Stop",
+  next_track: "Næste spor",
+  speed_limit: "Hastighedsgrænse",
 };

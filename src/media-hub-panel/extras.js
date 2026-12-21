@@ -1,5 +1,5 @@
 // ── Extras: browse by genre or platform, a person's page, reporting a problem, the Issues tab, a request's editor ──
-import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpIcon, mhpImage } from "./base.js";
+import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpFolderLabel, mhpIcon, mhpImage } from "./base.js";
 
 // The kinds of problem a title can be reported for (Seerr's issue types).
 export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
@@ -99,16 +99,17 @@ export function mhxBrowseResults(panel, t) {
 }
 
 /** A person's page, in the drawer: photo, name, biography, the titles they were in. */
-export function mhxPerson(panel, det, t) {
+export function mhxPerson(panel, det, t, opening = false) {
   const p = det.person;
+  const enter = opening ? " entering" : "";
   const back = `<button type="button" class="btn back" data-act="back">${mhpIcon("left")}${mhpEsc(t.back)}</button>`;
   const close = `<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
-  if (!p) return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">${close}${back}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
+  if (!p) return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true">${close}${back}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
   const photo = mhpImage(p.photo, "w185");
-  return `<div class="scrim"></div><aside class="drawer person" role="dialog" aria-modal="true" aria-label="${mhpEsc(p.name)}">${close}${back}
+  return `<div class="scrim${enter}"></div><aside class="drawer person${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(p.name)}">${close}${back}
     <div class="dhead plain">${photo ? `<span class="art big face"><img src="${mhpEsc(photo)}" alt="" loading="lazy"></span>` : ""}
       <div class="dtxt"><h1>${mhpEsc(p.name)}</h1><span class="sub">${mhpEsc(p.known_for || "")}</span></div></div>
-    ${p.biography ? `<p class="overview clamp">${mhpEsc(p.biography)}</p>` : ""}
+    ${p.biography ? `<p class="overview${det.bioOpen ? "" : " clamp"}" data-act="bio-toggle" role="button" tabindex="0" aria-expanded="${!!det.bioOpen}">${mhpEsc(p.biography)}</p>` : ""}
     <div class="block"><h3>${mhpEsc(t.filmography)}</h3><div class="grid small">${(p.titles || []).map((i) => (i.role ? panel._poster(i, t).replace(/<\/button>\s*$/, `<span class="role">${mhpEsc(i.role)}</span></button>`) : panel._poster(i, t))).join("") || `<p class="text">${mhpEsc(t.nothing_here)}</p>`}</div></div>
   </aside>`;
 }
@@ -176,7 +177,7 @@ export function mhxEditor(panel, ed, t) {
   return `<div class="editor">${seasons}<div class="adv">
     ${sel("server_id", t.server, (ed.options.servers || []).map((s) => ({ v: s.id, l: s.name })), pick.server_id)}
     ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
-    ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}</div>
+    ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: mhpFolderLabel(f, t) })), pick.root_folder)}</div>
     <div class="actions"><button type="button" class="btn" data-act="edit-cancel">${mhpEsc(t.cancel)}</button><button type="button" class="btn primary" data-act="edit-save">${mhpEsc(t.save)}</button></div></div>`;
 }
 

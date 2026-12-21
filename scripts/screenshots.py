@@ -185,9 +185,11 @@ STATE = {
     "streams": {
         "sessions": [
             {"player": "media_player.living_room_tv", "app": "jellyfin", "title": "North Line", "episode": "The Junction",
-             "season": 1, "number": 6, "device": "Living room TV", "paused": False, "progress": 62, "controls": True},
+             "season": 1, "number": 6, "device": "Living room TV", "paused": False, "progress": 62, "controls": True,
+             "can_stop": True, "can_next": True, "remaining": 18},
             {"player": "media_player.bedroom_tablet", "app": "plex", "title": "Glass Garden", "episode": "", "season": None,
-             "number": None, "device": "Bedroom tablet", "paused": True, "progress": 24, "controls": True},
+             "number": None, "device": "Bedroom tablet", "paused": True, "progress": 24, "controls": True,
+             "can_stop": True, "can_next": False, "remaining": 84},
         ],
         "tautulli": {"count": 2, "direct_play": 1, "direct_stream": 0, "transcode": 1, "bandwidth": 14.2, "bandwidth_unit": "Mbit/s"},
         "users": [
@@ -220,6 +222,10 @@ STATE = {
         ],
         "speeds": [{"app": "qbittorrent", "value": 24.6, "unit": "MB/s"}, {"app": "sabnzbd", "value": 0, "unit": "MB/s"}],
         "counts": [],
+        "controls": [
+            {"app": "sabnzbd", "kind": "pause", "entity_id": "button.sabnzbd_pause", "on": False},
+            {"app": "qbittorrent", "kind": "speed_limit", "entity_id": "switch.qbittorrent_alternative_speed", "on": True},
+        ],
     },
     # SABnzbd's and NZBGet's last finished jobs (administrators): 14, so the first 10 and "Show more (4)".
     "history": {

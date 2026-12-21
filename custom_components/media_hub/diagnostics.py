@@ -9,7 +9,8 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_SEERR_KEY, CONF_SEERR_URL, CONF_WEBHOOK
 
-REDACT = {CONF_SEERR_KEY, CONF_SEERR_URL, CONF_WEBHOOK, "url"}
+# "picture": the address of a player's artwork holds an access token.
+REDACT = {CONF_SEERR_KEY, CONF_SEERR_URL, CONF_WEBHOOK, "url", "picture"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Any) -> dict[str, Any]:

@@ -217,4 +217,7 @@ export default {
   all_ratings: "Всяка оценка",
   surprise: "Изненадай ме",
   surprise_none: "Няма налични заглавия за избор",
+  stop: "Спри",
+  next_track: "Следваща песен",
+  speed_limit: "Ограничение на скоростта",
 };

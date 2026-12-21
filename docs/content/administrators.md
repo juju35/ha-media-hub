@@ -12,9 +12,9 @@ Everyone can browse, request, follow requests and report problems. What follows 
 
 ## Approve and decline
 
-In **Requests**, a pending request carries **Approve** and **Decline**. Declining asks first (*Decline “Red Canyon”?*). The **Requests** tab's badge counts what waits for you, and so does the sidebar.
+In **Requests**, a pending request carries **Approve** and **Decline**. Declining asks first (*Decline “Red Canyon”?*). The **Requests** tab's badge counts what waits for you, and so does the sidebar. The pill at the top of the panel opens the pending ones.
 
-On a title's page, **Advanced** chooses the **Server** (Radarr or Sonarr), the **Quality profile**, the **Root folder** and **Request in 4K** before requesting.
+On a title's page, **Advanced** chooses the **Server** (Radarr or Sonarr), the **Quality profile**, the **Root folder** (with its free space) and **Request in 4K** before requesting.
 
 ## Manage a request
 
