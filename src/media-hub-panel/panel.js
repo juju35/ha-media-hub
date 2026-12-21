@@ -76,6 +76,19 @@ const mhpBytes = (b) => {
 };
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
+const MHP_DISK_GB = { B: 1e-9, KB: 1e-6, MB: 1e-3, GB: 1, TB: 1e3, KIB: 1.024e-6, MIB: 1.048576e-3, GIB: 1.073741824, TIB: 1099.511627776 };
+const mhpTotalFree = (disks) => {
+  if (!disks.length) return "—";
+  const units = new Set(disks.map((x) => String(x.unit || "").trim().toUpperCase()));
+  if (units.size === 1) return mhpSize(disks.reduce((sum, x) => sum + Number(x.free || 0), 0), disks[0].unit);
+  let gb = 0;
+  for (const x of disks) {
+    const factor = MHP_DISK_GB[String(x.unit || "GB").trim().toUpperCase()];
+    if (factor == null) return mhpSize(disks.reduce((sum, d) => sum + Number(d.free || 0), 0), disks[0].unit);
+    gb += Number(x.free || 0) * factor;
+  }
+  return gb >= 1000 ? mhpSize(gb / 1000, "TB") : mhpSize(gb, "GB");
+};
 
 export class MediaHubPanel extends HTMLElement {
   constructor() {
@@ -1029,7 +1042,7 @@ export class MediaHubPanel extends HTMLElement {
   _server(d, t) {
     const c = d.counts || {};
     const disks = d.disks || [];
-    const free = disks.length ? mhpSize(disks.reduce((sum, x) => sum + Number(x.free || 0), 0), disks[0].unit) : "—";
+    const free = mhpTotalFree(disks);
     const tiles = [
       ["c_streams", c.streams || 0, c.streams ? "play" : "idle"],
       ["c_pending", c.pending || 0, c.pending ? "warn" : "idle"],
