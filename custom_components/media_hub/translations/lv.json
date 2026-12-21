@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Lejupielādes"
+      },
+      "open_issues": {
+        "name": "Atvērtās problēmas"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Maz vietas diskā"
+      },
+      "service_problem": {
+        "name": "Pakalpojuma problēma"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Pieprasījuma ID Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Meklēt",
+      "description": "Meklē filmas un seriālus Seerr.",
+      "fields": {
+        "query": {
+          "name": "Vaicājums",
+          "description": "Meklējamais nosaukums."
+        },
+        "language": {
+          "name": "Valoda",
+          "description": "Rezultātu valoda (piemēram en vai lv)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "“{title}” ir gatavs skatīšanai."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr noraidīja API atslēgu",
+      "description": "Seerr noraidīja Media Hub API atslēgu. Pārbaudiet to Media Hub opcijās (Iestatījumi → Ierīces un pakalpojumi → Media Hub → Konfigurēt)."
     }
   }
 }

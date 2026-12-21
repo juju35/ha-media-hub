@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Загрузки"
+      },
+      "open_issues": {
+        "name": "Открытые проблемы"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Мало места на диске"
+      },
+      "service_problem": {
+        "name": "Проблема с сервисом"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID запроса в Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Поиск",
+      "description": "Ищет фильмы и сериалы в Seerr.",
+      "fields": {
+        "query": {
+          "name": "Запрос",
+          "description": "Название для поиска."
+        },
+        "language": {
+          "name": "Язык",
+          "description": "Язык результатов (например en или ru)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "«{title}» готово к просмотру."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr отклонил API-ключ",
+      "description": "Seerr отклонил API-ключ Media Hub. Проверьте его в параметрах Media Hub (Настройки → Устройства и службы → Media Hub → Настроить)."
     }
   }
 }

@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Stahování"
+      },
+      "open_issues": {
+        "name": "Otevřené problémy"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Málo místa na disku"
+      },
+      "service_problem": {
+        "name": "Problém se službou"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID žádosti v Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Hledat",
+      "description": "Vyhledává filmy a seriály v Seerr.",
+      "fields": {
+        "query": {
+          "name": "Dotaz",
+          "description": "Název k vyhledání."
+        },
+        "language": {
+          "name": "Jazyk",
+          "description": "Jazyk výsledků (například en nebo cs)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}“ je připraven ke sledování."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr odmítl klíč API",
+      "description": "Seerr odmítl klíč API pro Media Hub. Zkontrolujte jej v možnostech Media Hub (Nastavení → Zařízení a služby → Media Hub → Konfigurovat)."
     }
   }
 }

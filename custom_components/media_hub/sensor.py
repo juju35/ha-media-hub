@@ -1,5 +1,5 @@
-"""Three counts, for the automations, the sidebar badge and the panel (which reloads when they change): the requests
-waiting for an administrator, the streams playing now and the downloads in progress."""
+"""Four counts, for the automations, the sidebar badge and the panel (which reloads when they change): the requests
+waiting for an administrator, the streams playing now, the downloads in progress and the open Seerr issues."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ SENSORS = (
     MediaHubSensorDescription(key="pending_requests", translation_key="pending_requests", attr="pending"),
     MediaHubSensorDescription(key="streams", translation_key="streams", attr="streaming"),
     MediaHubSensorDescription(key="downloads", translation_key="downloads", attr="downloading"),
+    MediaHubSensorDescription(key="open_issues", translation_key="open_issues", attr="open_issues"),
 )
 
 

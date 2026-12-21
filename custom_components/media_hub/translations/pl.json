@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Pobieranie"
+      },
+      "open_issues": {
+        "name": "Otwarte problemy"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Mało miejsca na dysku"
+      },
+      "service_problem": {
+        "name": "Problem z usługą"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID prośby w Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Szukaj",
+      "description": "Wyszukuje filmy i seriale w Seerr.",
+      "fields": {
+        "query": {
+          "name": "Zapytanie",
+          "description": "Tytuł do wyszukania."
+        },
+        "language": {
+          "name": "Język",
+          "description": "Język wyników (na przykład en lub pl)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}” jest gotowy do obejrzenia."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr odrzucił klucz API",
+      "description": "Seerr odrzucił klucz API Media Hub. Sprawdź go w opcjach Media Hub (Ustawienia → Urządzenia i usługi → Media Hub → Konfiguruj)."
     }
   }
 }

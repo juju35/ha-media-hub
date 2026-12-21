@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Изтегляния"
+      },
+      "open_issues": {
+        "name": "Отворени проблеми"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Малко място на диска"
+      },
+      "service_problem": {
+        "name": "Проблем с услуга"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID на заявката в Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Търсене",
+      "description": "Търси филми и сериали в Seerr.",
+      "fields": {
+        "query": {
+          "name": "Заявка",
+          "description": "Заглавието за търсене."
+        },
+        "language": {
+          "name": "Език",
+          "description": "Езикът на резултатите (например en или bg)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}“ е готово за гледане."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr отхвърли API ключа",
+      "description": "Seerr отхвърли API ключа на Media Hub. Проверете го в опциите на Media Hub (Настройки → Устройства и услуги → Media Hub → Конфигуриране)."
     }
   }
 }

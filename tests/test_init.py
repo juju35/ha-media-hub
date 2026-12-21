@@ -39,7 +39,28 @@ async def test_actions(hass: HomeAssistant, aioclient_mock, hass_admin_user, has
     assert hass.states.get("sensor.media_hub_pending_requests").attributes["media_hub"] is True
     assert hass.states.get("sensor.media_hub_streams").state == "0"
     assert hass.states.get("sensor.media_hub_downloads").state == "0"
+    assert hass.states.get("sensor.media_hub_open_issues").state == "1"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_search_action(hass: HomeAssistant, aioclient_mock, hass_read_only_user) -> None:
+    from custom_components.media_hub.const import CONF_LIMITS
+
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass, options={CONF_LIMITS: {hass_read_only_user.id: 10}})
+    # Automation / no user context: returns results without age filtering.
+    res = await hass.services.async_call(DOMAIN, "search", {"query": "glass"}, blocking=True, return_response=True)
+    assert [r["id"] for r in res["results"]] == [603]
+    # Non-admin limited to 10+: PG-13 movie (13) is filtered out.
+    limited = await hass.services.async_call(
+        DOMAIN,
+        "search",
+        {"query": "glass", "language": "fr"},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=hass_read_only_user.id),
+    )
+    assert limited == {"results": []}
 
 
 async def test_image_view(hass: HomeAssistant, aioclient_mock) -> None:

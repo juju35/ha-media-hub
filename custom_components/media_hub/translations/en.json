@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Downloads"
+      },
+      "open_issues": {
+        "name": "Open issues"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Low disk space"
+      },
+      "service_problem": {
+        "name": "Service problem"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "The request's ID in Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Search",
+      "description": "Searches films and series in Seerr.",
+      "fields": {
+        "query": {
+          "name": "Query",
+          "description": "The title to search for."
+        },
+        "language": {
+          "name": "Language",
+          "description": "The language for results (for example en or fr)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "“{title}” is ready to watch."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr refused the API key",
+      "description": "Seerr rejected Media Hub's API key. Check the API key in Media Hub's options (Settings → Devices and services → Media Hub → Configure)."
     }
   }
 }

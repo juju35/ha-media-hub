@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Téléchargements"
+      },
+      "open_issues": {
+        "name": "Problèmes ouverts"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Espace disque faible"
+      },
+      "service_problem": {
+        "name": "Problème de service"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "L'ID de la demande dans Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Rechercher",
+      "description": "Recherche des films et des séries dans Seerr.",
+      "fields": {
+        "query": {
+          "name": "Recherche",
+          "description": "Le titre à rechercher."
+        },
+        "language": {
+          "name": "Langue",
+          "description": "La langue des résultats (par exemple en ou fr)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "« {title} » est prêt à être regardé."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr a refusé la clé API",
+      "description": "Seerr a rejeté la clé API de Media Hub. Vérifiez la clé API dans les options de Media Hub (Paramètres → Appareils et services → Media Hub → Configurer)."
     }
   }
 }

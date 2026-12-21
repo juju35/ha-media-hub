@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Letöltések"
+      },
+      "open_issues": {
+        "name": "Nyitott problémák"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Kevés lemezhely"
+      },
+      "service_problem": {
+        "name": "Szolgáltatási hiba"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "A kérés azonosítója a Seerrben."
         }
       }
+    },
+    "search": {
+      "name": "Keresés",
+      "description": "Filmek és sorozatok keresése a Seerrben.",
+      "fields": {
+        "query": {
+          "name": "Kifejezés",
+          "description": "A keresett cím."
+        },
+        "language": {
+          "name": "Nyelv",
+          "description": "Az eredmények nyelve (például en vagy hu)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}” megnézhető."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "A Seerr elutasította az API-kulcsot",
+      "description": "A Seerr elutasította a Media Hub API-kulcsát. Ellenőrizd a Media Hub beállításaiban (Beállítások → Eszközök és szolgáltatások → Media Hub → Beállítás)."
     }
   }
 }
