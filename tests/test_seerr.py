@@ -4,10 +4,19 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from custom_components.media_hub.seerr import SeerrClient, details_of, lang_of, normalize_url, title_of
+from custom_components.media_hub.seerr import (
+    SeerrAuthError,
+    SeerrClient,
+    SeerrError,
+    details_of,
+    lang_of,
+    normalize_url,
+    title_of,
+)
 
 from .common import API, MOVIE, SERIES, URL, mock_seerr
 
@@ -167,3 +176,27 @@ async def test_forget_during_a_read_is_not_cached(hass: HomeAssistant) -> None:
     await first
     await client._cached(key, 60, fetch)
     assert len(reads) == 2
+
+
+async def test_completed_requests(hass: HomeAssistant, aioclient_mock) -> None:
+    def asked(rid: int, media: dict) -> dict:
+        return {"id": rid, "status": 5, "type": "movie", "media": {"tmdbId": 603, "mediaType": "movie", **media}}
+
+    found = [asked(1, {"status": 5}), asked(2, {"status": 4}), asked(3, {"status": 7})]
+    mock_seerr(aioclient_mock, **{"/request": {"results": found}})
+    items = await SeerrClient(async_get_clientsession(hass), URL, "secret").requests()
+    # Everything asked is there; the last one was removed from the server since.
+    assert [r["status"] for r in items] == ["available", "available", "completed"]
+
+
+async def test_refusals_and_unexpected_answers(hass: HomeAssistant, aioclient_mock) -> None:
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    aioclient_mock.post(f"{API}/request", status=403, json={"message": "Movie Quota exceeded."})
+    with pytest.raises(SeerrAuthError, match=r"^Movie Quota exceeded\. \(HTTP 403\)$"):
+        await client.create_request({"mediaType": "movie", "mediaId": 603})
+    aioclient_mock.get(f"{API}/request/count", status=502, text="<html>Bad gateway</html>")
+    with pytest.raises(SeerrError, match=r"^HTTP 502$"):
+        await client.request_count()
+    aioclient_mock.get(f"{API}/status", text="<html>Sign in</html>")  # a proxy's page
+    with pytest.raises(SeerrError, match="not JSON"):
+        await client.status()

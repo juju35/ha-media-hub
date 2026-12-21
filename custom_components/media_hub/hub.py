@@ -128,6 +128,7 @@ class MediaHub:
 
     def _build_client(self) -> None:
         self._settings = self._client_settings()
+        self._previous = None  # another Seerr: its requests are not new, nothing to compare them with
         opts = self.options
         url, key = str(opts.get(CONF_SEERR_URL) or ""), str(opts.get(CONF_SEERR_KEY) or "")
         if not url or not key:
@@ -203,7 +204,9 @@ class MediaHub:
             self._update_stamp()
 
     def _update_stamp(self) -> None:
-        digest = hashlib.sha1(json.dumps(self.data, sort_keys=True, default=str).encode(), usedforsecurity=False)
+        # What the entities and the panel show: the state read, whether Seerr answers, the disk alert's threshold.
+        shown = json.dumps([self.data, self.seerr, self.disk_alert], sort_keys=True, default=str)
+        digest = hashlib.sha1(shown.encode(), usedforsecurity=False)
         stamp = digest.hexdigest()[:12]
         if stamp != self.stamp:
             self.stamp = stamp
@@ -234,6 +237,7 @@ class MediaHub:
         async with self._lock:
             self._refreshed = time.monotonic()
             hass = self.hass
+            client = self.client
             data: dict[str, Any] = {}
             readers = {
                 "streams": lambda: collect.streams(hass),
@@ -274,7 +278,8 @@ class MediaHub:
                     data[name] = value
             data["issues"] = await self._issues()
             self.data = data
-            self._announce(data["requests"])
+            if client is self.client:  # else Seerr's settings changed meanwhile: these are the former one's
+                self._announce(data["requests"])
             self._update_stamp()
 
     def _request_of(self, request_id: int) -> dict[str, Any] | None:
@@ -301,8 +306,8 @@ class MediaHub:
 
     def _announce(self, requests: list[dict[str, Any]]) -> None:
         """Fire the events of what changed since the last read, and tell the people who asked."""
-        if not self.seerr.get("ok") and self.client is not None:
-            return  # Seerr unreachable: the old list was kept, nothing to compare
+        if self.client is None or not self.seerr.get("ok"):
+            return  # no Seerr, or unreachable (the old list was kept): nothing to compare
         if self._previous is not None:
             self._forget_changed(self._previous, requests)
         found = announce.changes(self._previous, requests)
@@ -320,7 +325,9 @@ class MediaHub:
         return [ha for ha, sid in users.items() if ha != OTHERS and sid not in (None, "") and str(sid) == str(seerr_id)]
 
     async def _issues(self) -> list[dict[str, Any]]:
-        if self.client is None or not self.seerr.get("ok"):
+        if self.client is None:
+            return []
+        if not self.seerr.get("ok"):
             return self.data.get("issues", [])
         try:
             return await self.client.issues(self.hass.config.language)
@@ -458,13 +465,15 @@ class MediaHub:
         return out
 
     async def async_state(self, *, admin: bool, user_id: str | None = None) -> dict[str, Any]:
-        """The panel's state; for someone with an age limit, without the requests, problems and coming titles
-        beyond it (the other people's requests would show their posters)."""
+        """The panel's state; for someone with an age limit, without the requests and problems beyond it (the other
+        people's requests would show their posters), nor what can't be rated: what is playing, coming or downloading."""
         out = self.state(admin=admin, user_id=user_id)
         limit = out["age_limit"]
         if limit is None:
             return out
-        # What the *arr apps and the download clients name can't be rated (no TMDB id): left out.
+        # What the players, the *arr apps and the download clients name can't be rated (no TMDB id): left out.
+        out["streams"] = {"sessions": [], "tautulli": None, "users": []}
+        out["counts"] = {**out["counts"], "streams": 0}
         out["upcoming"] = []
         out["downloads"] = {**(out.get("downloads") or {}), "items": []}
         if self.client is None:

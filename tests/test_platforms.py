@@ -157,3 +157,26 @@ async def test_seerr_auth_repair_issue(hass: HomeAssistant, aioclient_mock) -> N
     assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is None
+
+
+async def test_entities_follow_without_new_data(hass: HomeAssistant, aioclient_mock, monkeypatch) -> None:
+    """Seerr going down keeps the last requests read, a new threshold changes no disk: the sensors follow anyway."""
+    from custom_components.media_hub import collect
+
+    from .common import API
+
+    monkeypatch.setattr(collect, "disks", lambda _hass: [{"path": "/tv", "free": 120, "unit": "GB"}])
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass, options={CONF_DISK_ALERT: 50})
+    assert hass.states.get("binary_sensor.media_hub_service_problem").state == "off"
+    assert hass.states.get("binary_sensor.media_hub_low_disk_space").state == "off"
+    hass.config_entries.async_update_entry(entry, options={CONF_DISK_ALERT: 200})
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.media_hub_low_disk_space").state == "on"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{API}/request", status=500)
+    aioclient_mock.get(f"{API}/request/count", status=500)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    problem = hass.states.get("binary_sensor.media_hub_service_problem")
+    assert problem.state == "on" and problem.attributes["services"] == ["Seerr"]

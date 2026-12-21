@@ -40,7 +40,7 @@ Media Hub reads SABnzbd's and NZBGet's history with the address and key of their
 
 ## There is no Calendar or Downloads tab
 
-Your account has an **age limit**: those tabs are hidden, their titles can't be rated.
+Your account has an **age limit**: those tabs are hidden, and so is what is playing: their titles can't be rated.
 
 ## I'm not told when my request is ready
 

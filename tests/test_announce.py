@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import async_capture_events, async_mock_service
 
 from custom_components.media_hub import announce
-from custom_components.media_hub.const import CONF_NOTIFY, CONF_USERS
+from custom_components.media_hub.const import CONF_NOTIFY, CONF_SEERR_KEY, CONF_SEERR_URL, CONF_USERS
 
 from .common import REQUESTS, mock_seerr, setup_hub
 
@@ -71,3 +71,44 @@ async def test_notification_off(hass: HomeAssistant, aioclient_mock, hass_admin_
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert sent == []
+
+
+def test_old_requests_are_not_new() -> None:
+    before = [{"id": n, "status": "available"} for n in (60, 59, 58)]
+    # 59 deleted: 12 comes into the last requests read, and 61 is really new.
+    after = [{"id": n, "status": "available"} for n in (61, 60, 58, 12)]
+    assert [(e, r["id"]) for e, r in announce.changes(before, after)] == [
+        (announce.EVENT_CREATED, 61),
+        (announce.EVENT_AVAILABLE, 61),
+    ]
+    back = announce.changes([{"id": 5, "status": "completed"}], [{"id": 5, "status": "available"}])
+    assert back == []  # removed from the server, then back: told the first time
+
+
+async def test_available_when_seerr_completes_the_request(hass: HomeAssistant, aioclient_mock) -> None:
+    media = {"tmdbId": 603, "mediaType": "movie"}
+    asked = {"id": 8, "type": "movie", "requestedBy": {"id": 3, "displayName": "Sam"}}
+    mock_seerr(aioclient_mock, **{"/request": {"results": [{**asked, "status": 2, "media": {**media, "status": 3}}]}})
+    entry = await setup_hub(hass)
+    ready = async_capture_events(hass, announce.EVENT_AVAILABLE)
+    aioclient_mock.clear_requests()
+    mock_seerr(aioclient_mock, **{"/request": {"results": [{**asked, "status": 5, "media": {**media, "status": 5}}]}})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert [e.data["request_id"] for e in ready] == [8]
+
+
+async def test_another_seerr_announces_nothing(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    created = async_capture_events(hass, announce.EVENT_CREATED)
+    ready = async_capture_events(hass, announce.EVENT_AVAILABLE)
+    data = dict(entry.data)
+    # Seerr taken away, then set up again: its requests were already there.
+    hass.config_entries.async_update_entry(entry, data={**data, CONF_SEERR_URL: "", CONF_SEERR_KEY: ""})
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data["requests"] == [] and entry.runtime_data.data["issues"] == []
+    hass.config_entries.async_update_entry(entry, data=data)
+    await hass.async_block_till_done()
+    assert len(entry.runtime_data.data["requests"]) == 2
+    assert created == [] and ready == []

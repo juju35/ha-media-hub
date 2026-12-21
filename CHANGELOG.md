@@ -9,6 +9,14 @@
 - `sensor.media_hub_open_issues` and `binary_sensor.media_hub_service_problem` (an app that can't be reached, or Seerr that doesn't answer).
 - Home Assistant's Repairs tell when Seerr refuses the API key.
 
+### Fixes
+- A request Seerr marks as completed shows as **Available**, fires `media_hub_available` and tells the person who asked.
+- Deleting a request, or changing Seerr's address, no longer announces old requests as new.
+- The service problem and low disk space sensors follow at once when Seerr stops answering or the threshold changes.
+- Age limits: what is playing is no longer shown to a user with an age limit; India's "A" rating counts as 18+.
+- An answer that isn't Seerr's (a proxy's sign-in page) is reported as unreachable; a refused request shows Seerr's reason, such as a quota used up.
+- An update no longer moves the caret of a report being written nor closes an open list; a failed save keeps the changes in **Settings**.
+
 ## 1.7.3 - 2026-12-21
 
 ### Fixes

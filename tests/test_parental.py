@@ -22,6 +22,8 @@ def test_age_for() -> None:
     assert age_for(ratings, "IT") == 17  # then the United States
     assert age_for({"DE": "16", "GB": "12A"}, "IT") == 16  # then the highest
     assert age_for({}, "FR") is None
+    assert age_for({"IN": "A"}, "IN") == 18 and age_for({"IN": "A", "DE": "12"}, "FR") == 18  # India: adults only
+    assert age_for({"IN": "UA"}, "IN") == 12 and age_for({"ES": "A"}, "ES") == 0
 
 
 def test_allowed() -> None:
@@ -38,11 +40,14 @@ async def _ws(client, **msg):
 
 async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
     mock_seerr(aioclient_mock)
-    await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}, CONF_LIMITS: {hass_admin_user.id: 12}})
+    entry = await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}, CONF_LIMITS: {hass_admin_user.id: 12}})
+    playing = {"sessions": [{"title": "Night Shift"}], "tautulli": {"count": 1}, "users": [{"title": "Night Shift"}]}
+    entry.runtime_data.data["streams"] = playing
     client = await hass_ws_client(hass)
     # An administrator is never limited.
     state = (await _ws(client, type="media_hub/state"))["result"]
     assert len(state["requests"]) == 2 and len(state["issues"]) == 1
+    assert state["streams"] == playing and state["counts"]["streams"] == 1
     assert (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]["blocked"] is False
     hass_admin_user.groups = []
     client = await hass_ws_client(hass)
@@ -50,6 +55,7 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     assert state["age_limit"] == 12
     assert state["requests"] == [] and state["issues"] == []  # TV-MA and PG-13: beyond 12
     assert state["upcoming"] == [] and state["downloads"]["items"] == []  # the *arr titles can't be rated
+    assert state["streams"] == {"sessions": [], "tautulli": None, "users": []} and state["counts"]["streams"] == 0
     details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
     assert details["age"] == 13 and details["blocked"] is True
     assert details["poster"] is None and details["backdrop"] is None and details["overview"] == ""

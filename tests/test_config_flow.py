@@ -59,6 +59,12 @@ async def test_errors(hass: HomeAssistant, aioclient_mock) -> None:
         result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"}
     )
     assert result["errors"] == {"base": "cannot_connect"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{API}/status", text="<html>Sign in</html>")  # a proxy's page, not Seerr
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_SEERR_URL: URL, CONF_SEERR_KEY: "k"}
+    )
+    assert result["errors"] == {"base": "cannot_connect"}
 
 
 async def test_options_keep_users(hass: HomeAssistant, aioclient_mock) -> None:

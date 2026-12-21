@@ -6,6 +6,8 @@ Mounts the panel in Chromium, pushes Home Assistant updates and fails when:
 - a data refresh drops the focus of a Settings field being edited;
 - a refresh that changes a stream's progress throws a carousel back to its start;
 - ticking a season in a title's page scrolls the drawer back to its top;
+- an update moves the caret of a report being written, or closes a list being picked from;
+- a failed save drops the changes made in Settings;
 - a release given as a day alone (Radarr's "2026-12-13") shows a time or lands on another day.
 
 Usage: python scripts/layout_check.py  (needs `pip install playwright` and `playwright install chromium`;
@@ -110,14 +112,46 @@ async () => {
   box.dispatchEvent(new Event('change', { bubbles: true }));
   await frames(1);
   const drawerKept = drawer().scrollTop === 200 && el.shadowRoot.querySelector('input[data-season="10"]').checked;
+  // A report being written: a redraw of the drawer keeps the caret where it was.
+  el._detail.data.media_id = 31;
+  el._detail.report = { kind: 'video', message: '' };
+  el._render();
+  const area = () => el.shadowRoot.querySelector('textarea[data-report="message"]');
+  area().focus();
+  area().value = 'No sound at all';
+  area().dispatchEvent(new Event('input', { bubbles: true }));
+  area().setSelectionRange(3, 3);
+  el._render();
+  const caretKept = el.shadowRoot.activeElement === area() && area().value === 'No sound at all' && area().selectionStart === 3;
   el._detail = null;
+  // A list being picked from: an update leaves it, the next one after the choice redraws.
+  el._setTab('home');
+  el._render();
+  const list = el.shadowRoot.querySelector('select.sel');
+  list.focus();
+  list.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  data.streams = { sessions: [session(60)], tautulli: null, users: [] };
+  await el._load();
+  const left = list.isConnected;
+  list.dispatchEvent(new Event('focusout', { bubbles: true }));
+  await el._load();
+  const listKept = left && !list.isConnected;
+  // A save that fails: the changes stay in the form.
+  el._setTab('settings');
+  el._draft = { upcoming_days: 33 };
+  el._render();
+  hass = { ...hass, callWS: async (m) => { if (m.type === 'media_hub/save') throw new Error('no'); return answer(m); } };
+  el.hass = hass;
+  el.shadowRoot.querySelector('[data-act="save"]').click();
+  await wait(40);
+  const draftKept = el._draft.upcoming_days === 33 && el.shadowRoot.querySelector('input[data-opt="upcoming_days"]').value === '33';
   // A day alone: on its own day (in two days), without a time.
   el._setTab('calendar');
   await wait(40);
   const heading = el.shadowRoot.querySelector('.day h2').textContent;
   const expected = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
   const dayKept = heading === expected && el.shadowRoot.querySelector('.day .cell.end').textContent.trim() === '';
-  return { unrelated, searchKept, focusKept, saveEnabled, stripKept, drawerKept, dayKept };
+  return { unrelated, searchKept, focusKept, saveEnabled, stripKept, drawerKept, caretKept, listKept, draftKept, dayKept };
 }
 """
 
@@ -146,6 +180,12 @@ def main() -> int:
         errors.append("panel: a refresh threw a carousel back to its start")
     if not panel["drawerKept"]:
         errors.append("panel: ticking a season scrolled the title's page back to its top")
+    if not panel["caretKept"]:
+        errors.append("panel: an update moved the caret of a report being written")
+    if not panel["listKept"]:
+        errors.append("panel: an update closed a list being picked from, or never redrew it")
+    if not panel["draftKept"]:
+        errors.append("panel: a failed save dropped the changes made in Settings")
     if not panel["dayKept"]:
         errors.append("panel: a release given as a day alone showed a time or landed on another day")
     for error in errors:

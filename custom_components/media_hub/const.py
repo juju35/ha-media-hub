@@ -78,7 +78,15 @@ NAMES: Final = {
 
 # Seerr request / media statuses.
 REQUEST_STATUS: Final = {1: "pending", 2: "approved", 3: "declined", 4: "failed", 5: "completed"}
-MEDIA_STATUS: Final = {1: "unknown", 2: "pending", 3: "processing", 4: "partial", 5: "available", 6: "deleted"}
+MEDIA_STATUS: Final = {
+    1: "unknown",
+    2: "pending",
+    3: "processing",
+    4: "partial",
+    5: "available",
+    6: "deleted",
+    7: "deleted",
+}
 ISSUE_TYPES: Final = {1: "video", 2: "audio", 3: "subtitles", 4: "other"}
 ISSUE_STATUS: Final = {1: "open", 2: "resolved"}
 
