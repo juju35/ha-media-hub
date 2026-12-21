@@ -11,8 +11,10 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -44,6 +46,7 @@ from .const import (
     MAX_UPCOMING_DAYS,
     MEDIA_TYPES,
     MIN_UPCOMING_DAYS,
+    PLAYERS,
     REFRESH_SECONDS,
     REQUESTS_EVERYONE,
     SIGNAL_UPDATED,
@@ -71,6 +74,8 @@ RATING_LOOKUPS = 8
 # A free space's unit, in GB.
 # Seerr's webhook: the read waits this long after the last call (seconds).
 WEBHOOK_DELAY = 3
+# Media player state changes: debounce stream refreshes (seconds).
+STREAMS_DELAY = 1
 _GB = {"B": 1e-9, "KB": 1e-6, "MB": 1e-3, "GB": 1, "TB": 1e3, "KIB": 1.024e-6, "MIB": 1.048576e-3, "GIB": 1.073741824,
        "TIB": 1099.511627776}  # fmt: skip
 
@@ -90,7 +95,9 @@ class MediaHub:
         self._previous: list[dict[str, Any]] | None = None
         self._ratings = asyncio.Semaphore(RATING_LOOKUPS)
         self._unsub: CALLBACK_TYPE | None = None
+        self._unsub_streams: CALLBACK_TYPE | None = None
         self._pending: CALLBACK_TYPE | None = None  # a webhook's refresh, waiting for the burst to end
+        self._pending_streams: CALLBACK_TYPE | None = None
         self._lock = asyncio.Lock()
         self._build_client()
 
@@ -143,6 +150,7 @@ class MediaHub:
         self._unsub = async_track_time_interval(
             self.hass, self._tick, timedelta(seconds=REFRESH_SECONDS), name=f"{DOMAIN} refresh"
         )
+        self._unsub_streams = self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state_changed)
 
     async def _tick(self, _now: Any) -> None:
         await self.async_refresh()
@@ -151,9 +159,51 @@ class MediaHub:
         if self._unsub:
             self._unsub()
             self._unsub = None
+        if self._unsub_streams:
+            self._unsub_streams()
+            self._unsub_streams = None
         if self._pending:
             self._pending()
             self._pending = None
+        if self._pending_streams:
+            self._pending_streams()
+            self._pending_streams = None
+
+    @callback
+    def _on_state_changed(self, event: Event) -> None:
+        entity_id = event.data.get("entity_id", "")
+        if not entity_id.startswith("media_player."):
+            return
+        entry = er.async_get(self.hass).async_get(entity_id)
+        if entry is None or entry.platform not in PLAYERS:
+            return
+        if self._pending_streams:
+            self._pending_streams()
+
+        @callback
+        def _run(_now: Any) -> None:
+            self._pending_streams = None
+            self.hass.async_create_task(self._async_refresh_streams())
+
+        self._pending_streams = async_call_later(self.hass, STREAMS_DELAY, _run)
+
+    async def _async_refresh_streams(self) -> None:
+        async with self._lock:
+            if not self.data:
+                return
+            try:
+                self.data["streams"] = collect.streams(self.hass)
+            except Exception:
+                _LOGGER.exception("Could not read the streams")
+                return
+            self._update_stamp()
+
+    def _update_stamp(self) -> None:
+        digest = hashlib.sha1(json.dumps(self.data, sort_keys=True, default=str).encode(), usedforsecurity=False)
+        stamp = digest.hexdigest()[:12]
+        if stamp != self.stamp:
+            self.stamp = stamp
+            async_dispatcher_send(self.hass, SIGNAL_UPDATED)
 
     @callback
     def async_refresh_later(self) -> None:
@@ -194,31 +244,63 @@ class MediaHub:
                 except Exception:
                     _LOGGER.exception("Could not read the %s", name)
                     data[name] = [] if name != "streams" else {"sessions": [], "tautulli": None, "users": []}
-            empty = {"upcoming": [], "downloads": {"items": [], "speeds": [], "counts": []}, "history": _no_history()}
-            for name, read in (
-                ("upcoming", collect.upcoming(hass, self.days)),
-                ("downloads", collect.downloads(hass)),
-                ("history", history.download_history(hass)),
-            ):
-                try:
-                    data[name] = await read
-                except Exception:
-                    _LOGGER.exception("Could not read the %s", name)
-                    data[name] = empty[name]
-            data["requests"], data["request_counts"] = await self._requests()
+            names = ("upcoming", "downloads", "history", "requests")
+            empty = {
+                "upcoming": [],
+                "downloads": {"items": [], "speeds": [], "counts": []},
+                "history": _no_history(),
+                "requests": (self.data.get("requests", []), self.data.get("request_counts", {})),
+            }
+            results = await asyncio.gather(
+                collect.upcoming(hass, self.days),
+                collect.downloads(hass),
+                history.download_history(hass),
+                self._requests(),
+                return_exceptions=True,
+            )
+            for name, result in zip(names, results, strict=True):
+                if isinstance(result, BaseException):
+                    _LOGGER.exception("Could not read the %s", name, exc_info=result)
+                    value = empty[name]
+                else:
+                    value = result
+                if name == "requests":
+                    data["requests"], data["request_counts"] = value
+                else:
+                    data[name] = value
             data["issues"] = await self._issues()
             self.data = data
             self._announce(data["requests"])
-            digest = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode(), usedforsecurity=False)
-            stamp = digest.hexdigest()[:12]
-            if stamp != self.stamp:
-                self.stamp = stamp
-                async_dispatcher_send(hass, SIGNAL_UPDATED)
+            self._update_stamp()
+
+    def _request_of(self, request_id: int) -> dict[str, Any] | None:
+        return next((r for r in self.data.get("requests") or [] if r.get("id") == request_id), None)
+
+    def _forget_media(self, req: dict[str, Any] | None) -> None:
+        if self.client is None or not req:
+            return
+        media_type, tmdb_id = req.get("type"), req.get("tmdb_id")
+        if media_type in MEDIA_TYPES and tmdb_id is not None:
+            self.client.forget(media_type, int(tmdb_id))
+        self.client.forget_quota(req.get("user_id"))
+
+    def _forget_changed(self, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
+        old = {r.get("id"): r for r in before if r.get("id") is not None}
+        new = {r.get("id"): r for r in after if r.get("id") is not None}
+        for rid, req in new.items():
+            prev = old.get(rid)
+            if prev is None or prev.get("status") != req.get("status"):
+                self._forget_media(req)
+        for rid, prev in old.items():
+            if rid not in new:
+                self._forget_media(prev)
 
     def _announce(self, requests: list[dict[str, Any]]) -> None:
         """Fire the events of what changed since the last read, and tell the people who asked."""
         if not self.seerr.get("ok") and self.client is not None:
             return  # Seerr unreachable: the old list was kept, nothing to compare
+        if self._previous is not None:
+            self._forget_changed(self._previous, requests)
         found = announce.changes(self._previous, requests)
         self._previous = list(requests)
         tell = bool(self.options.get(CONF_NOTIFY, DEFAULT_NOTIFY))
@@ -444,7 +526,21 @@ class MediaHub:
             raise HomeAssistantError(str(err)) from err
         age = age_for(info.get("certifications") or {}, self.region)
         blocked = not allowed(age, bool(info.get("adult")), limit)
-        return {**info, "age": age, "blocked": blocked, "media_url": None if blocked else info.get("media_url")}
+        if blocked:
+            return {
+                **info,
+                "age": age,
+                "blocked": True,
+                "poster": None,
+                "backdrop": None,
+                "overview": "",
+                "tagline": "",
+                "cast": [],
+                "trailer": None,
+                "media_url": None,
+                "play_ids": {},
+            }
+        return {**info, "age": age, "blocked": False}
 
     async def related(self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None) -> list:
         if media_type not in MEDIA_TYPES:
@@ -606,7 +702,9 @@ class MediaHub:
                 await client.update_request(request_id, body or {})
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        req = self._request_of(request_id)
         await self.async_refresh()
+        self._forget_media(req)
 
     async def report(
         self,
@@ -659,7 +757,9 @@ class MediaHub:
             await (client.approve(request_id) if approve else client.decline(request_id))
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        req = self._request_of(request_id)
         await self.async_refresh()
+        self._forget_media(req)
 
     async def seerr_users(self) -> list[dict[str, Any]]:
         try:

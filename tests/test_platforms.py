@@ -5,13 +5,14 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.media_hub.calendar import to_event
 from custom_components.media_hub.const import CONF_DISK_ALERT, CONF_WEBHOOK, SIGNAL_UPDATED
-from custom_components.media_hub.hub import WEBHOOK_DELAY
+from custom_components.media_hub.hub import STREAMS_DELAY, WEBHOOK_DELAY
 
 from .common import mock_seerr, setup_hub
 
@@ -89,3 +90,19 @@ async def test_webhook(hass: HomeAssistant, aioclient_mock, hass_client_no_auth)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.data[CONF_WEBHOOK] == webhook_id
+
+
+async def test_reactive_streams_update(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    entry = er.async_get(hass).async_get_or_create(
+        "media_player", "jellyfin", "living", suggested_object_id="jellyfin_living"
+    )
+    await setup_hub(hass)
+    assert hass.states.get("sensor.media_hub_streams").state == "0"
+    before = aioclient_mock.call_count
+    hass.states.async_set(entry.entity_id, "playing", {"media_title": "Glass Garden"})
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=STREAMS_DELAY + 1))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.media_hub_streams").state == "1"
+    assert aioclient_mock.call_count == before

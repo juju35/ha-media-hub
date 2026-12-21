@@ -76,6 +76,19 @@ const mhpBytes = (b) => {
 };
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
+const MHP_DISK_GB = { B: 1e-9, KB: 1e-6, MB: 1e-3, GB: 1, TB: 1e3, KIB: 1.024e-6, MIB: 1.048576e-3, GIB: 1.073741824, TIB: 1099.511627776 };
+const mhpTotalFree = (disks) => {
+  if (!disks.length) return "—";
+  const units = new Set(disks.map((x) => String(x.unit || "").trim().toUpperCase()));
+  if (units.size === 1) return mhpSize(disks.reduce((sum, x) => sum + Number(x.free || 0), 0), disks[0].unit);
+  let gb = 0;
+  for (const x of disks) {
+    const factor = MHP_DISK_GB[String(x.unit || "GB").trim().toUpperCase()];
+    if (factor == null) return mhpSize(disks.reduce((sum, d) => sum + Number(d.free || 0), 0), disks[0].unit);
+    gb += Number(x.free || 0) * factor;
+  }
+  return gb >= 1000 ? mhpSize(gb / 1000, "TB") : mhpSize(gb, "GB");
+};
 
 export class MediaHubPanel extends HTMLElement {
   constructor() {
@@ -136,25 +149,44 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    const wrapper = this.parentElement;
+    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
     if (!this._fold && this.shadowRoot?.querySelector?.(".top")) this._attachFold();
     clearInterval(this._timer);
-    this._timer = setInterval(() => this._load(), 30000);
+    this._timer = setInterval(() => {
+      if (!document.hidden) this._load();
+    }, 30000);
+    this._onVis = this._onVis || (() => !document.hidden && this._load());
+    document.addEventListener("visibilitychange", this._onVis);
     this._onPop =
       this._onPop ||
       (() => {
         const tab = new URLSearchParams(location.search).get("tab");
         if (this._tabs().includes(tab) && tab !== this._tab) this._setTab(tab, false);
       });
+    this._onEsc =
+      this._onEsc ||
+      ((ev) => {
+        if (ev.key === "Escape" && this._detail) {
+          this._detail = this._detail.back || null;
+          this._render();
+        }
+      });
     window.addEventListener("popstate", this._onPop);
+    window.addEventListener("keydown", this._onEsc);
   }
 
   disconnectedCallback() {
     this._fold?.detach();
     this._fold = null;
+    this._tabRO?.disconnect();
+    this._tabRO = null;
     clearInterval(this._timer);
     clearTimeout(this._toastTimer);
     clearTimeout(this._searchTimer);
+    document.removeEventListener("visibilitychange", this._onVis);
     window.removeEventListener("popstate", this._onPop);
+    window.removeEventListener("keydown", this._onEsc);
   }
 
   _lang() {
@@ -168,7 +200,7 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _admin() {
-    return this._hass?.user?.is_admin !== false;
+    return Boolean(this._hass?.user?.is_admin);
   }
 
   _tabs() {
@@ -183,10 +215,15 @@ export class MediaHubPanel extends HTMLElement {
 
   async _load() {
     if (!this._hass) return;
+    const seq = (this._loadSeq = (this._loadSeq || 0) + 1);
     try {
-      this._data = await this._hass.callWS({ type: "media_hub/state" });
+      const data = await this._hass.callWS({ type: "media_hub/state" });
+      if (this._loadSeq !== seq) return;
+      this._data = data;
+      this._done = {};
       this._error = "";
     } catch (err) {
+      if (this._loadSeq !== seq) return;
       this._error = err?.message || String(err);
     }
     this._render(true);
@@ -301,12 +338,12 @@ export class MediaHubPanel extends HTMLElement {
     }, 2500);
   }
 
-  async _ws(message, key, done) {
+  async _ws(message, key, done, mark = false) {
     if (key) this._busy.add(key);
     this._render();
     try {
       const result = await this._hass.callWS(message);
-      if (key) this._done[key] = done;
+      if (key && mark) this._done[key] = done;
       if (done) this._toastShow(done);
       return result;
     } catch (err) {
@@ -418,9 +455,9 @@ export class MediaHubPanel extends HTMLElement {
     const msg = { type: "media_hub/request", media_type: d.type, tmdb_id: d.id };
     if (d.type === "tv" && d.seasons?.length) msg.seasons = d.seasons;
     for (const [k, v] of Object.entries(d.pick || {})) if (v !== "" && v != null) msg[k] = v;
-    const ok = await this._ws(msg, `req:${d.type}:${d.id}`, t.requested_ok);
+    const ok = await this._ws(msg, `req:${d.type}:${d.id}`, t.requested_ok, true);
     if (ok && this._detail === d) {
-      d.data = { ...d.data, status: "pending" };
+      d.data = { ...d.data, status: ok.status || "pending" };
       this._render();
     }
   }
@@ -447,11 +484,6 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _key(ev) {
-    if (ev.key === "Escape" && this._detail) {
-      this._detail = this._detail.back || null;
-      this._render();
-      return;
-    }
     if (!ev.target?.classList?.contains("tab")) return;
     const tabs = this._tabs();
     const i = tabs.indexOf(this._tab);
@@ -569,18 +601,18 @@ export class MediaHubPanel extends HTMLElement {
     else if (act === "filter") {
       this._filter = el.dataset.filter;
       this._render();
-    } else if (act === "approve") this._ws({ type: "media_hub/moderate", request_id: Number(el.dataset.id), approve: true }, `mod:${el.dataset.id}`, t.approved_ok);
+    } else if (act === "approve") this._ws({ type: "media_hub/moderate", request_id: Number(el.dataset.id), approve: true }, `mod:${el.dataset.id}`, t.approved_ok, true);
     else if (act === "decline") {
       this._confirm = Number(el.dataset.id);
       this._render();
     } else if (act === "decline-yes") {
       const id = this._confirm;
       this._confirm = null;
-      this._ws({ type: "media_hub/moderate", request_id: id, approve: false }, `mod:${id}`, t.declined_ok);
+      this._ws({ type: "media_hub/moderate", request_id: id, approve: false }, `mod:${id}`, t.declined_ok, true);
     } else if (act === "decline-no") {
       this._confirm = null;
       this._render();
-    } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player });
+    } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player })?.catch?.(() => {});
     else if (act === "requests-for") {
       this._draft.requests_for = el.dataset.value;
       this._render();
@@ -643,7 +675,7 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "delete-yes") {
       const id = this._confirmDel;
       this._confirmDel = null;
-      this._ws({ type: "media_hub/manage", request_id: id, action: "delete" }, `mod:${id}`, t.deleted_ok);
+      this._ws({ type: "media_hub/manage", request_id: id, action: "delete" }, `mod:${id}`, t.deleted_ok, true);
     } else if (act === "delete-no") {
       this._confirmDel = null;
       this._render();
@@ -739,7 +771,11 @@ export class MediaHubPanel extends HTMLElement {
         nav.classList.toggle("fade-end", more > 1 && nav.scrollLeft < more - 1);
       };
       nav.addEventListener("scroll", nav._mhEdges, { passive: true });
-      if (window.ResizeObserver) new ResizeObserver(nav._mhEdges).observe(nav);
+      if (window.ResizeObserver) {
+        this._tabRO?.disconnect();
+        this._tabRO = new ResizeObserver(nav._mhEdges);
+        this._tabRO.observe(nav);
+      }
     }
     const on = nav.querySelector(".tab.on");
     if (on && this._centered !== this._tab) {
@@ -1028,7 +1064,7 @@ export class MediaHubPanel extends HTMLElement {
   _server(d, t) {
     const c = d.counts || {};
     const disks = d.disks || [];
-    const free = disks.length ? mhpSize(disks.reduce((sum, x) => sum + Number(x.free || 0), 0), disks[0].unit) : "—";
+    const free = mhpTotalFree(disks);
     const tiles = [
       ["c_streams", c.streams || 0, c.streams ? "play" : "idle"],
       ["c_pending", c.pending || 0, c.pending ? "warn" : "idle"],
@@ -1169,7 +1205,7 @@ export class MediaHubPanel extends HTMLElement {
       }
     }
     let action = this._tag(x.status, t);
-    if (requested) action = this._tag(this._done[key] ? "pending" : x.status, t);
+    if (requested) action = this._tag(this._done[key] && x.status === "unknown" ? "pending" : x.status, t);
     else if (x.blocked) action = `<p class="text">${mhpEsc(t.blocked)}</p>`;
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
@@ -1194,15 +1230,5 @@ export class MediaHubPanel extends HTMLElement {
   }
 }
 
-// Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style:
-// make it transparent, so the page background a theme sets (ha-panel-background) shows behind the panel.
-{
-  const connected = MediaHubPanel.prototype.connectedCallback;
-  MediaHubPanel.prototype.connectedCallback = function (...args) {
-    const wrapper = this.parentElement;
-    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
-    return connected?.apply(this, args);
-  };
-}
 MediaHubPanel.version = MEDIA_HUB_PANEL_VERSION;
 if (!customElements.get("media-hub-panel")) customElements.define("media-hub-panel", MediaHubPanel);

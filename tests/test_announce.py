@@ -30,6 +30,19 @@ def test_changes() -> None:
     assert [e for e, _ in jump] == [announce.EVENT_APPROVED, announce.EVENT_AVAILABLE]
 
 
+def test_changes_processing_transition() -> None:
+    assert [e for e, _ in announce.changes([{"id": 1, "status": "pending"}], [{"id": 1, "status": "processing"}])] == [
+        announce.EVENT_APPROVED
+    ]
+    assert [e for e, _ in announce.changes([{"id": 2, "status": "failed"}], [{"id": 2, "status": "processing"}])] == [
+        announce.EVENT_APPROVED
+    ]
+    assert announce.changes([{"id": 3, "status": "approved"}], [{"id": 3, "status": "processing"}]) == []
+    assert [
+        e for e, _ in announce.changes([{"id": 4, "status": "processing"}], [{"id": 4, "status": "available"}])
+    ] == [announce.EVENT_AVAILABLE]
+
+
 async def test_events_and_notification(hass: HomeAssistant, aioclient_mock, hass_admin_user) -> None:
     mock_seerr(aioclient_mock)
     entry = await setup_hub(hass, options={CONF_USERS: {hass_admin_user.id: 3}})

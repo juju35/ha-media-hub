@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -81,6 +83,45 @@ async def test_requests_status(hass: HomeAssistant, aioclient_mock) -> None:
     assert items[0]["seasons"] == [2]
 
 
+async def test_requests_status_4k(hass: HomeAssistant, aioclient_mock) -> None:
+    requests_4k = {
+        "results": [
+            {
+                "id": 10,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5, "status4k": 3},
+                "requestedBy": {"displayName": "Sam"},
+            },
+            {
+                "id": 11,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5, "status4k": 5},
+                "requestedBy": {"displayName": "Sam"},
+            },
+            {
+                "id": 12,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5},
+                "requestedBy": {"displayName": "Sam"},
+            },
+        ]
+    }
+    mock_seerr(aioclient_mock, **{"/request": requests_4k})
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    items = await client.requests()
+    assert [(r["id"], r["status"], r["is4k"]) for r in items] == [
+        (10, "processing", True),
+        (11, "available", True),
+        (12, "approved", True),
+    ]
+
+
 def test_available_media_links() -> None:
     url = "https://emby.example/web/index.html#!/item?id=7"
 
@@ -94,3 +135,12 @@ def test_available_media_links() -> None:
     assert details(status=3, mediaUrl=url)["media_url"] is None
     for invalid in ("javascript:void(0)", "http://", "https://user:pass@example.org", "https://["):
         assert details(status=5, mediaUrl=invalid)["media_url"] is None
+
+
+async def test_cache_coalesces_concurrent_details(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    first, second = await asyncio.gather(client.details("movie", 603), client.details("movie", 603))
+    assert first == second
+    movie_calls = [c for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == "/api/v1/movie/603"]
+    assert len(movie_calls) == 1

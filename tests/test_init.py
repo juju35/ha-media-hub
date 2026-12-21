@@ -48,6 +48,8 @@ async def test_image_view(hass: HomeAssistant, aioclient_mock) -> None:
     ok = await view.get(SimpleNamespace(), "w342", "abcdef123.jpg")
     assert ok.status == 200 and ok.body == b"jpeg" and ok.content_type == "image/jpeg"
     assert "max-age" in ok.headers["Cache-Control"]
+    assert ok.headers["Content-Security-Policy"] == "default-src 'none'; sandbox"
+    assert ok.headers["X-Content-Type-Options"] == "nosniff"
     for size, name in (("w9999", "abcdef123.jpg"), ("w342", "../etc.jpg"), ("w342", "abc.exe"), ("w342", "x.jpg")):
         assert (await view.get(SimpleNamespace(), size, name)).status == 404
     aioclient_mock.get("https://image.tmdb.org/t/p/w185/missing12.jpg", status=404)
@@ -57,9 +59,10 @@ async def test_image_view(hass: HomeAssistant, aioclient_mock) -> None:
 class _Chunks:
     """A TMDB answer that arrives in pieces, optionally cut off after them."""
 
-    def __init__(self, chunks: list[bytes], error: Exception | None = None) -> None:
+    def __init__(self, chunks: list[bytes], error: Exception | None = None, content_type: str = "image/jpeg") -> None:
         self.status = 200
         self.content = self
+        self.content_type = content_type
         self._chunks, self._error = chunks, error
 
     def iter_chunked(self, _size: int):
@@ -104,6 +107,12 @@ async def test_image_view_interrupted_transfer(hass: HomeAssistant) -> None:
     assert cut.status == 502 and "Cache-Control" not in cut.headers
 
 
+async def test_image_view_rejects_non_image_content_type(hass: HomeAssistant) -> None:
+    """An upstream HTML answer is refused instead of being cached or served."""
+    bad = await _fetch(hass, _Chunks([b"<html>nope</html>"], content_type="text/html"))
+    assert bad.status == 404 and "Cache-Control" not in bad.headers
+
+
 async def test_panel_needs_the_frontend(hass: HomeAssistant) -> None:
     """Without the frontend (tests, minimal setups) nothing is registered and nothing fails."""
     await panel.async_register_panel(hass)
@@ -121,3 +130,4 @@ async def test_diagnostics_hide_the_key(hass: HomeAssistant, aioclient_mock) -> 
     entry = await setup_hub(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["options"]["seerr_api_key"] == "**REDACTED**" and diag["seerr"]["url"] == "**REDACTED**"
+    assert diag["options"]["webhook_id"] == "**REDACTED**"

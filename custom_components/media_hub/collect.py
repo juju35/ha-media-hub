@@ -127,7 +127,7 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         "paused": state.state == "paused",
         "progress": progress,
         "picture": a.get("entity_picture"),
-        "controls": bool(int(a.get("supported_features") or 0) & 1),  # MediaPlayerEntityFeature.PAUSE
+        "controls": bool(int(a.get("supported_features") or 0) & MediaPlayerEntityFeature.PAUSE),
     }
 
 

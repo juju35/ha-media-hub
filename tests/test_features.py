@@ -117,3 +117,35 @@ async def test_browse_rankings(hass: HomeAssistant, aioclient_mock, hass_ws_clie
     assert query["timeWindow"] == "week" and query["mediaType"] == "tv" and "genre" not in query
     # An unknown ranking is refused.
     assert (await _ws(client, type="media_hub/browse", media_type="movie", ranking="best"))["success"] is False
+
+
+async def test_details_cache_invalidated_on_request_changes(hass: HomeAssistant, aioclient_mock, hass_ws_client):
+    from .common import REQUESTS
+
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    hub = entry.runtime_data
+    client = await hass_ws_client(hass)
+
+    def tv_calls() -> int:
+        return sum(1 for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == "/api/v1/tv/1399")
+
+    before = tv_calls()
+    # Initial details lookup hits cache populated at setup.
+    assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
+    assert tv_calls() == before
+    # An unchanged refresh keeps the cached details.
+    await hub.async_refresh()
+    assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
+    assert tv_calls() == before
+    # Updating a request invalidates the title's cached details.
+    assert (await _ws(client, type="media_hub/manage", request_id=42, action="update", media_type="tv"))["success"]
+    assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
+    assert tv_calls() == before + 1
+    # A request status change or removal detected during refresh also invalidates cached details.
+    aioclient_mock.clear_requests()
+    mock_seerr(aioclient_mock, **{"/request": {"results": [REQUESTS["results"][1]]}})
+    before_refresh = tv_calls()
+    await hub.async_refresh()
+    assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
+    assert tv_calls() == before_refresh + 1

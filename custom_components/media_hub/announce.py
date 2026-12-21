@@ -45,7 +45,7 @@ def changes(before: list[dict[str, Any]] | None, after: list[dict[str, Any]]) ->
         was = old[rid]
         if status == was:
             continue
-        if status == "approved" and was in ("pending", "failed"):
+        if status in ("approved", "processing") and was in ("pending", "failed"):
             out.append((EVENT_APPROVED, req))
         elif status == "declined":
             out.append((EVENT_DECLINED, req))

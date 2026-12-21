@@ -115,6 +115,18 @@ def _limit(hub: MediaHub, connection: websocket_api.ActiveConnection) -> int | N
     return hub.limit_for(_user_id(connection), _admin(connection))
 
 
+async def _blocked(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], hub: MediaHub
+) -> bool:
+    """Reject a title that exceeds the connected user's parental limit."""
+    if (limit := _limit(hub, connection)) is not None:
+        details = await hub.details(msg["media_type"], msg["tmdb_id"], hass.config.language, limit)
+        if details["blocked"]:
+            connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Beyond this user's age limit")
+            return True
+    return False
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/state"})
 @websocket_api.async_response
 @_with_hub
@@ -215,11 +227,8 @@ async def ws_request(hass, connection, msg, hub) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Requests are for the administrators")
         return
     advanced = {k: msg.get(k) for k in ("is_4k", "server_id", "profile_id", "root_folder")} if admin else {}
-    if (limit := _limit(hub, connection)) is not None:
-        details = await hub.details(msg["media_type"], msg["tmdb_id"], hass.config.language, limit)
-        if details["blocked"]:
-            connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Beyond this user's age limit")
-            return
+    if await _blocked(hass, connection, msg, hub):
+        return
     result = await hub.request(
         msg["media_type"],
         msg["tmdb_id"],
@@ -417,6 +426,8 @@ async def ws_manage(hass, connection, msg, hub) -> None:
 @_with_hub
 async def ws_report(hass, connection, msg, hub) -> None:
     """Report a problem with a title (every user): a Seerr issue, signed with the user's name."""
+    if await _blocked(hass, connection, msg, hub):
+        return
     result = await hub.report(
         msg["media_type"],
         msg["tmdb_id"],
