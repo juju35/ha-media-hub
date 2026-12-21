@@ -81,6 +81,45 @@ async def test_requests_status(hass: HomeAssistant, aioclient_mock) -> None:
     assert items[0]["seasons"] == [2]
 
 
+async def test_requests_status_4k(hass: HomeAssistant, aioclient_mock) -> None:
+    requests_4k = {
+        "results": [
+            {
+                "id": 10,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5, "status4k": 3},
+                "requestedBy": {"displayName": "Sam"},
+            },
+            {
+                "id": 11,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5, "status4k": 5},
+                "requestedBy": {"displayName": "Sam"},
+            },
+            {
+                "id": 12,
+                "status": 2,
+                "is4k": True,
+                "type": "movie",
+                "media": {"tmdbId": 603, "mediaType": "movie", "status": 5},
+                "requestedBy": {"displayName": "Sam"},
+            },
+        ]
+    }
+    mock_seerr(aioclient_mock, **{"/request": requests_4k})
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    items = await client.requests()
+    assert [(r["id"], r["status"], r["is4k"]) for r in items] == [
+        (10, "processing", True),
+        (11, "available", True),
+        (12, "approved", True),
+    ]
+
+
 def test_available_media_links() -> None:
     url = "https://emby.example/web/index.html#!/item?id=7"
 

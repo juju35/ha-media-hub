@@ -316,10 +316,12 @@ class SeerrClient:
                     info = await self.details(media_type, media["tmdbId"], language)
                 except SeerrError:
                     info = {}
+            is4k = bool(req.get("is4k"))
             status = REQUEST_STATUS.get(req.get("status"), "pending")
-            if status == "approved" and MEDIA_STATUS.get(media.get("status")) == "available":
+            media_status = MEDIA_STATUS.get(media.get("status4k" if is4k else "status"))
+            if status == "approved" and media_status == "available":
                 status = "available"
-            elif status == "approved" and MEDIA_STATUS.get(media.get("status")) in ("processing", "partial"):
+            elif status == "approved" and media_status in ("processing", "partial"):
                 status = "processing"
             return {
                 "id": req.get("id"),
@@ -329,7 +331,7 @@ class SeerrClient:
                 "title": info.get("title") or "",
                 "year": info.get("year"),
                 "poster": info.get("poster"),
-                "is4k": bool(req.get("is4k")),
+                "is4k": is4k,
                 "seasons": [s.get("seasonNumber") for s in req.get("seasons") or [] if s.get("seasonNumber")],
                 "user": ((req.get("requestedBy") or {}).get("displayName") or ""),
                 "user_id": (req.get("requestedBy") or {}).get("id"),
