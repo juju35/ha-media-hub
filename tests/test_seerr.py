@@ -144,3 +144,22 @@ async def test_cache_coalesces_concurrent_details(hass: HomeAssistant, aioclient
     assert first == second
     movie_calls = [c for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == "/api/v1/movie/603"]
     assert len(movie_calls) == 1
+
+
+async def test_forget_during_a_read_is_not_cached(hass: HomeAssistant) -> None:
+    """A title forgotten while its details are being read is read again next time."""
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    key, release, reads = "details:movie:603:en", asyncio.Event(), []
+
+    async def fetch() -> int:
+        reads.append(1)
+        await release.wait()
+        return len(reads)
+
+    first = asyncio.ensure_future(client._cached(key, 60, fetch))
+    await asyncio.sleep(0)
+    client.forget("movie", 603)
+    release.set()
+    await first
+    await client._cached(key, 60, fetch)
+    assert len(reads) == 2

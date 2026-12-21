@@ -241,8 +241,11 @@ class SeerrClient:
         try:
             value = await asyncio.shield(task)
         finally:
-            if self._inflight.get(key) is task:
+            current = self._inflight.get(key) is task
+            if current:
                 self._inflight.pop(key, None)
+        if not current:
+            return value  # forgotten while it was read: possibly outdated, not kept
         self._cache[key] = (time.monotonic(), value)
         self._cache.move_to_end(key)
         while len(self._cache) > DETAILS_CACHE_SIZE:
@@ -253,6 +256,8 @@ class SeerrClient:
         """A title requested: its details (availability) are read again next time."""
         for key in [k for k in self._cache if k.startswith(f"details:{media_type}:{tmdb_id}:")]:
             self._cache.pop(key, None)
+        for key in [k for k in self._inflight if k.startswith(f"details:{media_type}:{tmdb_id}:")]:
+            self._inflight.pop(key, None)
 
     async def status(self) -> dict[str, Any]:
         return await self._call("GET", "/status")

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.3 - 2026-12-21
+
+### Fixes
+- 4K requests follow the 4K status of the title: no more early "available" when only the HD version is there.
+- `media_hub_request_approved` also fires when a request goes straight from pending or failed to processing.
+- A title's details are read again as soon as one of its requests changes.
+- Age limits: a blocked title no longer sends its artwork, summary, cast or trailer to the panel, and can't be reported.
+- Diagnostics hide the webhook id; the image view only serves images, with stricter security headers.
+- Requests keep their actions after an edit or a retry; free space adds up disks in different units; Escape closes the drawer wherever the focus is; the sidebar badge is cleared for non-administrators.
+
+### Performance
+- Sources are read in parallel, and the same title is asked to Seerr only once at a time.
+- Playback sessions update about a second after a player changes; the panel stops polling while its tab is hidden.
+
 ## 1.7.2 - 2026-12-18
 
 ### Fixes
