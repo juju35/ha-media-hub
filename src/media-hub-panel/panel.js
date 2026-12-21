@@ -9,9 +9,11 @@ import {
   MHP_TONES,
   MHP_USER_TABS,
   mhpBrand,
+  mhpBytes,
   mhpEp,
   mhpEsc,
   mhpFill,
+  mhpFolderLabel,
   mhpHue,
   mhpIcon,
   mhpImage,
@@ -65,17 +67,6 @@ const mhpByDay = (items) => {
 const MHP_HISTORY_FIRST = 10;
 // The pages read after the ones shown, to find an available title for "Surprise me".
 const MHP_SURPRISE_PAGES = 4;
-// A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
-const mhpBytes = (b) => {
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  let v = Number(b);
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u += 1;
-  }
-  return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
-};
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
 const MHP_DISK_GB = { B: 1e-9, KB: 1e-6, MB: 1e-3, GB: 1, TB: 1e3, KIB: 1.024e-6, MIB: 1.048576e-3, GIB: 1.073741824, TIB: 1099.511627776 };
@@ -1264,7 +1255,7 @@ export class MediaHubPanel extends HTMLElement {
         const sel = (k, label, items, val) => `<label class="field">${mhpEsc(label)}<select class="sel" data-pick="${k}"><option value="">${mhpEsc(t.default)}</option>${items.map((i) => `<option value="${mhpEsc(i.v)}"${String(val ?? "") === String(i.v) ? " selected" : ""}>${mhpEsc(i.l)}</option>`).join("")}</select></label>`;
         advanced = `<div class="block adv">${sel("server_id", t.server, o.servers.map((s) => ({ v: s.id, l: s.name + (s.is4k ? " (4K)" : "") })), pick.server_id)}
           ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
-          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}
+          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: mhpFolderLabel(f, t) })), pick.root_folder)}
           <label class="check"><input type="checkbox" data-pick="is_4k"${pick.is_4k ? " checked" : ""}>${mhpEsc(t.request_4k)}</label></div>`;
       }
     }

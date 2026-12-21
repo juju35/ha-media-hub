@@ -58,3 +58,15 @@ export var mhpHue = (title) => {
 };
 // An episode's code: S02E05.
 export var mhpEp = (s, e) => (s != null && e != null ? `S${String(s).padStart(2, '0')}E${String(e).padStart(2, '0')}` : '');
+// A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
+export var mhpBytes = (b) => {
+  var units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  var v = Number(b);
+  var u = 0;
+  while (v >= 1024 && u < units.length - 1) {
+    v /= 1024;
+    u += 1;
+  }
+  return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
+};
+export var mhpFolderLabel = (f, t) => (f.free > 0 ? `${f.path} (${mhpFill(t.free, { free: mhpBytes(f.free) })})` : f.path);

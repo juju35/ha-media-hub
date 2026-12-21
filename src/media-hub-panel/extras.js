@@ -1,5 +1,5 @@
 // ── Extras: browse by genre or platform, a person's page, reporting a problem, the Issues tab, a request's editor ──
-import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpIcon, mhpImage } from "./base.js";
+import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpFolderLabel, mhpIcon, mhpImage } from "./base.js";
 
 // The kinds of problem a title can be reported for (Seerr's issue types).
 export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
@@ -176,7 +176,7 @@ export function mhxEditor(panel, ed, t) {
   return `<div class="editor">${seasons}<div class="adv">
     ${sel("server_id", t.server, (ed.options.servers || []).map((s) => ({ v: s.id, l: s.name })), pick.server_id)}
     ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
-    ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}</div>
+    ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: mhpFolderLabel(f, t) })), pick.root_folder)}</div>
     <div class="actions"><button type="button" class="btn" data-act="edit-cancel">${mhpEsc(t.cancel)}</button><button type="button" class="btn primary" data-act="edit-save">${mhpEsc(t.save)}</button></div></div>`;
 }
 
