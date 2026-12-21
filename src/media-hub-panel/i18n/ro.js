@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} eșuate",
   show_more: "Afișează mai mult ({n})",
   history_error: "Istoricul {apps} nu a putut fi citit.",
+  stop: "Oprește",
+  next_track: "Piesa următoare",
+  speed_limit: "Limită de viteză",
 };

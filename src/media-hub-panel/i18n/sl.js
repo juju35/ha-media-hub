@@ -211,4 +211,7 @@ export default {
   history_failed: "Neuspešno: {n}",
   show_more: "Prikaži več ({n})",
   history_error: "Zgodovine {apps} ni bilo mogoče prebrati.",
+  stop: "Ustavi",
+  next_track: "Naslednja skladba",
+  speed_limit: "Omejitev hitrosti",
 };

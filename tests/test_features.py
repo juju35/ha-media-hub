@@ -117,3 +117,36 @@ async def test_browse_rankings(hass: HomeAssistant, aioclient_mock, hass_ws_clie
     assert query["timeWindow"] == "week" and query["mediaType"] == "tv" and "genre" not in query
     # An unknown ranking is refused.
     assert (await _ws(client, type="media_hub/browse", media_type="movie", ranking="best"))["success"] is False
+
+
+async def test_downloader_control(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+    from homeassistant.helpers import entity_registry as er
+
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+    # Missing SABnzbd service fails cleanly.
+    assert (await _ws(client, type="media_hub/downloader_control", action="sabnzbd_pause"))["success"] is False
+    paused = async_mock_service(hass, "sabnzbd", "pause")
+    resumed = async_mock_service(hass, "sabnzbd", "resume")
+    assert (await _ws(client, type="media_hub/downloader_control", action="sabnzbd_pause"))["success"]
+    assert (await _ws(client, type="media_hub/downloader_control", action="sabnzbd_resume"))["success"]
+    assert len(paused) == 1 and len(resumed) == 1
+
+    reg = er.async_get(hass)
+    reg.async_get_or_create("switch", "qbittorrent", "alt_speed", suggested_object_id="qb_alternative_speed")
+    reg.async_get_or_create("switch", "qbittorrent", "other", suggested_object_id="qb_other")
+    reg.async_get_or_create("switch", "light", "unrelated", suggested_object_id="unrelated")
+    toggled = async_mock_service(hass, "switch", "toggle")
+    ok = await _ws(
+        client, type="media_hub/downloader_control", action="toggle_speed", entity_id="switch.qb_alternative_speed"
+    )
+    assert ok["success"] and toggled[0].data == {"entity_id": "switch.qb_alternative_speed"}
+    # Non-speed switches and unrelated switches are refused.
+    for bad in ("switch.qb_other", "switch.unrelated", "switch.missing"):
+        res = await _ws(client, type="media_hub/downloader_control", action="toggle_speed", entity_id=bad)
+        assert res["success"] is False
+    # Non-admins are refused.
+    hass_admin_user.groups = []
+    res = await _ws(client, type="media_hub/downloader_control", action="sabnzbd_pause")
+    assert res["error"]["code"] == "unauthorized"

@@ -211,4 +211,7 @@ export default {
   history_failed: "Неуспешни: {n}",
   show_more: "Покажи още ({n})",
   history_error: "Историята на {apps} не можа да бъде прочетена.",
+  stop: "Спри",
+  next_track: "Следваща песен",
+  speed_limit: "Ограничение на скоростта",
 };

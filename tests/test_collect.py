@@ -46,6 +46,8 @@ async def test_streams_and_tautulli(hass: HomeAssistant) -> None:
     assert [s["title"] for s in out["sessions"]] == ["North Line"]
     session = out["sessions"][0]
     assert session["episode"] == "The Junction" and session["progress"] == 50.0 and session["controls"]
+    assert session["remaining"] == 25
+    assert session["can_stop"] is False and session["can_next"] is False and session["volume"] is None
     assert out["tautulli"] == {"count": 2.0, "transcode": 1.0, "bandwidth": 14.2, "bandwidth_unit": "Mbit/s"}
     assert out["users"] == [
         {
@@ -223,6 +225,7 @@ async def test_music_assistant_session_and_service(hass: HomeAssistant) -> None:
     assert session["device"] == "Kitchen speaker"
     assert session["progress"] == 50.0
     assert session["controls"] is True
+    assert session["remaining"] == 2
     assert collect.players(hass, {"jellyfin": "abc", "plex": "77"}) == []
     entry = MockConfigEntry(domain="music_assistant", title="Music Assistant")
     entry.add_to_hass(hass)
@@ -232,3 +235,48 @@ async def test_music_assistant_session_and_service(hass: HomeAssistant) -> None:
     ]
     assert collect.found(hass) == ["music_assistant"]
     entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_session_controls_and_download_controls(hass: HomeAssistant) -> None:
+    from homeassistant.components.media_player import MediaPlayerEntityFeature
+    from homeassistant.config_entries import ConfigEntryState
+
+    _entity(
+        hass,
+        "plex",
+        "media_player.cinema",
+        "playing",
+        {
+            "media_title": "Glass Garden",
+            "media_duration": 6000,
+            "media_position": 4200,
+            "volume_level": 0.42,
+            "supported_features": int(
+                MediaPlayerEntityFeature.PAUSE
+                | MediaPlayerEntityFeature.STOP
+                | MediaPlayerEntityFeature.NEXT_TRACK
+                | MediaPlayerEntityFeature.VOLUME_SET
+            ),
+        },
+    )
+    (session,) = collect.streams(hass)["sessions"]
+    assert session["remaining"] == 30
+    assert session["can_stop"] is True and session["can_next"] is True and session["volume"] == 42
+
+    sab_entry = MockConfigEntry(domain="sabnzbd")
+    sab_entry.add_to_hass(hass)
+    sab_entry.mock_state(hass, ConfigEntryState.LOADED)
+    hass.services.async_register("sabnzbd", "pause", lambda _call: None)
+    hass.services.async_register("sabnzbd", "resume", lambda _call: None)
+    _entity(hass, "sabnzbd", "sensor.sabnzbd_status", "Paused")
+    _entity(hass, "qbittorrent", "switch.qb_alternative_speed", "on")
+    _entity(hass, "transmission", "switch.tr_turtle_mode", "off")
+    _entity(hass, "qbittorrent", "switch.qb_other", "on")
+
+    controls = (await collect.downloads(hass))["controls"]
+    assert controls == [
+        {"app": "sabnzbd", "kind": "pause", "state": "paused"},
+        {"app": "qbittorrent", "kind": "speed_limit", "entity_id": "switch.qb_alternative_speed", "state": "on"},
+        {"app": "transmission", "kind": "speed_limit", "entity_id": "switch.tr_turtle_mode", "state": "off"},
+    ]
+    sab_entry.mock_state(hass, ConfigEntryState.NOT_LOADED)

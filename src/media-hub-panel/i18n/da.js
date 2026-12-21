@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} mislykkedes",
   show_more: "Vis flere ({n})",
   history_error: "Historikken for {apps} kunne ikke læses.",
+  stop: "Stop",
+  next_track: "Næste spor",
+  speed_limit: "Hastighedsgrænse",
 };

@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} mislukt",
   show_more: "Meer tonen ({n})",
   history_error: "De geschiedenis van {apps} kon niet worden gelezen.",
+  stop: "Stoppen",
+  next_track: "Volgend nummer",
+  speed_limit: "Snelheidslimiet",
 };

@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import time
 from datetime import timedelta
 from typing import Any
@@ -13,6 +14,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -194,7 +196,11 @@ class MediaHub:
                 except Exception:
                     _LOGGER.exception("Could not read the %s", name)
                     data[name] = [] if name != "streams" else {"sessions": [], "tautulli": None, "users": []}
-            empty = {"upcoming": [], "downloads": {"items": [], "speeds": [], "counts": []}, "history": _no_history()}
+            empty = {
+                "upcoming": [],
+                "downloads": {"items": [], "speeds": [], "counts": [], "controls": []},
+                "history": _no_history(),
+            }
             for name, read in (
                 ("upcoming", collect.upcoming(hass, self.days)),
                 ("downloads", collect.downloads(hass)),
@@ -651,6 +657,27 @@ class MediaHub:
         await self.hass.services.async_call(
             "transmission", service, {"entry_id": entry_id, "id": int(torrent_id)}, blocking=True
         )
+        await self.async_refresh()
+
+    async def downloader_control(self, action: str, entity_id: str | None = None) -> None:
+        """Pause/resume SABnzbd or toggle an alternative speed limit switch on qBittorrent/Transmission."""
+        if action in ("sabnzbd_pause", "sabnzbd_resume"):
+            service = "pause" if action == "sabnzbd_pause" else "resume"
+            if not self.hass.services.has_service("sabnzbd", service):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
+            await self.hass.services.async_call("sabnzbd", service, {}, blocking=True)
+        elif action == "toggle_speed":
+            entry = er.async_get(self.hass).async_get(entity_id) if entity_id else None
+            if (
+                entry is None
+                or entry.domain != "switch"
+                or entry.platform not in ("qbittorrent", "transmission")
+                or not re.search(r"alternative_speed|turtle_mode", collect._key(entry))
+            ):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
+            await self.hass.services.async_call("switch", "toggle", {"entity_id": entry.entity_id}, blocking=True)
+        else:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
         await self.async_refresh()
 
     async def moderate(self, request_id: int, approve: bool) -> None:

@@ -211,4 +211,7 @@ export default {
   history_failed: "Απέτυχαν: {n}",
   show_more: "Εμφάνιση περισσότερων ({n})",
   history_error: "Δεν ήταν δυνατή η ανάγνωση του ιστορικού ({apps}).",
+  stop: "Διακοπή",
+  next_track: "Επόμενο κομμάτι",
+  speed_limit: "Όριο ταχύτητας",
 };

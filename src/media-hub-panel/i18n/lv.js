@@ -211,4 +211,7 @@ export default {
   history_failed: "Neizdevās: {n}",
   show_more: "Rādīt vairāk ({n})",
   history_error: "Neizdevās nolasīt {apps} vēsturi.",
+  stop: "Apturēt",
+  next_track: "Nākamais celiņš",
+  speed_limit: "Ātruma ierobežojums",
 };

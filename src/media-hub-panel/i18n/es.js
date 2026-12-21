@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} con error",
   show_more: "Mostrar más ({n})",
   history_error: "No se pudo leer el historial de {apps}.",
+  stop: "Detener",
+  next_track: "Siguiente pista",
+  speed_limit: "Límite de velocidad",
 };

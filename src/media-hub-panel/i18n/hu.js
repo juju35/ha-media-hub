@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} sikertelen",
   show_more: "Továbbiak ({n})",
   history_error: "A(z) {apps} előzményei nem olvashatók.",
+  stop: "Leállítás",
+  next_track: "Következő szám",
+  speed_limit: "Sebességkorlát",
 };

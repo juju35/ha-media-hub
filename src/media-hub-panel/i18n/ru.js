@@ -211,4 +211,7 @@ export default {
   history_failed: "С ошибкой: {n}",
   show_more: "Показать ещё ({n})",
   history_error: "Не удалось прочитать историю {apps}.",
+  stop: "Остановить",
+  next_track: "Следующий трек",
+  speed_limit: "Ограничение скорости",
 };

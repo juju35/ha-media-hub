@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} non riusciti",
   show_more: "Mostra altro ({n})",
   history_error: "Impossibile leggere la cronologia di {apps}.",
+  stop: "Ferma",
+  next_track: "Traccia successiva",
+  speed_limit: "Limite di velocità",
 };

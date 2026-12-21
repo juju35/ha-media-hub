@@ -102,6 +102,9 @@ export var MHP_STYLES = `
   .disk .prog { background: color-mix(in srgb, var(--ok) 16%, transparent); } .disk .prog > span { background: var(--ok); }
   .disk .prog.full > span { background: var(--bad); }
   .session.paused .prog > span { background: var(--idle); }
+  .session-ctl { flex: none; display: flex; align-items: center; gap: 6px; }
+  .vol { width: 72px; accent-color: var(--accent); cursor: pointer; }
+  @media (max-width: 600px) { .vol { display: none; } }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .nm { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub, .cell { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -113,6 +116,7 @@ export var MHP_STYLES = `
   .chip.on { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
   .chip.static { cursor: default; background: var(--secondary-background-color, rgba(127,127,127,.1)); border-color: transparent; }
   .chip .n { font-size: 11px; color: var(--secondary-text-color); }
+  .chip .ic { width: 16px; height: 16px; }
   .list { display: flex; flex-direction: column; gap: 6px; }
   .row { --c: var(--ok); display: grid; grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;
          padding: 8px 14px 8px 8px; border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.06)); }

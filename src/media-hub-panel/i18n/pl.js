@@ -211,4 +211,7 @@ export default {
   history_failed: "Nieudane: {n}",
   show_more: "Pokaż więcej ({n})",
   history_error: "Nie udało się odczytać historii {apps}.",
+  stop: "Zatrzymaj",
+  next_track: "Następny utwór",
+  speed_limit: "Limit prędkości",
 };

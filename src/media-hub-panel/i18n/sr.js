@@ -211,4 +211,7 @@ export default {
   history_failed: "Неуспешно: {n}",
   show_more: "Прикажи још ({n})",
   history_error: "Историја за {apps} није могла да се прочита.",
+  stop: "Заустави",
+  next_track: "Следећа нумера",
+  speed_limit: "Ограничење брзине",
 };

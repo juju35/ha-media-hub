@@ -211,4 +211,7 @@ export default {
   history_failed: "{n} misslyckades",
   show_more: "Visa fler ({n})",
   history_error: "Historiken för {apps} kunde inte läsas.",
+  stop: "Stoppa",
+  next_track: "Nästa spår",
+  speed_limit: "Hastighetsgräns",
 };

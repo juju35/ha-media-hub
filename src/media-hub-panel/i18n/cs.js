@@ -211,4 +211,7 @@ export default {
   history_failed: "Neúspěšné: {n}",
   show_more: "Zobrazit více ({n})",
   history_error: "Historii {apps} se nepodařilo načíst.",
+  stop: "Zastavit",
+  next_track: "Další skladba",
+  speed_limit: "Limit rychlosti",
 };
