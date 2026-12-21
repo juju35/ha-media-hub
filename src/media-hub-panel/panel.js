@@ -112,6 +112,9 @@ export class MediaHubPanel extends HTMLElement {
     this.shadowRoot.addEventListener("input", (ev) => this._input(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._change(ev));
     this.shadowRoot.addEventListener("keydown", (ev) => this._key(ev));
+    // A list being picked from: an update redrawing it would close it (see _set).
+    for (const type of ["pointerdown", "keydown"]) this.shadowRoot.addEventListener(type, (ev) => (this._picking = ev.target?.localName === "select" && ev.key !== "Escape" ? ev.target : null));
+    this.shadowRoot.addEventListener("focusout", () => (this._picking = null));
     // A poster that fails to load leaves its coloured place (error events do not bubble: caught on the way down).
     this.shadowRoot.addEventListener("error", (ev) => ev.target?.localName === "img" && ev.target.remove(), true);
   }
@@ -586,6 +589,7 @@ export class MediaHubPanel extends HTMLElement {
   _change(ev) {
     const el = ev.target;
     const d = this._detail;
+    this._picking = null;
     if (el.dataset?.playerTarget && d) {
       d.player = el.value;
       this._render();
@@ -709,7 +713,14 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "save") {
       const draft = this._draft;
       this._draft = {};
-      this._ws({ type: "media_hub/save", ...draft }, "save", t.saved).then(() => this._load());
+      this._ws({ type: "media_hub/save", ...draft }, "save", t.saved).then((ok) => {
+        if (ok) this._load();
+        else if (this._tab === "settings") {
+          // Not saved: the changes are kept in the form, to try again.
+          this._draft = { ...draft, ...this._draft };
+          this._render();
+        }
+      });
     }
   }
 
@@ -808,23 +819,30 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   // Rewrites one part of the page only when its markup changed, keeping where the user was in it: each carousel's
-  // horizontal scroll (by its data-row), the drawer's scroll and the focused field (by its data-* key) — a state
-  // refresh (a stream's progress, every minute) or a season ticked must not throw them back to the start.
+  // horizontal scroll (by its data-row), the drawer's scroll and the focused field (by its data-* key) with its caret —
+  // a state refresh (a stream's progress, every minute) or a season ticked must not throw them back to the start.
+  // A part with a list being picked from waits for the next update.
   _set(selector, html) {
     if (this._parts.get(selector) === html) return;
     const el = this.shadowRoot.querySelector(selector);
-    if (!el) return;
+    if (!el || (this._picking && el.contains(this._picking))) return;
     this._parts.set(selector, html);
     if (selector === ".body" && this._tab === "calendar" && mhpPatchCalendar(el, html)) return;
     const strips = new Map([...el.querySelectorAll(".strip[data-row]")].map((r) => [r.dataset.row, r.scrollLeft]));
     const drawer = el.querySelector(".drawer")?.scrollTop || 0;
     const active = this.shadowRoot.activeElement;
     const focus = active && el.contains(active) ? mhpFocusKey(active) : null;
+    const caret = focus && active.localName === "textarea" ? [active.selectionStart, active.selectionEnd, active.scrollTop] : null;
     el.innerHTML = html;
     for (const r of el.querySelectorAll(".strip[data-row]")) if (strips.get(r.dataset.row)) r.scrollLeft = strips.get(r.dataset.row);
     const box = el.querySelector(".drawer");
     if (box && drawer) box.scrollTop = drawer;
-    if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
+    const field = focus && el.querySelector(focus);
+    field?.focus({ preventScroll: true });
+    if (field && caret) {
+      field.setSelectionRange(caret[0], caret[1]);
+      field.scrollTop = caret[2];
+    }
   }
 
   /** The top bar folds on scroll into one bar with the tabs as icon pills (see mediaHubPanelFold). */

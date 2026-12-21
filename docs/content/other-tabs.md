@@ -56,4 +56,4 @@ Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finish
 > Each part shows only what Home Assistant has: no Tautulli, no transcode figures; no download client, no transfers.
 
 > [!NOTE]
-> A user with an **age limit** doesn't get the **Calendar** and **Downloads** tabs: their titles come from Sonarr, Radarr and the download clients, which give no age rating.
+> A user with an **age limit** doesn't get the **Calendar** and **Downloads** tabs: their titles come from Sonarr, Radarr and the download clients, which give no age rating. What is playing isn't shown to them either.

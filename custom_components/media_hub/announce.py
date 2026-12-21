@@ -30,14 +30,18 @@ NOTIFIED = {EVENT_APPROVED: "notify_approved", EVENT_DECLINED: "notify_declined"
 
 
 def changes(before: list[dict[str, Any]] | None, after: list[dict[str, Any]]) -> list[tuple[str, dict[str, Any]]]:
-    """The events between two lists of requests (None before: the first read, nothing to report)."""
+    """The events between two lists of requests (None before: the first read, nothing to report). Only the last requests
+    are read: one deleted lets an older one into the list, which is not a new request (its id is under the others')."""
     if before is None:
         return []
     old = {r.get("id"): r.get("status") for r in before}
+    newest = max((rid for rid in old if isinstance(rid, int)), default=0)
     out = []
     for req in after:
         rid, status = req.get("id"), req.get("status")
         if rid not in old:
+            if isinstance(rid, int) and rid < newest:
+                continue
             out.append((EVENT_CREATED, req))
             if status == "available":
                 out.append((EVENT_AVAILABLE, req))
@@ -52,7 +56,8 @@ def changes(before: list[dict[str, Any]] | None, after: list[dict[str, Any]]) ->
         elif status == "available":
             if was == "pending":
                 out.append((EVENT_APPROVED, req))
-            out.append((EVENT_AVAILABLE, req))
+            if was != "completed":  # a title back on the server after its removal: told the first time
+                out.append((EVENT_AVAILABLE, req))
     return out
 
 
