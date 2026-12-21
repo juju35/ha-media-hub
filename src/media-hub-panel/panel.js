@@ -138,7 +138,18 @@ export class MediaHubPanel extends HTMLElement {
         const tab = new URLSearchParams(location.search).get("tab");
         if (this._tabs().includes(tab) && tab !== this._tab) this._setTab(tab, false);
       });
+    this._onSlash =
+      this._onSlash ||
+      ((ev) => {
+        if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || ev.altKey || this._detail || !this._data?.seerr?.configured) return;
+        const target = ev.composedPath()[0];
+        if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+        ev.preventDefault();
+        this._setTab("home");
+        this.shadowRoot.querySelector("#q")?.focus();
+      });
     window.addEventListener("popstate", this._onPop);
+    window.addEventListener("keydown", this._onSlash);
   }
 
   disconnectedCallback() {
@@ -148,6 +159,7 @@ export class MediaHubPanel extends HTMLElement {
     clearTimeout(this._toastTimer);
     clearTimeout(this._searchTimer);
     window.removeEventListener("popstate", this._onPop);
+    window.removeEventListener("keydown", this._onSlash);
   }
 
   _lang() {
@@ -312,9 +324,17 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
+  _closeDetail() {
+    this._detail = null;
+    this._render();
+    this._opener?.focus?.({ preventScroll: true });
+    this._opener = null;
+  }
+
   // `inside`: opened from the drawer (a similar title, a person's title): Back returns to the page it came from.
   async _open(type, id, inside = false) {
     if (!type || !id) return;
+    if (!inside) this._opener = this.shadowRoot.activeElement;
     this._detail = { type, id: Number(id), data: null, seasons: null, options: null, pick: {}, back: inside ? this._detail : null };
     this._render();
     const d = this._detail;
@@ -328,7 +348,7 @@ export class MediaHubPanel extends HTMLElement {
     if (!d.data) return;
     try {
       const r = await this._hass.callWS({ type: "media_hub/related", media_type: type, tmdb_id: Number(id), language: this._lang() });
-      d.related = r.results || [];
+      d.related = (r.results || []).filter((i) => !(i.type === type && Number(i.id) === Number(id)));
     } catch (_err) {
       d.related = [];
     }
@@ -442,8 +462,18 @@ export class MediaHubPanel extends HTMLElement {
 
   _key(ev) {
     if (ev.key === "Escape" && this._detail) {
-      this._detail = this._detail.back || null;
-      this._render();
+      if (this._detail.back) {
+        this._detail = this._detail.back;
+        this._render();
+      } else this._closeDetail();
+      return;
+    }
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target?.matches?.('[data-act="bio-toggle"]')) {
+      ev.preventDefault();
+      if (this._detail) {
+        this._detail.bioOpen = !this._detail.bioOpen;
+        this._render();
+      }
       return;
     }
     if ((ev.key === "Enter" || ev.key === " ") && ev.target?.matches?.('[data-act="open"][role="button"]')) {
@@ -536,10 +566,7 @@ export class MediaHubPanel extends HTMLElement {
     }
     if (el && this._extraClick(el)) return;
     if (!el) {
-      if (ev.target?.classList?.contains("scrim")) {
-        this._detail = null;
-        this._render();
-      }
+      if (ev.target?.classList?.contains("scrim")) this._closeDetail();
       return;
     }
     const t = this._t();
@@ -564,8 +591,9 @@ export class MediaHubPanel extends HTMLElement {
         q.focus();
       }
     } else if (act === "open") this._open(el.dataset.type, el.dataset.id, !!el.closest(".drawer"));
-    else if (act === "close") {
-      this._detail = null;
+    else if (act === "close") this._closeDetail();
+    else if (act === "bio-toggle" && this._detail) {
+      this._detail.bioOpen = !this._detail.bioOpen;
       this._render();
     } else if (act === "scroll") {
       const row = this.shadowRoot.querySelector(`.strip[data-row="${el.dataset.row}"]`);
@@ -815,7 +843,9 @@ export class MediaHubPanel extends HTMLElement {
     const clear = bar.querySelector(".x");
     clear.hidden = !this._query;
     clear.setAttribute("aria-label", t.search_clear);
-    this._set(".drawer-box", !this._detail ? "" : "personId" in this._detail ? mhxPerson(this, this._detail, t) : this._drawer(this._detail, t));
+    const opening = Boolean(this._detail) && !this._drawerOpen;
+    this._drawerOpen = Boolean(this._detail);
+    this._set(".drawer-box", !this._detail ? "" : "personId" in this._detail ? mhxPerson(this, this._detail, t, opening) : this._drawer(this._detail, t, opening));
     const toast = this.shadowRoot.querySelector(".toast");
     toast.textContent = this._toast || "";
     toast.hidden = !this._toast;
@@ -1136,10 +1166,11 @@ export class MediaHubPanel extends HTMLElement {
 
   // ── A title's page ──
 
-  _drawer(det, t) {
+  _drawer(det, t, opening = false) {
+    const enter = opening ? " entering" : "";
     const x = det.data;
     const head = `${det.back ? `<button type="button" class="round x back-x" data-act="back" aria-label="${mhpEsc(t.back)}">${mhpIcon("left")}</button>` : ""}<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
-    if (!x) return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">${head}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
+    if (!x) return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true">${head}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
     const back = mhpImage(x.backdrop, "w780");
     const meta = [x.year, x.type === "tv" ? t.series : t.film, x.runtime ? mhpFill(t.runtime_min, { n: x.runtime }) : "", x.age != null ? mhpFill(t.age_n, { n: x.age }) : ""].filter(Boolean).join(" · ");
     const rating = x.rating ? `<span class="rating">${mhpIcon("star")}${mhpEsc(x.rating)}</span>` : "";
@@ -1193,7 +1224,7 @@ export class MediaHubPanel extends HTMLElement {
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
       action = `<button type="button" class="btn primary big${busy ? " spin" : ""}" data-act="request"${busy ? " disabled" : ""}>${mhpIcon("plus")}${mhpEsc(busy ? t.requesting : t.request)}</button>`;
-    return `<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
+    return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
       <div class="hero"${back ? ` style="background-image:url('${mhpEsc(back)}')"` : ""}>${head}</div>
       <div class="dhead">${this._art(x, "w342", "art big")}<div class="dtxt"><h1>${mhpEsc(x.title)}</h1><span class="sub">${mhpEsc(meta)}</span>${rating}</div></div>
       ${x.tagline ? `<p class="tagline">${mhpEsc(x.tagline)}</p>` : ""}

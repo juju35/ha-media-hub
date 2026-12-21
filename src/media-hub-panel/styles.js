@@ -307,9 +307,13 @@ export var MHP_STYLES = `
   .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
   /* A title's page: a drawer at the right (the whole width on a phone), over a dimmed page. */
   .scrim { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.4); }
+  .scrim.entering { animation: mhp-fade .16s ease-out; }
   .drawer { position: fixed; z-index: 11; top: 0; right: 0; bottom: 0; width: min(520px, 100%); overflow-y: auto; box-sizing: border-box;
             display: flex; flex-direction: column; gap: 14px; padding: 0 22px 28px; background: var(--card-background-color, #fff); color: var(--primary-text-color);
             box-shadow: -8px 0 30px rgba(0,0,0,.25); }
+  .drawer.entering { animation: mhp-slide .16s ease-out; }
+  @keyframes mhp-fade { from { opacity: 0; } }
+  @keyframes mhp-slide { from { transform: translateX(24px); opacity: .7; } }
   .hero { position: relative; flex: none; height: 190px; margin: 0 -22px; background: linear-gradient(135deg, #7048e8, #e64980) center / cover no-repeat; }
   .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, var(--card-background-color, #fff)); }
   .drawer > .round.x, .hero > .round.x { position: absolute; z-index: 1; top: 12px; right: 12px; color: #fff; background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.3); }
@@ -336,7 +340,8 @@ export var MHP_STYLES = `
   .season.taken { cursor: default; opacity: .7; }
   .adv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .adv .check { grid-column: 1 / -1; }
-  .dact { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+  .dact { position: sticky; bottom: 0; z-index: 2; margin: 0 -22px; padding: 12px 22px; background: var(--card-background-color, #fff);
+          border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
   .dact .btn.link { align-self: center; }
   .btn.disclose { align-self: flex-start; }
   /* Browse by genre or platform, people, reports, the request editor, the settings' extra rows. */
@@ -368,6 +373,7 @@ export var MHP_STYLES = `
   .art.face { width: 96px; border-radius: 50%; aspect-ratio: 1; }
   /* flex-shrink 0: in the drawer's column a short screen would squeeze the clamped text to nothing. */
   .clamp { flex-shrink: 0; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  [data-act="bio-toggle"] { cursor: pointer; }
   .dact { flex-wrap: wrap; align-items: center; gap: 10px; }
   .dact .grow { flex: 1; }
   .dact .report { flex: 1 0 100%; order: -1; }
@@ -403,5 +409,5 @@ export var MHP_STYLES = `
            background: var(--primary-text-color); color: var(--primary-background-color); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
   .toast[hidden] { display: none; }
   @media (max-width: 600px) { .wrap { padding: 14px 12px 32px; } .tabbar { padding: 0 12px; } .bar { left: 12px; right: 12px; } .pill { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .poster:hover .art { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .poster:hover .art { transform: none; } .scrim.entering, .drawer.entering { animation: none; } }
 `;
