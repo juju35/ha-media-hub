@@ -94,7 +94,8 @@ export var MHP_STYLES = `
   .session { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card-background-color, #fff);
              box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.06)); }
   .card .session { background: var(--secondary-background-color, rgba(127,127,127,.08)); box-shadow: none; }
-  .dot-art { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--a), var(--b)); }
+  .dot-art { position: relative; overflow: hidden; flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--a), var(--b)); }
+  .dot-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .dot-art .initial { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.9); }
   .prog { display: block; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--play) 16%, transparent); }
   .prog > span { display: block; height: 100%; border-radius: 3px; background: var(--play); }
@@ -314,8 +315,12 @@ export var MHP_STYLES = `
   .tagline { margin: 0; font-style: italic; color: var(--secondary-text-color); }
   .overview { margin: 0; font-size: 14px; line-height: 1.55; }
   .block { display: flex; flex-direction: column; gap: 8px; }
-  .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; }
-  .person { display: flex; flex-direction: column; min-width: 0; }
+  .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 12px; }
+  .person { display: flex; flex-direction: row; align-items: center; gap: 10px; min-width: 0; }
+  .ptxt { min-width: 0; display: flex; flex-direction: column; }
+  .avatar { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, var(--a), var(--b)); }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .avatar .initial { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.9); }
   .person .nm { font-size: 13px; }
   .seasons { display: flex; flex-direction: column; gap: 6px; }
   .season { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px;
@@ -344,7 +349,7 @@ export var MHP_STYLES = `
   .grid.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px 10px; }
   .strip.small { grid-auto-columns: 110px; gap: 10px; }
   .actions.center { justify-content: center; }
-  button.person { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; min-width: 0; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+  button.person { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: row; align-items: center; gap: 10px; min-width: 0; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
   button.person .nm { text-decoration: underline dotted color-mix(in srgb, var(--secondary-text-color) 60%, transparent); text-underline-offset: 3px; }
   button.person:hover .nm { color: var(--accent); text-decoration: underline; }
   .poster .role { font-size: 12px; font-style: italic; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

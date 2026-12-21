@@ -76,6 +76,8 @@ const mhpBytes = (b) => {
 };
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
+// Only same-origin relative paths or http(s) URLs for media player artwork.
+const mhpSafeUrl = (u) => (typeof u === "string" && (/^\/(?!\/)/.test(u) || /^https?:\/\//i.test(u)) ? u : "");
 
 export class MediaHubPanel extends HTMLElement {
   constructor() {
@@ -869,8 +871,10 @@ export class MediaHubPanel extends HTMLElement {
   _session(s, t) {
     const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device].filter(Boolean).join(" · ");
     const pct = s.progress == null ? "" : `<span class="prog"><span style="width:${Math.round(s.progress)}%"></span></span>`;
+    const [a, b] = mhpHue(s.title || "");
+    const pic = mhpSafeUrl(s.picture);
     return `<div class="session${s.paused ? " paused" : ""}">
-      ${this._art({ title: s.title }, "", "dot-art")}
+      <span class="dot-art" style="--a:${a};--b:${b}"><span class="initial">${mhpEsc((s.title || "?").slice(0, 1))}</span>${pic ? `<img src="${mhpEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}</span>
       <span class="txt"><span class="nm">${mhpEsc(s.title)}</span><span class="sub">${mhpEsc(sub)}</span>${pct}</span>
       ${s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : s.paused ? `<span class="tag t-idle">${mhpEsc(t.paused)}</span>` : ""}
     </div>`;
@@ -1132,11 +1136,15 @@ export class MediaHubPanel extends HTMLElement {
     // Each actor opens their page (their other titles).
     const cast = (x.cast || [])
       .slice(0, 8)
-      .map((c) =>
-        c.id
-          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></button>`
-          : `<span class="person"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`,
-      )
+      .map((c) => {
+        const [ca, cb] = mhpHue(c.name || "");
+        const photo = mhpImage(c.photo, "w185");
+        const avatar = `<span class="avatar" style="--a:${ca};--b:${cb}"><span class="initial">${mhpEsc((c.name || "?").slice(0, 1))}</span>${photo ? `<img src="${mhpEsc(photo)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
+        const body = `${avatar}<span class="ptxt"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`;
+        return c.id
+          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}">${body}</button>`
+          : `<span class="person">${body}</span>`;
+      })
       .join("");
     // Beyond the user's parental limit: no request.
     const can = this._data?.can_request && !x.blocked;
