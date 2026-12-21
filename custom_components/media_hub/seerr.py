@@ -169,6 +169,11 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
             "media_id": info.get("id"),
             "certifications": certifications_of(data),
             "adult": bool(data.get("adult")),
+            "collection": (
+                {"id": col["id"], "name": col.get("name") or ""}
+                if isinstance(col := data.get("collection"), dict) and col.get("id")
+                else None
+            ),
         }
     )
     return out
@@ -445,6 +450,22 @@ class SeerrClient:
             if found:
                 return found[:CAROUSEL_SIZE]
         return []
+
+    async def collection(self, collection_id: int, language: str | None = None) -> dict[str, Any]:
+        """A movie collection (saga): id, name and its films in release order."""
+        lang = lang_of(language)
+
+        async def fetch() -> dict[str, Any]:
+            data = await self._call("GET", f"/collection/{int(collection_id)}", params={"language": lang}) or {}
+            parts = [
+                title_of({"mediaType": "movie", **p})
+                for p in data.get("parts") or []
+                if not p.get("adult") and p.get("id")
+            ]
+            parts.sort(key=lambda p: (p["year"] is None, p["year"] or 0))
+            return {"id": data.get("id") or int(collection_id), "name": data.get("name") or "", "parts": parts}
+
+        return await self._cached(f"collection:{int(collection_id)}:{lang}", DETAILS_TTL, fetch)
 
     async def person(self, person_id: int, language: str | None) -> dict[str, Any]:
         """A person: name, photo, biography and the titles they played in (or made), most popular first."""

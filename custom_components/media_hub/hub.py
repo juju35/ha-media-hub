@@ -547,6 +547,13 @@ class MediaHub:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="bad_media_type")
         return await self._filter(await self._seerr().related(media_type, tmdb_id, language), limit, language)
 
+    async def collection(self, collection_id: int, language: str | None, limit: int | None = None) -> dict[str, Any]:
+        try:
+            info = await self._seerr().collection(collection_id, language)
+        except SeerrError as err:
+            raise HomeAssistantError(str(err)) from err
+        return {**info, "parts": await self._filter(info["parts"], limit, language)}
+
     async def person(self, person_id: int, language: str | None, limit: int | None = None) -> dict[str, Any]:
         try:
             info = await self._seerr().person(person_id, language)

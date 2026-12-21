@@ -96,6 +96,15 @@ def mock_seerr(aioclient_mock: AiohttpClientMocker, **over: Any) -> None:
         "/user/3/quota": {"movie": {"limit": 5, "days": 7, "used": 2, "remaining": 3, "restricted": False}, "tv": {}},
         "/issue": ISSUES,
         "/movie/603/recommendations": {"results": [{**SERIES, "mediaType": "tv"}]},
+        "/collection/10": {
+            "id": 10,
+            "name": "Garden Saga",
+            "parts": [
+                {"id": 604, "title": "Garden Dawn", "releaseDate": "2023-05-01"},
+                {"id": 603, "title": "Glass Garden", "releaseDate": "2025-04-02"},
+                {"id": 605, "title": "Restricted Part", "adult": True, "releaseDate": "2024-01-01"},
+            ],
+        },
         "/tv/1399/recommendations": {"results": []},
         "/tv/1399/similar": {"results": [{**MOVIE, "mediaType": "movie"}]},
         "/person/7": {"name": "Robin Vale", "profilePath": "/robin123.jpg", "biography": "Actor."},

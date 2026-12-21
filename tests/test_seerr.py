@@ -36,6 +36,10 @@ def test_shapes() -> None:
     assert movie["cast"][0] == {"id": 7, "name": "Robin Vale", "character": "Ivy", "photo": "/robin123.jpg"}
     assert movie["media_id"] == 31 and movie["certifications"] == {"US": "PG-13"}
     assert movie["requested"] == [7]
+    assert movie["collection"] is None
+    saga = details_of("movie", {**MOVIE, "collection": {"id": 10, "name": "Garden Saga"}})
+    assert saga["collection"] == {"id": 10, "name": "Garden Saga"}
+    assert tv["collection"] is None
 
 
 async def test_search_and_cache(hass: HomeAssistant, aioclient_mock) -> None:

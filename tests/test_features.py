@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import async_mock_service
 
-from custom_components.media_hub.const import CONF_USERS
+from custom_components.media_hub.const import CONF_LIMITS, CONF_USERS
 
 from .common import API, MOVIE, SERIES, mock_seerr, setup_hub
 
@@ -149,3 +149,53 @@ async def test_details_cache_invalidated_on_request_changes(hass: HomeAssistant,
     await hub.async_refresh()
     assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
     assert tv_calls() == before_refresh + 1
+async def test_collection_and_parental(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+    part_ok = {
+        "id": 604,
+        "title": "Garden Dawn",
+        "releaseDate": "2023-05-01",
+        "releases": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "PG"}]}]},
+    }
+    part_18 = {
+        "id": 606,
+        "title": "Garden Night",
+        "releaseDate": "2026-01-01",
+        "releases": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "R"}]}]},
+    }
+    collection = {
+        "id": 10,
+        "name": "Garden Saga",
+        "parts": [
+            {"id": 607, "title": "Undated Part"},
+            part_18,
+            part_ok,
+            {"id": 605, "title": "Adult Part", "adult": True, "releaseDate": "2024-01-01"},
+        ],
+    }
+    mock_seerr(
+        aioclient_mock,
+        **{
+            "/movie/603": {**MOVIE, "collection": {"id": 10, "name": "Garden Saga"}},
+            "/movie/604": part_ok,
+            "/movie/606": part_18,
+            "/movie/607": {"id": 607, "title": "Undated Part"},
+            "/collection/10": collection,
+        },
+    )
+    await setup_hub(hass, options={CONF_LIMITS: {hass_admin_user.id: 12}})
+    client = await hass_ws_client(hass)
+    details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
+    assert details["collection"] == {"id": 10, "name": "Garden Saga"}
+    # Admin: sorted by release year (undated last), adult part filtered out.
+    admin_col = (await _ws(client, type="media_hub/collection", collection_id=10))["result"]
+    assert admin_col["name"] == "Garden Saga"
+    assert [p["id"] for p in admin_col["parts"]] == [604, 606, 607]
+    # Cached on second call.
+    calls = len([c for c in aioclient_mock.mock_calls if c[1].path == "/api/v1/collection/10"])
+    await _ws(client, type="media_hub/collection", collection_id=10)
+    assert len([c for c in aioclient_mock.mock_calls if c[1].path == "/api/v1/collection/10"]) == calls
+    # Non-admin limited to 12: R-rated part is filtered out, unrated and PG stay.
+    hass_admin_user.groups = []
+    user_col = (await _ws(client, type="media_hub/collection", collection_id=10))["result"]
+    assert [p["id"] for p in user_col["parts"]] == [604, 607]
+    assert (await _ws(client, type="media_hub/collection", collection_id=0))["success"] is False
