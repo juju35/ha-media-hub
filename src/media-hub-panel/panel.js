@@ -63,6 +63,8 @@ const mhpByDay = (items) => {
 };
 // The download history's first rows; the rest behind "Show more".
 const MHP_HISTORY_FIRST = 10;
+// The pages read after the ones shown, to find an available title for "Surprise me".
+const MHP_SURPRISE_PAGES = 4;
 // A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
 const mhpBytes = (b) => {
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -266,7 +268,7 @@ export class MediaHubPanel extends HTMLElement {
       if (b.genre) msg.genre = Number(b.genre);
       if (b.provider) msg.provider = Number(b.provider);
       if (b.decade && b.ranking !== "recent" && b.ranking !== "upcoming") msg.decade = Number(b.decade);
-      if (b.min_rating) msg.min_rating = Number(b.min_rating);
+      if (b.min_rating && b.ranking !== "upcoming") msg.min_rating = Number(b.min_rating);
     }
     return msg;
   }
@@ -301,38 +303,40 @@ export class MediaHubPanel extends HTMLElement {
     this._render();
   }
 
+  // An available title at random: from the results of the browse (a few more pages read when none of them is on the
+  // server), else from Home's carousels.
   async _surprise() {
     const b = this._browse;
-    const t = this._t();
-    let pool = [];
+    const ready = (items) => (items || []).filter((i) => i.status === "available" && i.id);
+    let found = [];
     if (this._browseActive()) {
-      pool = b.items || [];
-      if (!pool.length && !b.loading) {
-        try {
-          const r = await this._hass.callWS(this._browseMsg(1));
-          pool = r?.results || [];
-        } catch (_err) {
-          pool = [];
+      found = ready(b.items);
+      this._surprising = true;
+      this._render();
+      const asked = b.asked;
+      let more = b.more;
+      try {
+        for (let page = b.page + 1; !found.length && more && page <= b.page + MHP_SURPRISE_PAGES; page += 1) {
+          const r = await this._hass.callWS(this._browseMsg(page));
+          if (b.asked !== asked) return;
+          found = ready(r?.results);
+          more = Boolean(r?.more);
         }
+      } catch (_err) {
+        // Seerr did not answer: nothing more to pick from.
+      } finally {
+        this._surprising = false;
+        this._render();
       }
-    } else if (this._rows) {
-      const seen = new Set();
-      for (const items of Object.values(this._rows)) {
-        for (const item of items || []) {
-          const key = `${item.type}:${item.id}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            pool.push(item);
-          }
-        }
-      }
+    } else {
+      const all = Object.values(this._rows || {}).flatMap(ready);
+      found = [...new Map(all.map((i) => [`${i.type}:${i.id}`, i])).values()];
     }
-    const avail = pool.filter((i) => i.status === "available" && i.id);
-    if (!avail.length) {
-      this._toastShow(t.surprise_none);
+    if (!found.length) {
+      this._toastShow(this._t().surprise_none);
       return;
     }
-    const pick = avail[Math.floor(Math.random() * avail.length)];
+    const pick = found[Math.floor(Math.random() * found.length)];
     this._open(pick.type, pick.id);
   }
 

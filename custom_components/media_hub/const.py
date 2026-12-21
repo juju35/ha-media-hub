@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.7.3"
+VERSION: Final = "1.8.0"
 
 PANEL_URL: Final = "media-hub"
 PANEL_ICON: Final = "mdi:movie-open-play"

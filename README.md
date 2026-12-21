@@ -39,8 +39,8 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 ## Features
 
 - **Home** — a search bar, what is **playing now** (with play / pause, plus artist and album for music), then the carousels: **Recently added**, **Trending**, **Popular films**, **Popular series** and **Coming to cinemas**, each poster with its availability (*Available*, *Pending*, *Downloading*…)
-- **Browse** — **All**, **Films** or **Series** at once, ranked (**Popular**, **Trending today / this week**, **Top rated**, **Recently released**, **Coming soon**), narrowed by **genre**, **streaming platform** (the platforms of Home Assistant's country) and **Available only** under **Filters** (or straight in the bar for trends); **More** stays available to load the next pages; each poster shows its TMDB rating
-- **A title's page** — in a drawer: backdrop and poster, year, runtime, age rating, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked); **You may also like** under it
+- **Browse** — **All**, **Films** or **Series** at once, ranked (**Popular**, **Trending today / this week**, **Top rated**, **Recently released**, **Coming soon**), narrowed by **genre**, **streaming platform** (the platforms of Home Assistant's country), **decade**, **minimum rating** and **Available only** under **Filters** (or straight in the bar for trends); **More** stays available to load the next pages; each poster shows its TMDB rating; **Surprise me** opens a title already on the server, at random
+- **A title's page** — in a drawer: backdrop and poster, year, runtime, age rating, rating, genres, synopsis, cast, trailer link, and the **Request** button; for a series, the seasons to request (the ones already there are ticked and locked); the film's **saga** in release order and **You may also like** under it
 - **Open and play** — on an available title's page, open it directly in Emby, Jellyfin or Plex (when Seerr supplies a standard or 4K web link), or pick a compatible online Emby, Jellyfin or Plex player under **Play on…** and press **Play** (requires a matching Seerr item ID, playback support, and control permission on the player)
 - **A person's page** — tap an actor in the cast: their photo, biography and the titles they are **known for**, each opening its page
 - **Report a problem** — from a title in the library: video, audio, subtitles or other, the season and episode for a series, and a few words; it becomes a Seerr issue signed with the reporter's name
@@ -167,7 +167,7 @@ decline_action:
 | `sensor.media_hub_open_issues` | Open Seerr issues |
 | `calendar.media_hub_upcoming` | What is coming up (the Calendar tab): episodes and albums at their time, films all day |
 | `binary_sensor.media_hub_low_disk_space` | On when a folder is under the low disk space threshold (attributes: `threshold_gb`, `folders`) |
-| `binary_sensor.media_hub_service_problem` | On when a watched integration is in error or Seerr is unreachable (attribute: `services`) |
+| `binary_sensor.media_hub_service_problem` | On when a watched integration is in error or can't be reached, or Seerr doesn't answer (attribute: `services`) |
 
 ### Events
 

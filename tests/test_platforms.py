@@ -106,6 +106,8 @@ async def test_reactive_streams_update(hass: HomeAssistant, aioclient_mock) -> N
     await hass.async_block_till_done()
     assert hass.states.get("sensor.media_hub_streams").state == "1"
     assert aioclient_mock.call_count == before
+
+
 async def test_service_problem_and_open_issues(hass: HomeAssistant, aioclient_mock) -> None:
     mock_seerr(aioclient_mock)
     entry = await setup_hub(hass)
@@ -116,6 +118,8 @@ async def test_service_problem_and_open_issues(hass: HomeAssistant, aioclient_mo
     hub.data["services"] = [
         {"domain": "plex", "name": "Plex", "state": "ok"},
         {"domain": "radarr", "name": "Radarr", "state": "error"},
+        {"domain": "sonarr", "name": "Sonarr", "state": "retry"},
+        {"domain": "emby", "name": "Emby", "state": "retry", "retrying": True},
     ]
     hub.seerr["ok"] = False
     hub.data["issues"] = [{"status": "open"}, {"status": "resolved"}, {"status": "open"}]
@@ -123,7 +127,7 @@ async def test_service_problem_and_open_issues(hass: HomeAssistant, aioclient_mo
     await hass.async_block_till_done()
     assert hass.states.get("sensor.media_hub_open_issues").state == "2"
     problem = hass.states.get("binary_sensor.media_hub_service_problem")
-    assert problem.state == "on" and problem.attributes["services"] == ["Radarr", "Seerr"]
+    assert problem.state == "on" and problem.attributes["services"] == ["Radarr", "Emby", "Seerr"]
 
 
 async def test_seerr_auth_repair_issue(hass: HomeAssistant, aioclient_mock) -> None:

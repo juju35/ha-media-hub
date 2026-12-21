@@ -558,6 +558,8 @@ def services(hass: HomeAssistant) -> list[dict[str, Any]]:
                     "name": NAMES.get(domain, domain),
                     "title": entry.title,
                     "state": _SERVICE_STATE.get(state, "error"),
+                    # Home Assistant keeps trying to reach it: a problem, unlike an entry still starting.
+                    **({"retrying": True} if state is ConfigEntryState.SETUP_RETRY else {}),
                 }
             )
     return out

@@ -14,7 +14,7 @@ Seerr isn't set up, or can't be reached. The page says which:
 
 - *Browse and request with Seerr*: add its address and API key — **Settings → Devices and services → Media Hub → Configure**.
 - *Seerr can't be reached*: check the address, and that Seerr runs.
-- *Seerr refused the API key*: copy it again from *Seerr → Settings → General → API Key*.
+- *Seerr refused the API key*: copy it again from *Seerr → Settings → General → API Key*. Home Assistant also shows it in *Settings → System → Repairs* until the key works again.
 
 ## I can't request
 

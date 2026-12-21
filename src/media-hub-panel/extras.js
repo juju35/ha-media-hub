@@ -59,10 +59,13 @@ export function mhxBrowseBar(panel, t) {
     ["genre", f.genres, t.genre, t.all_genres],
     ["provider", f.providers, t.platform, t.all_platforms],
     ...(dated ? [["decade", MHP_DECADES, t.decade, t.all_decades]] : []),
-    ["min_rating", MHP_RATINGS, t.min_rating, t.all_ratings],
+    // Nobody has voted yet for a title not out.
+    ...(b.ranking === "upcoming" ? [] : [["min_rating", MHP_RATINGS, t.min_rating, t.all_ratings]]),
   ];
   const available = `<button type="button" class="chip${b.available ? " on" : ""}" data-act="browse-available" aria-pressed="${!!b.available}">${b.available ? "✓ " : ""}${mhpEsc(t.only_available)}</button>`;
-  const surprise = `<button type="button" class="chip" data-act="browse-surprise">${mhpIcon("dice")}${mhpEsc(t.surprise)}</button>`;
+  // Nothing to pick from until the titles are there.
+  const waiting = panel._surprising || (active ? !b.items || b.loading : !panel._rows);
+  const surprise = `<button type="button" class="chip" data-act="browse-surprise"${waiting ? " disabled" : ""}>${mhpIcon("dice")}${mhpEsc(t.surprise)}</button>`;
   const applied = filters.filter(([key]) => b[key]);
   const chips = applied.map(([key, items, label]) => {
     const name = items?.find((i) => String(i.id) === b[key])?.name || label;

@@ -6,7 +6,7 @@ subtitle: Actions, events and entities for your automations and dashboards.
 ---
 
 > [!SUMMARY]
-> Request, approve or decline from an automation with three **actions**; react to a request with four **events**; show the counts, the calendar and the disk alert with the **entities**.
+> Request, approve or decline from an automation and search, with four **actions**; react to a request with four **events**; show the counts, the calendar and the alerts with the **entities**.
 
 ## Actions
 
@@ -15,8 +15,26 @@ subtitle: Actions, events and entities for your automations and dashboards.
 | `media_hub.request` | Requests a title: `media_type` (`movie` or `tv`), `tmdb_id`, and optionally `seasons`, `is_4k`, `server_id`, `profile_id`, `root_folder` |
 | `media_hub.approve_request` | Approves a pending request: `request_id` |
 | `media_hub.decline_request` | Declines a pending request: `request_id` |
+| `media_hub.search` | Searches Seerr: `query`, and optionally `language`. Returns `results`, each with its `id` (the `tmdb_id` to request), `type`, `title`, `year` and `status` |
 
-They are for automations, scripts and administrators.
+The first three are for automations, scripts and administrators. Anyone can search: a user with an **age limit** only gets the titles they may see.
+
+> [!EXAMPLE]
+> Search, then request the first result:
+>
+> ```yaml
+> actions:
+>   - action: media_hub.search
+>     data:
+>       query: Glass Garden
+>     response_variable: found
+>   - if: "{{ found.results | count > 0 }}"
+>     then:
+>       - action: media_hub.request
+>         data:
+>           media_type: "{{ found.results[0].type }}"
+>           tmdb_id: "{{ found.results[0].id }}"
+> ```
 
 > [!EXAMPLE]
 > Approve from the notification of a new request:
@@ -79,8 +97,10 @@ Each one carries the request's `request_id`, its `title`, `media_type` and `tmdb
 | `sensor.media_hub_pending_requests` | Requests waiting for an administrator |
 | `sensor.media_hub_streams` | Streams playing now |
 | `sensor.media_hub_downloads` | Items downloading |
+| `sensor.media_hub_open_issues` | Problems reported and still open |
 | `calendar.media_hub_upcoming` | What is coming up, for a calendar card |
 | `binary_sensor.media_hub_low_disk_space` | On when a folder is under the low disk space threshold |
+| `binary_sensor.media_hub_service_problem` | On when an app can't be reached or Seerr doesn't answer (`services` lists them) |
 
 > [!TIP]
 > With [ha-media-server-card](https://github.com/juju35/ha-media-server-card), the card's approve and decline buttons can call `media_hub.approve_request` and `media_hub.decline_request`: see the [README](https://github.com/juju35/ha-media-hub#actions).

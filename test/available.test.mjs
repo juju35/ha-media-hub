@@ -12,6 +12,9 @@ test("available only respects other filters and keeps pagination on an empty pag
   assert.match(bar, /data-browse="min_rating"/);
   assert.match(bar, /data-act="browse-surprise"/);
   assert.doesNotMatch(mhxBrowseBar({ _browse: { ...b, ranking: "recent" } }, t), /data-browse="decade"/);
+  assert.doesNotMatch(mhxBrowseBar({ _browse: { ...b, ranking: "upcoming" } }, t), /data-browse="min_rating"/);
+  assert.doesNotMatch(bar, /browse-surprise" disabled/);
+  assert.match(mhxBrowseBar({ _browse: { ...b, items: null } }, t), /browse-surprise" disabled/);
   const html = mhxBrowseResults(panel, t);
   assert.match(html, /browse-more/);
   assert.doesNotMatch(html, /pending/);

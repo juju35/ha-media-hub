@@ -112,6 +112,7 @@ export var MHP_STYLES = `
   button.chip:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
   .chip.on { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
   .chip.static { cursor: default; background: var(--secondary-background-color, rgba(127,127,127,.1)); border-color: transparent; }
+  .chip:disabled { opacity: .55; cursor: default; }
   .chip .n { font-size: 11px; color: var(--secondary-text-color); }
   .list { display: flex; flex-direction: column; gap: 6px; }
   .row { --c: var(--ok); display: grid; grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;

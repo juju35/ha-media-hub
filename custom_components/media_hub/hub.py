@@ -171,6 +171,7 @@ class MediaHub:
         if self._pending_streams:
             self._pending_streams()
             self._pending_streams = None
+        ir.async_delete_issue(self.hass, DOMAIN, REPAIR_SEERR_AUTH)
 
     @callback
     def _on_state_changed(self, event: Event) -> None:
@@ -207,7 +208,6 @@ class MediaHub:
         if stamp != self.stamp:
             self.stamp = stamp
             async_dispatcher_send(self.hass, SIGNAL_UPDATED)
-        ir.async_delete_issue(self.hass, DOMAIN, REPAIR_SEERR_AUTH)
 
     @callback
     def async_refresh_later(self) -> None:
@@ -383,7 +383,9 @@ class MediaHub:
     @property
     def problem_services(self) -> list[str]:
         bad = [
-            str(s.get("name") or s.get("domain")) for s in self.data.get("services") or [] if s.get("state") == "error"
+            str(s.get("name") or s.get("domain"))
+            for s in self.data.get("services") or []
+            if s.get("state") == "error" or s.get("retrying")
         ]
         if self.seerr.get("configured") and self.seerr.get("ok") is False:
             bad.append("Seerr")
@@ -566,6 +568,7 @@ class MediaHub:
                 "trailer": None,
                 "media_url": None,
                 "play_ids": {},
+                "collection": None,
             }
         return {**info, "age": age, "blocked": False}
 
@@ -628,7 +631,7 @@ class MediaHub:
             if provider:
                 params.update({"watchProviders": provider, "watchRegion": self.region})
             params.update(self._ranking(ranking, movie))
-            if min_rating:
+            if min_rating and ranking != "upcoming":  # nobody has voted yet for a title not out
                 params["voteAverageGte"] = min_rating
                 params.setdefault("voteCountGte", BROWSE_RATING_VOTES)
             if decade and ranking not in ("recent", "upcoming"):

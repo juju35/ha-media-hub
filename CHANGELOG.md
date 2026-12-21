@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 - 2026-12-22
+
+### Features
+- A film's page shows its saga, in release order, above **You may also like**.
+- Browse by **decade** and **minimum rating**, and **Surprise me**: a title already on the server, at random.
+- `media_hub.search`: search Seerr from an automation or a script.
+- `sensor.media_hub_open_issues` and `binary_sensor.media_hub_service_problem` (an app that can't be reached, or Seerr that doesn't answer).
+- Home Assistant's Repairs tell when Seerr refuses the API key.
+
 ## 1.7.3 - 2026-12-21
 
 ### Fixes

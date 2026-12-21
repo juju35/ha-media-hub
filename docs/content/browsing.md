@@ -38,9 +38,11 @@ Pick a ranking in the list next to them:
 - **Top rated (100+ votes)**
 - **Recently released**, **Coming soon**
 
-**Filters** opens a **genre** (*Drama*, *Animation*…), a **platform** (*Netflix*, *Disney+*…) and **Available only**; the number next to it tells how many genres and platforms you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
+**Filters** opens a **genre** (*Drama*, *Animation*…), a **platform** (*Netflix*, *Disney+*…), a **decade**, a **minimum rating** (*6+*, *7+*, *8+*) and **Available only**; the number next to it tells how many filters you picked. Each one picked shows as a pill: tap its **×** to remove it. The platforms are those of Home Assistant's country. **More** loads the next titles.
 
 Tap **Available only** (inside **Filters**, or straight in the bar for trends) to show only titles already on the server, both on **Home** and in browse results; **More** still loads the next pages.
+
+**Surprise me** opens a title already on the server, at random: among the titles you are browsing, or Home's carousels.
 
 ![Browsing films](shot:panel-browse|700)
 
@@ -48,7 +50,7 @@ Tap **Available only** (inside **Filters**, or straight in the bar for trends) t
 > Friday night with the kids: **Films**, **Top rated**, then **Filters** → **Animation** and **Disney+** — and you see at once which ones are already on the server.
 
 > [!NOTE]
-> The trends (**Trending today**, **Trending this week**) come from Seerr without a genre or a platform: **Filters** hides while one of them is picked.
+> The trends (**Trending today**, **Trending this week**) come from Seerr without any filter: **Filters** hides while one of them is picked. **Recently released** and **Coming soon** have no decade, and **Coming soon** no minimum rating: nobody has voted yet.
 
 ## A title's page
 
@@ -56,6 +58,7 @@ Tap a poster: its page opens on the side with the year, runtime, **age rating** 
 
 - **Cast**: tap a name (dotted underline) to open that person's page.
 - **Watch or play**: when the title is available, open it in Jellyfin, Plex or Emby (if Seerr supplies its link), or pick a compatible online player under **Play on…** and tap **Play** (Jellyfin, Plex or Emby players supporting playback; audio speakers aren't listed here).
+- **The saga**: for a film that belongs to one, its films in release order.
 - **You may also like**: titles of the same kind, at the bottom.
 - **Request** and **Report a problem**: see [Requesting](requesting.md) and [Reporting a problem](problems.md).
 

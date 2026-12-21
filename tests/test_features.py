@@ -149,6 +149,8 @@ async def test_details_cache_invalidated_on_request_changes(hass: HomeAssistant,
     await hub.async_refresh()
     assert (await _ws(client, type="media_hub/details", media_type="tv", tmdb_id=1399))["success"]
     assert tv_calls() == before_refresh + 1
+
+
 async def test_collection_and_parental(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
     part_ok = {
         "id": 604,
@@ -198,7 +200,12 @@ async def test_collection_and_parental(hass: HomeAssistant, aioclient_mock, hass
     hass_admin_user.groups = []
     user_col = (await _ws(client, type="media_hub/collection", collection_id=10))["result"]
     assert [p["id"] for p in user_col["parts"]] == [604, 607]
+    # A title beyond the limit doesn't give its saga away.
+    blocked = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
+    assert blocked["blocked"] is True and blocked["collection"] is None
     assert (await _ws(client, type="media_hub/collection", collection_id=0))["success"] is False
+
+
 async def test_browse_decade_and_min_rating(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
     movies = {"results": [MOVIE], "totalPages": 1}
     tv = {"results": [SERIES], "totalPages": 1}
@@ -227,6 +234,10 @@ async def test_browse_decade_and_min_rating(hass: HomeAssistant, aioclient_mock,
     await _ws(client, type="media_hub/browse", media_type="tv", decade=1970)
     q = asked("/discover/tv")
     assert "firstAirDateGte" not in q and q["firstAirDateLte"] == "1979-12-31"
+    # Nobody has voted yet for what is not out: no minimum rating there.
+    await _ws(client, type="media_hub/browse", media_type="movie", ranking="upcoming", min_rating=7)
+    q = asked("/discover/movies")
+    assert "voteAverageGte" not in q and "voteCountGte" not in q
     # Invalid values are refused.
     assert (await _ws(client, type="media_hub/browse", media_type="movie", decade=1995))["success"] is False
     assert (await _ws(client, type="media_hub/browse", media_type="movie", min_rating=9))["success"] is False
