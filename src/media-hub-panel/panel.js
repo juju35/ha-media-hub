@@ -138,7 +138,11 @@ export class MediaHubPanel extends HTMLElement {
   connectedCallback() {
     if (!this._fold && this.shadowRoot?.querySelector?.(".top")) this._attachFold();
     clearInterval(this._timer);
-    this._timer = setInterval(() => this._load(), 30000);
+    this._timer = setInterval(() => {
+      if (!document.hidden) this._load();
+    }, 30000);
+    this._onVis = this._onVis || (() => !document.hidden && this._load());
+    document.addEventListener("visibilitychange", this._onVis);
     this._onPop =
       this._onPop ||
       (() => {
@@ -154,6 +158,7 @@ export class MediaHubPanel extends HTMLElement {
     clearInterval(this._timer);
     clearTimeout(this._toastTimer);
     clearTimeout(this._searchTimer);
+    document.removeEventListener("visibilitychange", this._onVis);
     window.removeEventListener("popstate", this._onPop);
   }
 
@@ -183,10 +188,14 @@ export class MediaHubPanel extends HTMLElement {
 
   async _load() {
     if (!this._hass) return;
+    const seq = (this._loadSeq = (this._loadSeq || 0) + 1);
     try {
-      this._data = await this._hass.callWS({ type: "media_hub/state" });
+      const data = await this._hass.callWS({ type: "media_hub/state" });
+      if (this._loadSeq !== seq) return;
+      this._data = data;
       this._error = "";
     } catch (err) {
+      if (this._loadSeq !== seq) return;
       this._error = err?.message || String(err);
     }
     this._render(true);
@@ -580,7 +589,7 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "decline-no") {
       this._confirm = null;
       this._render();
-    } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player });
+    } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player })?.catch?.(() => {});
     else if (act === "requests-for") {
       this._draft.requests_for = el.dataset.value;
       this._render();
