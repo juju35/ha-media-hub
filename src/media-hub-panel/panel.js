@@ -149,6 +149,8 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    const wrapper = this.parentElement;
+    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
     if (!this._fold && this.shadowRoot?.querySelector?.(".top")) this._attachFold();
     clearInterval(this._timer);
     this._timer = setInterval(() => this._load(), 30000);
@@ -158,16 +160,28 @@ export class MediaHubPanel extends HTMLElement {
         const tab = new URLSearchParams(location.search).get("tab");
         if (this._tabs().includes(tab) && tab !== this._tab) this._setTab(tab, false);
       });
+    this._onEsc =
+      this._onEsc ||
+      ((ev) => {
+        if (ev.key === "Escape" && this._detail) {
+          this._detail = this._detail.back || null;
+          this._render();
+        }
+      });
     window.addEventListener("popstate", this._onPop);
+    window.addEventListener("keydown", this._onEsc);
   }
 
   disconnectedCallback() {
     this._fold?.detach();
     this._fold = null;
+    this._tabRO?.disconnect();
+    this._tabRO = null;
     clearInterval(this._timer);
     clearTimeout(this._toastTimer);
     clearTimeout(this._searchTimer);
     window.removeEventListener("popstate", this._onPop);
+    window.removeEventListener("keydown", this._onEsc);
   }
 
   _lang() {
@@ -461,11 +475,6 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _key(ev) {
-    if (ev.key === "Escape" && this._detail) {
-      this._detail = this._detail.back || null;
-      this._render();
-      return;
-    }
     if (!ev.target?.classList?.contains("tab")) return;
     const tabs = this._tabs();
     const i = tabs.indexOf(this._tab);
@@ -753,7 +762,11 @@ export class MediaHubPanel extends HTMLElement {
         nav.classList.toggle("fade-end", more > 1 && nav.scrollLeft < more - 1);
       };
       nav.addEventListener("scroll", nav._mhEdges, { passive: true });
-      if (window.ResizeObserver) new ResizeObserver(nav._mhEdges).observe(nav);
+      if (window.ResizeObserver) {
+        this._tabRO?.disconnect();
+        this._tabRO = new ResizeObserver(nav._mhEdges);
+        this._tabRO.observe(nav);
+      }
     }
     const on = nav.querySelector(".tab.on");
     if (on && this._centered !== this._tab) {
@@ -1208,15 +1221,5 @@ export class MediaHubPanel extends HTMLElement {
   }
 }
 
-// Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style:
-// make it transparent, so the page background a theme sets (ha-panel-background) shows behind the panel.
-{
-  const connected = MediaHubPanel.prototype.connectedCallback;
-  MediaHubPanel.prototype.connectedCallback = function (...args) {
-    const wrapper = this.parentElement;
-    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
-    return connected?.apply(this, args);
-  };
-}
 MediaHubPanel.version = MEDIA_HUB_PANEL_VERSION;
 if (!customElements.get("media-hub-panel")) customElements.define("media-hub-panel", MediaHubPanel);
