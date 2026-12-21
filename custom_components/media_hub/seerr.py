@@ -30,6 +30,7 @@ from .const import (
     SEARCH_MAX,
 )
 
+DETAILS_CONCURRENCY = 8
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 
 
@@ -202,6 +203,8 @@ class SeerrClient:
         self._key = api_key
         self._ssl = None if verify_ssl else False
         self._cache: OrderedDict[str, tuple[float, Any]] = OrderedDict()
+        self._sem = asyncio.Semaphore(DETAILS_CONCURRENCY)
+        self._inflight: dict[str, asyncio.Task[Any]] = {}
 
     async def _call(self, method: str, path: str, *, params: dict[str, Any] | None = None, json: Any = None) -> Any:
         try:
@@ -231,8 +234,16 @@ class SeerrClient:
         if hit and now - hit[0] < ttl:
             self._cache.move_to_end(key)
             return hit[1]
-        value = await fetch()
-        self._cache[key] = (now, value)
+        if (pending := self._inflight.get(key)) is not None:
+            return await asyncio.shield(pending)
+        task = asyncio.ensure_future(fetch())
+        self._inflight[key] = task
+        try:
+            value = await asyncio.shield(task)
+        finally:
+            if self._inflight.get(key) is task:
+                self._inflight.pop(key, None)
+        self._cache[key] = (time.monotonic(), value)
         self._cache.move_to_end(key)
         while len(self._cache) > DETAILS_CACHE_SIZE:
             self._cache.popitem(last=False)
@@ -278,7 +289,8 @@ class SeerrClient:
         lang = lang_of(language)
 
         async def fetch() -> dict[str, Any]:
-            data = await self._call("GET", f"/{media_type}/{int(tmdb_id)}", params={"language": lang})
+            async with self._sem:
+                data = await self._call("GET", f"/{media_type}/{int(tmdb_id)}", params={"language": lang})
             return details_of(media_type, data or {})
 
         return await self._cached(f"details:{media_type}:{int(tmdb_id)}:{lang}", DETAILS_TTL, fetch)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -94,3 +96,12 @@ def test_available_media_links() -> None:
     assert details(status=3, mediaUrl=url)["media_url"] is None
     for invalid in ("javascript:void(0)", "http://", "https://user:pass@example.org", "https://["):
         assert details(status=5, mediaUrl=invalid)["media_url"] is None
+
+
+async def test_cache_coalesces_concurrent_details(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    client = SeerrClient(async_get_clientsession(hass), URL, "secret")
+    first, second = await asyncio.gather(client.details("movie", 603), client.details("movie", 603))
+    assert first == second
+    movie_calls = [c for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == "/api/v1/movie/603"]
+    assert len(movie_calls) == 1
