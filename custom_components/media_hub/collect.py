@@ -115,9 +115,6 @@ def _session(state: State, platform: str) -> dict[str, Any]:
     if isinstance(duration, int | float) and duration > 0 and isinstance(position, int | float):
         progress = round(min(100.0, max(0.0, position / duration * 100)), 1)
         remaining = max(0, round((duration - position) / 60))
-    volume = None
-    if features & int(MediaPlayerEntityFeature.VOLUME_SET) and isinstance(a.get("volume_level"), int | float):
-        volume = round(max(0.0, min(1.0, float(a["volume_level"]))) * 100)
     season, episode = a.get("media_season"), a.get("media_episode")
     return {
         "player": state.entity_id,
@@ -137,7 +134,6 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         "controls": bool(features & int(MediaPlayerEntityFeature.PAUSE)),
         "can_stop": bool(features & int(MediaPlayerEntityFeature.STOP)),
         "can_next": bool(features & int(MediaPlayerEntityFeature.NEXT_TRACK)),
-        "volume": volume,
     }
 
 
@@ -442,36 +438,44 @@ async def upcoming(hass: HomeAssistant, days: int) -> list[dict[str, Any]]:
     return out
 
 
+def downloader_control(entry: er.RegistryEntry | None) -> str | None:
+    """What an entity does to its whole download client: "pause", "resume" or "speed_limit" (None: nothing here)."""
+    if entry is None:
+        return None
+    if entry.platform == "sabnzbd" and entry.domain == "button" and entry.translation_key in ("pause", "resume"):
+        return entry.translation_key
+    if entry.platform in ("qbittorrent", "transmission") and entry.domain == "switch":
+        return "speed_limit" if re.search(r"alternative_speed|turtle_mode", _key(entry)) else None
+    return None
+
+
+def sabnzbd_status(hass: HomeAssistant, config_entry_id: str | None) -> State | None:
+    """The state of a SABnzbd's status sensor ("Paused", "Downloading"…)."""
+    for entry in _entities(hass, ("sabnzbd",), "sensor"):
+        if entry.config_entry_id == config_entry_id and entry.translation_key == "status":
+            return hass.states.get(entry.entity_id)
+    return None
+
+
 def _download_controls(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """Global downloader controls backed by Home Assistant services or switches."""
+    """The controls of a whole download client: SABnzbd's pause / resume buttons, the torrent clients' speed limit."""
     controls: list[dict[str, Any]] = []
-    if (
-        _loaded(hass, "sabnzbd")
-        and hass.services.has_service("sabnzbd", "pause")
-        and hass.services.has_service("sabnzbd", "resume")
-    ):
-        paused = False
-        for entry in _entities(hass, ("sabnzbd",), "sensor"):
-            if "status" in _key(entry):
-                state = hass.states.get(entry.entity_id)
-                if state and str(state.state).lower() == "paused":
-                    paused = True
-                    break
-        controls.append({"app": "sabnzbd", "kind": "pause", "state": "paused" if paused else "active"})
-    for entry in _entities(hass, ("qbittorrent", "transmission"), "switch"):
-        if not re.search(r"alternative_speed|turtle_mode", _key(entry)):
+    for entry in _entities(hass, ("sabnzbd", "qbittorrent", "transmission")):
+        kind = downloader_control(entry)
+        state = hass.states.get(entry.entity_id) if kind else None
+        if kind is None or state is None or state.state == STATE_UNAVAILABLE:
             continue
-        state = hass.states.get(entry.entity_id)
-        if state is None or state.state in _BAD:
+        if kind == "speed_limit":
+            if state.state not in _BAD:
+                controls.append(
+                    {"app": entry.platform, "kind": kind, "entity_id": entry.entity_id, "on": state.state == "on"}
+                )
             continue
-        controls.append(
-            {
-                "app": entry.platform,
-                "kind": "speed_limit",
-                "entity_id": entry.entity_id,
-                "state": "on" if state.state == "on" else "off",
-            }
-        )
+        # One button at a time: Resume while the client is paused, else Pause (a button never pressed is "unknown").
+        status = sabnzbd_status(hass, entry.config_entry_id)
+        paused = status is not None and status.state.lower() == "paused"
+        if (kind == "resume") == paused:
+            controls.append({"app": entry.platform, "kind": kind, "entity_id": entry.entity_id, "on": paused})
     return controls
 
 

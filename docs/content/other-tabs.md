@@ -17,6 +17,8 @@ What Sonarr, Radarr and Lidarr expect in the next days (14 by default). **Month*
 
 Dimmed dates are outside the available period. In **Month**, weeks outside this period take less space on large screens. Each day shows up to two posters and a count of additional releases. The calendar reuses artwork from requests and Home, then looks up missing film and series posters through Seerr when configured. An icon and a short title stand in for missing or ambiguous artwork.
 
+Tap a film or a series to open its page, when Media Hub knows for sure which title it is.
+
 ![The Calendar tab](shot:panel-calendar|700)
 
 ## Downloads
@@ -25,11 +27,14 @@ At the top, each client's **Download speed**. Below, each item with its app, its
 
 ![The Downloads tab](shot:panel-downloads|700)
 
-The administrators can **Pause** and **Resume** a Transmission transfer.
+The administrators can **Pause** and **Resume** a Transmission transfer, or SABnzbd as a whole, and turn the **Speed limit** of qBittorrent and Transmission on or off.
+
+> [!EXAMPLE]
+> A video call in the evening: tap **qBittorrent · Speed limit**, and tap it again afterwards.
 
 ### Recent history
 
-Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finished lately: the last 50 jobs, by day, each with its time, size and a **Completed** or **Failed** tag. A failed job shows its reason; the **N failed** pill next to the title counts them. The first 10 show, **Show more** opens the rest.
+Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finished lately: the last 50 jobs, by day, each with its time, size and a **Completed** or **Failed** tag. A failed job shows its reason; the **N failed** button next to the title counts them, and shows only those. The first 10 show, **Show more** opens the rest.
 
 > [!EXAMPLE]
 > Last night, *Glass Garden* failed in NZBGet: it shows under **Yesterday** with **Failed** and *FAILURE/PAR*, and the title reads **1 failed**.
@@ -39,7 +44,7 @@ Administrators also see, under the queue, what **SABnzbd** and **NZBGet** finish
 
 ## Server
 
-- Four counters: **Streams**, **Pending requests**, **Downloading**, **Free space**.
+- Four counters: **Streams**, **Pending requests**, **Downloading**, **Free space**. Tap **Pending requests** or **Downloading** to open its tab.
 - **Streams**: who watches or listens to what (with artist and album for music), and Tautulli's *direct play*, *direct stream* or *transcode* and bandwidth.
 - **Storage**: each folder's free space. A folder under the *low disk space* threshold shows in red with **Low space**.
 - **Libraries**: how many films, series and albums.

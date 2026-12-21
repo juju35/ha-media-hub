@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import re
 import time
 from datetime import timedelta
 from typing import Any
@@ -800,25 +799,21 @@ class MediaHub:
         )
         await self.async_refresh()
 
-    async def downloader_control(self, action: str, entity_id: str | None = None) -> None:
-        """Pause/resume SABnzbd or toggle an alternative speed limit switch on qBittorrent/Transmission."""
-        if action in ("sabnzbd_pause", "sabnzbd_resume"):
-            service = "pause" if action == "sabnzbd_pause" else "resume"
-            if not self.hass.services.has_service("sabnzbd", service):
-                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
-            await self.hass.services.async_call("sabnzbd", service, {}, blocking=True)
-        elif action == "toggle_speed":
-            entry = er.async_get(self.hass).async_get(entity_id) if entity_id else None
-            if (
-                entry is None
-                or entry.domain != "switch"
-                or entry.platform not in ("qbittorrent", "transmission")
-                or not re.search(r"alternative_speed|turtle_mode", collect._key(entry))
-            ):
-                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
-            await self.hass.services.async_call("switch", "toggle", {"entity_id": entry.entity_id}, blocking=True)
-        else:
+    async def downloader_control(self, entity_id: str) -> None:
+        """Press SABnzbd's pause or resume button, or toggle a torrent client's alternative speed limit."""
+        entry = er.async_get(self.hass).async_get(entity_id)
+        kind = collect.downloader_control(entry)
+        if entry is None or kind is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_torrent_control")
+        call = self.hass.services.async_call
+        if kind == "speed_limit":
+            await call("switch", "toggle", {"entity_id": entry.entity_id}, blocking=True)
+        else:
+            await call("button", "press", {"entity_id": entry.entity_id}, blocking=True)
+            # SABnzbd's own read comes later: ask for it now, so that the panel shows the new state.
+            status = collect.sabnzbd_status(self.hass, entry.config_entry_id)
+            if status is not None and self.hass.services.has_service("homeassistant", "update_entity"):
+                await call("homeassistant", "update_entity", {"entity_id": status.entity_id}, blocking=True)
         await self.async_refresh()
 
     async def moderate(self, request_id: int, approve: bool) -> None:

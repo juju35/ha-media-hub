@@ -499,13 +499,12 @@ async def ws_torrent(hass, connection, msg, hub) -> None:
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/downloader_control",
-        vol.Required("action"): vol.In(("sabnzbd_pause", "sabnzbd_resume", "toggle_speed")),
-        vol.Optional("entity_id"): str,
+        vol.Required("entity_id"): str,
     }
 )
 @websocket_api.async_response
 @_with_hub
 async def ws_downloader_control(hass, connection, msg, hub) -> None:
     """Pause/resume SABnzbd or toggle a torrent client's alternative speed limit."""
-    await hub.downloader_control(msg["action"], msg.get("entity_id"))
+    await hub.downloader_control(msg["entity_id"])
     connection.send_result(msg["id"], {"done": True})

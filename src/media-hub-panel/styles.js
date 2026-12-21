@@ -106,8 +106,6 @@ export var MHP_STYLES = `
   .disk .prog.full > span { background: var(--bad); }
   .session.paused .prog > span { background: var(--idle); }
   .session-ctl { flex: none; display: flex; align-items: center; gap: 6px; }
-  .vol { width: 72px; accent-color: var(--accent); cursor: pointer; }
-  @media (max-width: 600px) { .vol { display: none; } }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .nm { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub, .cell { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

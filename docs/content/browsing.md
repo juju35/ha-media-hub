@@ -12,7 +12,7 @@ subtitle: Find something to watch — carousels, search, genres and people.
 
 From top to bottom:
 
-- **Now playing**: what the TVs, tablets and speakers play right now (with the artist and album for music), and **play / pause**.
+- **Now playing**: what the TVs, tablets and speakers play right now (with the artist and album for music), the time left, and **play / pause**, **stop** and **next** when the player has them.
 - **All / Films / Series**, the ranking, **Available only** and **Filters**: browse the catalogue (below).
 - The carousels: **Recently added** (what arrived on the server), **Trending**, **Popular films**, **Popular series**, **Coming to cinemas**. Arrows on a computer, a swipe on a phone.
 
@@ -25,7 +25,7 @@ Type in **Search films and series**: the results come as you type. Clear the bar
 ![Searching](shot:panel-search|700)
 
 > [!TIP]
-> On another tab, the magnifier at the top brings you back to Home with the cursor in the search bar.
+> On another tab, the magnifier at the top — or the **/** key — brings you back to Home with the cursor in the search bar.
 
 ## Browse films and series
 
@@ -66,7 +66,7 @@ Tap a poster: its page opens on the side with the year, runtime, **age rating** 
 
 ## A person's page
 
-Their photo, biography and the titles they are **known for**, each with the role they played. **Back** returns to the title you came from.
+Their photo, biography (tap it to read it whole) and the titles they are **known for**, each with the role they played. **Back** returns to the title you came from.
 
 ![A person's page](shot:panel-person|700)
 

@@ -586,9 +586,7 @@ export class MediaHubPanel extends HTMLElement {
   _change(ev) {
     const el = ev.target;
     const d = this._detail;
-    if (el.dataset?.vol) {
-      this._hass.callService("media_player", "volume_set", { entity_id: el.dataset.vol, volume_level: Number(el.value) / 100 });
-    } else if (el.dataset?.playerTarget && d) {
+    if (el.dataset?.playerTarget && d) {
       d.player = el.value;
       this._render();
     } else if (el.dataset?.season && d) {
@@ -797,10 +795,9 @@ export class MediaHubPanel extends HTMLElement {
       const start = el.dataset.start === "true";
       this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
     } else if (act === "dl-control") {
-      const msg = { type: "media_hub/downloader_control", action: el.dataset.action };
-      if (el.dataset.entity) msg.entity_id = el.dataset.entity;
-      const done = el.dataset.action === "sabnzbd_pause" ? t.paused_ok : el.dataset.action === "sabnzbd_resume" ? t.resumed_ok : "";
-      this._ws(msg, `dl:${el.dataset.entity || el.dataset.action}`, done);
+      const id = el.dataset.entity;
+      const done = el.dataset.kind === "pause" ? t.paused_ok : el.dataset.kind === "resume" ? t.resumed_ok : "";
+      this._ws({ type: "media_hub/downloader_control", entity_id: id }, `dl:${id}`, done).then((r) => r && this._load());
     } else if (act === "notify-set") {
       this._draft.notify_requester = el.dataset.on === "true";
       this._render();
@@ -1013,7 +1010,6 @@ export class MediaHubPanel extends HTMLElement {
       s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : "",
       s.can_stop ? `<button type="button" class="round sm" data-act="stop-media" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.stop)}" title="${mhpEsc(t.stop)}">${mhpIcon("stop")}</button>` : "",
       s.can_next ? `<button type="button" class="round sm" data-act="next-track" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.next_track)}" title="${mhpEsc(t.next_track)}">${mhpIcon("skip")}</button>` : "",
-      s.volume != null ? `<input type="range" class="vol" min="0" max="100" step="1" data-vol="${mhpEsc(s.player)}" value="${mhpEsc(s.volume)}" aria-label="${mhpEsc(s.device)}">` : "",
     ].join("");
     return `<div class="session${s.paused ? " paused" : ""}">
       <span class="dot-art" style="--a:${a};--b:${b}"><span class="initial">${mhpEsc((s.title || "?").slice(0, 1))}</span>${pic ? `<img src="${mhpEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}</span>
@@ -1131,14 +1127,9 @@ export class MediaHubPanel extends HTMLElement {
       this._admin() && dl.controls?.length
         ? `<div class="chips">${dl.controls
             .map((c) => {
-              const app = MHP_APPS[c.app] || c.app;
-              if (c.kind === "pause") {
-                const paused = c.state === "paused";
-                const action = paused ? "sabnzbd_resume" : "sabnzbd_pause";
-                return `<button type="button" class="chip${paused ? " on" : ""}" data-act="dl-control" data-action="${action}"${this._busy.has(`dl:${action}`) ? " disabled" : ""}>${mhpIcon(paused ? "play" : "pause")}${mhpEsc(`${app} · ${paused ? t.resume : t.pause}`)}</button>`;
-              }
-              const on = c.state === "on";
-              return `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-act="dl-control" data-action="toggle_speed" data-entity="${mhpEsc(c.entity_id)}"${this._busy.has(`dl:${c.entity_id}`) ? " disabled" : ""}>${mhpIcon("speed")}${mhpEsc(`${app} · ${t.speed_limit}`)}</button>`;
+              const icon = c.kind === "speed_limit" ? "speed" : c.kind === "resume" ? "play" : "pause";
+              const pressed = c.kind === "speed_limit" ? ` aria-pressed="${!!c.on}"` : "";
+              return `<button type="button" class="chip${c.on ? " on" : ""}"${pressed} data-act="dl-control" data-kind="${mhpEsc(c.kind)}" data-entity="${mhpEsc(c.entity_id)}"${this._busy.has(`dl:${c.entity_id}`) ? " disabled" : ""}>${mhpIcon(icon)}${mhpEsc(`${MHP_APPS[c.app] || c.app} · ${t[c.kind]}`)}</button>`;
             })
             .join("")}</div>`
         : "";
