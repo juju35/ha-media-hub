@@ -117,3 +117,36 @@ async def test_browse_rankings(hass: HomeAssistant, aioclient_mock, hass_ws_clie
     assert query["timeWindow"] == "week" and query["mediaType"] == "tv" and "genre" not in query
     # An unknown ranking is refused.
     assert (await _ws(client, type="media_hub/browse", media_type="movie", ranking="best"))["success"] is False
+
+
+async def test_browse_decade_and_min_rating(hass: HomeAssistant, aioclient_mock, hass_ws_client) -> None:
+    movies = {"results": [MOVIE], "totalPages": 1}
+    tv = {"results": [SERIES], "totalPages": 1}
+    mock_seerr(aioclient_mock, **{"/discover/movies": movies, "/discover/tv": tv})
+    await setup_hub(hass)
+    client = await hass_ws_client(hass)
+
+    def asked(path: str) -> dict:
+        urls = [c[1] for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == f"/api/v1{path}"]
+        return dict(urls[-1].query)
+
+    # 1990s movies with rating >= 7 (default min vote count 20).
+    res = await _ws(client, type="media_hub/browse", media_type="movie", decade=1990, min_rating=7)
+    assert res["success"]
+    q = asked("/discover/movies")
+    assert q["primaryReleaseDateGte"] == "1990-01-01" and q["primaryReleaseDateLte"] == "1999-12-31"
+    assert q["voteAverageGte"] == "7" and q["voteCountGte"] == "20"
+    # Rated ranking keeps its higher voteCountGte (100).
+    await _ws(client, type="media_hub/browse", media_type="movie", ranking="rated", min_rating=8)
+    q = asked("/discover/movies")
+    assert q["voteAverageGte"] == "8" and q["voteCountGte"] == "100"
+    # TV uses firstAirDate; 2020 has no upper bound; 1970 has no lower bound.
+    await _ws(client, type="media_hub/browse", media_type="tv", decade=2020)
+    q = asked("/discover/tv")
+    assert q["firstAirDateGte"] == "2020-01-01" and "firstAirDateLte" not in q
+    await _ws(client, type="media_hub/browse", media_type="tv", decade=1970)
+    q = asked("/discover/tv")
+    assert "firstAirDateGte" not in q and q["firstAirDateLte"] == "1979-12-31"
+    # Invalid values are refused.
+    assert (await _ws(client, type="media_hub/browse", media_type="movie", decade=1995))["success"] is False
+    assert (await _ws(client, type="media_hub/browse", media_type="movie", min_rating=9))["success"] is False

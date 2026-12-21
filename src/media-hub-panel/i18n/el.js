@@ -211,4 +211,10 @@ export default {
   history_failed: "Απέτυχαν: {n}",
   show_more: "Εμφάνιση περισσότερων ({n})",
   history_error: "Δεν ήταν δυνατή η ανάγνωση του ιστορικού ({apps}).",
+  decade: "Δεκαετία",
+  all_decades: "Όλες οι δεκαετίες",
+  min_rating: "Ελάχιστη βαθμολογία",
+  all_ratings: "Κάθε βαθμολογία",
+  surprise: "Έκπληξέ με",
+  surprise_none: "Δεν υπάρχουν διαθέσιμοι τίτλοι για επιλογή",
 };

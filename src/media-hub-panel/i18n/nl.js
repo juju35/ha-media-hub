@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} mislukt",
   show_more: "Meer tonen ({n})",
   history_error: "De geschiedenis van {apps} kon niet worden gelezen.",
+  decade: "Decennium",
+  all_decades: "Alle decennia",
+  min_rating: "Minimumscore",
+  all_ratings: "Alle scores",
+  surprise: "Verras me",
+  surprise_none: "Geen beschikbare titel om uit te kiezen",
 };

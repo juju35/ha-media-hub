@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} failed",
   show_more: "Show more ({n})",
   history_error: "The history of {apps} could not be read.",
+  decade: "Decade",
+  all_decades: "All decades",
+  min_rating: "Minimum rating",
+  all_ratings: "Any rating",
+  surprise: "Surprise me",
+  surprise_none: "No available title to pick from",
 };

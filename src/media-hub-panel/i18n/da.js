@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} mislykkedes",
   show_more: "Vis flere ({n})",
   history_error: "Historikken for {apps} kunne ikke læses.",
+  decade: "Årti",
+  all_decades: "Alle årtier",
+  min_rating: "Minimumsvurdering",
+  all_ratings: "Alle vurderinger",
+  surprise: "Overrask mig",
+  surprise_none: "Ingen tilgængelige titler at vælge imellem",
 };

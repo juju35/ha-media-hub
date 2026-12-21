@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} eșuate",
   show_more: "Afișează mai mult ({n})",
   history_error: "Istoricul {apps} nu a putut fi citit.",
+  decade: "Deceniu",
+  all_decades: "Toate deceniile",
+  min_rating: "Scor minim",
+  all_ratings: "Orice scor",
+  surprise: "Surprinde-mă",
+  surprise_none: "Niciun titlu disponibil de ales",
 };

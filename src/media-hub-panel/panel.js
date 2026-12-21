@@ -97,7 +97,7 @@ export class MediaHubPanel extends HTMLElement {
     this._confirmDel = null;
     this._issueFilter = "open";
     // Home's browse bar: films or series, a genre and/or a platform, the pages read so far.
-    this._browse = { kind: "movie", ranking: "popular", genre: "", provider: "", page: 1, items: null, more: false, filters: {} };
+    this._browse = { kind: "movie", ranking: "popular", genre: "", provider: "", decade: "", min_rating: "", page: 1, items: null, more: false, filters: {} };
     this._tab = new URLSearchParams(location.search).get("tab") || "home";
     this._parts = new Map();
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
@@ -217,9 +217,26 @@ export class MediaHubPanel extends HTMLElement {
     this._render();
   }
 
+  _browseActive() {
+    const b = this._browse;
+    return Boolean(b.selected || b.genre || b.provider || b.decade || b.min_rating);
+  }
+
+  _browseMsg(page) {
+    const b = this._browse;
+    const msg = { type: "media_hub/browse", media_type: b.kind, ranking: b.ranking, page, language: this._lang() };
+    if (!mhxTrending(b.ranking)) {
+      if (b.genre) msg.genre = Number(b.genre);
+      if (b.provider) msg.provider = Number(b.provider);
+      if (b.decade && b.ranking !== "recent" && b.ranking !== "upcoming") msg.decade = Number(b.decade);
+      if (b.min_rating) msg.min_rating = Number(b.min_rating);
+    }
+    return msg;
+  }
+
   async _loadBrowse(more = false) {
     const b = this._browse;
-    if (!b.selected && !b.genre && !b.provider) {
+    if (!this._browseActive()) {
       b.asked = null;
       b.items = null;
       this._render();
@@ -229,12 +246,7 @@ export class MediaHubPanel extends HTMLElement {
     if (!more) b.items = null;
     b.loading = true;
     this._render();
-    const msg = { type: "media_hub/browse", media_type: b.kind, page: b.page, language: this._lang() };
-    msg.ranking = b.ranking;
-    if (!mhxTrending(b.ranking)) {
-      if (b.genre) msg.genre = Number(b.genre);
-      if (b.provider) msg.provider = Number(b.provider);
-    }
+    const msg = this._browseMsg(b.page);
     const ask = Symbol();
     b.asked = ask;
     try {
@@ -250,6 +262,41 @@ export class MediaHubPanel extends HTMLElement {
     }
     b.loading = false;
     this._render();
+  }
+
+  async _surprise() {
+    const b = this._browse;
+    const t = this._t();
+    let pool = [];
+    if (this._browseActive()) {
+      pool = b.items || [];
+      if (!pool.length && !b.loading) {
+        try {
+          const r = await this._hass.callWS(this._browseMsg(1));
+          pool = r?.results || [];
+        } catch (_err) {
+          pool = [];
+        }
+      }
+    } else if (this._rows) {
+      const seen = new Set();
+      for (const items of Object.values(this._rows)) {
+        for (const item of items || []) {
+          const key = `${item.type}:${item.id}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            pool.push(item);
+          }
+        }
+      }
+    }
+    const avail = pool.filter((i) => i.status === "available" && i.id);
+    if (!avail.length) {
+      this._toastShow(t.surprise_none);
+      return;
+    }
+    const pick = avail[Math.floor(Math.random() * avail.length)];
+    this._open(pick.type, pick.id);
   }
 
   async _loadHome() {
@@ -627,12 +674,14 @@ export class MediaHubPanel extends HTMLElement {
       b.filtersOpen = !b.filtersOpen;
       this._render();
     } else if (act === "browse-remove") {
-      if (el.dataset.filter === "genre" || el.dataset.filter === "provider") {
+      if (["genre", "provider", "decade", "min_rating"].includes(el.dataset.filter)) {
         b[el.dataset.filter] = "";
         this._loadBrowse();
       }
+    } else if (act === "browse-surprise") {
+      this._surprise();
     } else if (act === "browse-clear") {
-      Object.assign(b, { kind: "movie", selected: false, available: false, filtersOpen: false, ranking: "popular", genre: "", provider: "", items: null, asked: null, loading: false });
+      Object.assign(b, { kind: "movie", selected: false, available: false, filtersOpen: false, ranking: "popular", genre: "", provider: "", decade: "", min_rating: "", items: null, asked: null, loading: false });
       this._render();
       if (!b.filters[b.kind]) this._loadFilters();
     } else if (act === "browse-more") this._loadBrowse(true);
@@ -897,7 +946,7 @@ export class MediaHubPanel extends HTMLElement {
         : items.length
           ? `<h2>${mhpEsc(mhpFill(t.results_for, { q: r.query }))}</h2><div class="grid">${items.map((i) => this._poster(i, t)).join("")}</div>`
           : `<div class="empty">${mhpEsc(r.error || mhpFill(t.search_none, { q: r.query }))}</div>`;
-    } else if (this._browse.selected || this._browse.genre || this._browse.provider) {
+    } else if (this._browseActive()) {
       content = `${mhxBrowseBar(this, t)}${mhxBrowseResults(this, t)}`;
     } else {
       const rows = this._rows;
