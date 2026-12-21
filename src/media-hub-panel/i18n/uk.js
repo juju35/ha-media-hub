@@ -217,4 +217,7 @@ export default {
   all_ratings: "Будь-який рейтинг",
   surprise: "Здивуй мене",
   surprise_none: "Немає доступних назв для вибору",
+  stop: "Зупинити",
+  next_track: "Наступний трек",
+  speed_limit: "Обмеження швидкості",
 };

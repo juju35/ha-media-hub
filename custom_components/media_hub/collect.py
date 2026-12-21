@@ -109,9 +109,15 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         stamp = at if not isinstance(at, str) else dt_util.parse_datetime(at)
         if stamp is not None:
             position = float(position) + max(0.0, (dt_util.utcnow() - stamp).total_seconds())
+    features = int(a.get("supported_features") or 0)
     progress = None
+    remaining = None
     if isinstance(duration, int | float) and duration > 0 and isinstance(position, int | float):
         progress = round(min(100.0, max(0.0, position / duration * 100)), 1)
+        remaining = max(0, round((duration - position) / 60))
+    volume = None
+    if features & int(MediaPlayerEntityFeature.VOLUME_SET) and isinstance(a.get("volume_level"), int | float):
+        volume = round(max(0.0, min(1.0, float(a["volume_level"]))) * 100)
     season, episode = a.get("media_season"), a.get("media_episode")
     return {
         "player": state.entity_id,
@@ -126,8 +132,12 @@ def _session(state: State, platform: str) -> dict[str, Any]:
         "device": a.get("friendly_name") or state.entity_id,
         "paused": state.state == "paused",
         "progress": progress,
+        "remaining": remaining,
         "picture": a.get("entity_picture"),
-        "controls": bool(int(a.get("supported_features") or 0) & MediaPlayerEntityFeature.PAUSE),
+        "controls": bool(features & int(MediaPlayerEntityFeature.PAUSE)),
+        "can_stop": bool(features & int(MediaPlayerEntityFeature.STOP)),
+        "can_next": bool(features & int(MediaPlayerEntityFeature.NEXT_TRACK)),
+        "volume": volume,
     }
 
 
@@ -432,6 +442,39 @@ async def upcoming(hass: HomeAssistant, days: int) -> list[dict[str, Any]]:
     return out
 
 
+def _download_controls(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Global downloader controls backed by Home Assistant services or switches."""
+    controls: list[dict[str, Any]] = []
+    if (
+        _loaded(hass, "sabnzbd")
+        and hass.services.has_service("sabnzbd", "pause")
+        and hass.services.has_service("sabnzbd", "resume")
+    ):
+        paused = False
+        for entry in _entities(hass, ("sabnzbd",), "sensor"):
+            if "status" in _key(entry):
+                state = hass.states.get(entry.entity_id)
+                if state and str(state.state).lower() == "paused":
+                    paused = True
+                    break
+        controls.append({"app": "sabnzbd", "kind": "pause", "state": "paused" if paused else "active"})
+    for entry in _entities(hass, ("qbittorrent", "transmission"), "switch"):
+        if not re.search(r"alternative_speed|turtle_mode", _key(entry)):
+            continue
+        state = hass.states.get(entry.entity_id)
+        if state is None or state.state in _BAD:
+            continue
+        controls.append(
+            {
+                "app": entry.platform,
+                "kind": "speed_limit",
+                "entity_id": entry.entity_id,
+                "state": "on" if state.state == "on" else "off",
+            }
+        )
+    return controls
+
+
 async def downloads(hass: HomeAssistant) -> dict[str, Any]:
     """The download queue of the *arr apps and the active transfers of the download clients, with the speeds."""
     items: list[dict[str, Any]] = []
@@ -474,7 +517,7 @@ async def downloads(hass: HomeAssistant) -> dict[str, Any]:
             queued.append({"app": entry.platform, "count": int(value)})
     # The furthest first, then the ones without a progress.
     items.sort(key=lambda i: (i["progress"] is None, -(i["progress"] or 0), i["title"]))
-    return {"items": items, "speeds": speeds, "counts": queued}
+    return {"items": items, "speeds": speeds, "counts": queued, "controls": _download_controls(hass)}
 
 
 # ── Server: disks, libraries, services ─────────────────────────────────────────

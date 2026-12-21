@@ -217,4 +217,7 @@ export default {
   all_ratings: "Alle scores",
   surprise: "Verras me",
   surprise_none: "Geen beschikbare titel om uit te kiezen",
+  stop: "Stoppen",
+  next_track: "Volgend nummer",
+  speed_limit: "Snelheidslimiet",
 };

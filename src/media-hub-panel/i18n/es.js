@@ -217,4 +217,7 @@ export default {
   all_ratings: "Cualquier valoración",
   surprise: "Sorpréndeme",
   surprise_none: "No hay títulos disponibles para elegir",
+  stop: "Detener",
+  next_track: "Siguiente pista",
+  speed_limit: "Límite de velocidad",
 };

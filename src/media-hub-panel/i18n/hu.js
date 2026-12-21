@@ -217,4 +217,7 @@ export default {
   all_ratings: "Bármilyen értékelés",
   surprise: "Lepj meg",
   surprise_none: "Nincs elérhető cím a választáshoz",
+  stop: "Leállítás",
+  next_track: "Következő szám",
+  speed_limit: "Sebességkorlát",
 };

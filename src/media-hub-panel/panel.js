@@ -586,7 +586,9 @@ export class MediaHubPanel extends HTMLElement {
   _change(ev) {
     const el = ev.target;
     const d = this._detail;
-    if (el.dataset?.playerTarget && d) {
+    if (el.dataset?.vol) {
+      this._hass.callService("media_player", "volume_set", { entity_id: el.dataset.vol, volume_level: Number(el.value) / 100 });
+    } else if (el.dataset?.playerTarget && d) {
       d.player = el.value;
       this._render();
     } else if (el.dataset?.season && d) {
@@ -701,6 +703,8 @@ export class MediaHubPanel extends HTMLElement {
       this._confirm = null;
       this._render();
     } else if (act === "playpause") this._hass.callService("media_player", "media_play_pause", { entity_id: el.dataset.player })?.catch?.(() => {});
+    else if (act === "stop-media") this._hass.callService("media_player", "media_stop", { entity_id: el.dataset.player })?.catch?.(() => {});
+    else if (act === "next-track") this._hass.callService("media_player", "media_next_track", { entity_id: el.dataset.player })?.catch?.(() => {});
     else if (act === "requests-for") {
       this._draft.requests_for = el.dataset.value;
       this._render();
@@ -792,6 +796,11 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "torrent") {
       const start = el.dataset.start === "true";
       this._ws({ type: "media_hub/torrent", entry_id: el.dataset.entry, torrent_id: Number(el.dataset.id), start }, `torrent:${el.dataset.id}`, start ? t.resumed_ok : t.paused_ok);
+    } else if (act === "dl-control") {
+      const msg = { type: "media_hub/downloader_control", action: el.dataset.action };
+      if (el.dataset.entity) msg.entity_id = el.dataset.entity;
+      const done = el.dataset.action === "sabnzbd_pause" ? t.paused_ok : el.dataset.action === "sabnzbd_resume" ? t.resumed_ok : "";
+      this._ws(msg, `dl:${el.dataset.entity || el.dataset.action}`, done);
     } else if (act === "notify-set") {
       this._draft.notify_requester = el.dataset.on === "true";
       this._render();
@@ -995,14 +1004,21 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _session(s, t) {
-    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device].filter(Boolean).join(" · ");
+    const left = s.remaining != null ? mhpFill(t.eta, { t: mhpFill(t.runtime_min, { n: s.remaining }) }) : "";
+    const sub = [s.season != null && s.number != null ? mhpEp(s.season, s.number) : "", s.episode, s.artist, s.album && s.album !== s.title ? s.album : "", s.device, left].filter(Boolean).join(" · ");
     const pct = s.progress == null ? "" : `<span class="prog"><span style="width:${Math.round(s.progress)}%"></span></span>`;
     const [a, b] = mhpHue(s.title || "");
     const pic = mhpSafeUrl(s.picture);
+    const btns = [
+      s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : "",
+      s.can_stop ? `<button type="button" class="round sm" data-act="stop-media" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.stop)}" title="${mhpEsc(t.stop)}">${mhpIcon("stop")}</button>` : "",
+      s.can_next ? `<button type="button" class="round sm" data-act="next-track" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.next_track)}" title="${mhpEsc(t.next_track)}">${mhpIcon("skip")}</button>` : "",
+      s.volume != null ? `<input type="range" class="vol" min="0" max="100" step="1" data-vol="${mhpEsc(s.player)}" value="${mhpEsc(s.volume)}" aria-label="${mhpEsc(s.device)}">` : "",
+    ].join("");
     return `<div class="session${s.paused ? " paused" : ""}">
       <span class="dot-art" style="--a:${a};--b:${b}"><span class="initial">${mhpEsc((s.title || "?").slice(0, 1))}</span>${pic ? `<img src="${mhpEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}</span>
       <span class="txt"><span class="nm">${mhpEsc(s.title)}</span><span class="sub">${mhpEsc(sub)}</span>${pct}</span>
-      ${s.controls ? `<button type="button" class="round sm" data-act="playpause" data-player="${mhpEsc(s.player)}" aria-label="${mhpEsc(t.play_pause)}" title="${mhpEsc(t.play_pause)}">${mhpIcon(s.paused ? "play" : "pause")}</button>` : s.paused ? `<span class="tag t-idle">${mhpEsc(t.paused)}</span>` : ""}
+      ${btns ? `<span class="session-ctl">${btns}</span>` : s.paused ? `<span class="tag t-idle">${mhpEsc(t.paused)}</span>` : ""}
     </div>`;
   }
 
@@ -1111,8 +1127,23 @@ export class MediaHubPanel extends HTMLElement {
           <span class="cell end">${i.paused ? mhpEsc(t.paused) : i.progress == null ? "" : `${Math.round(i.progress)} %`}</span>${ctl}</div>`;
       })
       .join("");
+    const ctls =
+      this._admin() && dl.controls?.length
+        ? `<div class="chips">${dl.controls
+            .map((c) => {
+              const app = MHP_APPS[c.app] || c.app;
+              if (c.kind === "pause") {
+                const paused = c.state === "paused";
+                const action = paused ? "sabnzbd_resume" : "sabnzbd_pause";
+                return `<button type="button" class="chip${paused ? " on" : ""}" data-act="dl-control" data-action="${action}"${this._busy.has(`dl:${action}`) ? " disabled" : ""}>${mhpIcon(paused ? "play" : "pause")}${mhpEsc(`${app} · ${paused ? t.resume : t.pause}`)}</button>`;
+              }
+              const on = c.state === "on";
+              return `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-act="dl-control" data-action="toggle_speed" data-entity="${mhpEsc(c.entity_id)}"${this._busy.has(`dl:${c.entity_id}`) ? " disabled" : ""}>${mhpIcon("speed")}${mhpEsc(`${app} · ${t.speed_limit}`)}</button>`;
+            })
+            .join("")}</div>`
+        : "";
     const queue = `<div class="list">${rows || `<div class="empty">${mhpEsc(t.no_downloads)}</div>`}</div>`;
-    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}${queue}${this._admin() ? this._history(d.history || {}, t, dark) : ""}`;
+    return `${speeds ? `<div class="tiles">${speeds}</div>` : ""}${ctls}${queue}${this._admin() ? this._history(d.history || {}, t, dark) : ""}`;
   }
 
   // The recent history of SABnzbd and NZBGet (administrators): grouped by day, the first MHP_HISTORY_FIRST, then
