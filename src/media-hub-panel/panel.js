@@ -9,9 +9,11 @@ import {
   MHP_TONES,
   MHP_USER_TABS,
   mhpBrand,
+  mhpBytes,
   mhpEp,
   mhpEsc,
   mhpFill,
+  mhpFolderLabel,
   mhpHue,
   mhpIcon,
   mhpImage,
@@ -63,17 +65,6 @@ const mhpByDay = (items) => {
 };
 // The download history's first rows; the rest behind "Show more".
 const MHP_HISTORY_FIRST = 10;
-// A size in bytes, in base 1024 (KiB / MiB / GiB with 2 / 1 / 0 decimals).
-const mhpBytes = (b) => {
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  let v = Number(b);
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u += 1;
-  }
-  return `${u === 0 ? Math.round(v) : v.toFixed(u === 1 ? 2 : u === 2 ? 1 : 0)} ${units[u]}`;
-};
 // A size: one decimal under 100, none above.
 const mhpSize = (v, unit) => (v == null ? "" : `${Number(v) < 100 ? Number(v).toFixed(1) : Math.round(Number(v))} ${unit || ""}`.trim());
 // Only same-origin relative paths or http(s) URLs for media player artwork.
@@ -1172,7 +1163,7 @@ export class MediaHubPanel extends HTMLElement {
         const sel = (k, label, items, val) => `<label class="field">${mhpEsc(label)}<select class="sel" data-pick="${k}"><option value="">${mhpEsc(t.default)}</option>${items.map((i) => `<option value="${mhpEsc(i.v)}"${String(val ?? "") === String(i.v) ? " selected" : ""}>${mhpEsc(i.l)}</option>`).join("")}</select></label>`;
         advanced = `<div class="block adv">${sel("server_id", t.server, o.servers.map((s) => ({ v: s.id, l: s.name + (s.is4k ? " (4K)" : "") })), pick.server_id)}
           ${sel("profile_id", t.quality, (server?.profiles || []).map((p) => ({ v: p.id, l: p.name })), pick.profile_id)}
-          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: f.path })), pick.root_folder)}
+          ${sel("root_folder", t.folder, (server?.folders || []).map((f) => ({ v: f.path, l: mhpFolderLabel(f, t) })), pick.root_folder)}
           <label class="check"><input type="checkbox" data-pick="is_4k"${pick.is_4k ? " checked" : ""}>${mhpEsc(t.request_4k)}</label></div>`;
       }
     }
