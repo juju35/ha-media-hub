@@ -185,6 +185,7 @@ export class MediaHubPanel extends HTMLElement {
     if (!this._hass) return;
     try {
       this._data = await this._hass.callWS({ type: "media_hub/state" });
+      this._done = {};
       this._error = "";
     } catch (err) {
       this._error = err?.message || String(err);
@@ -301,12 +302,12 @@ export class MediaHubPanel extends HTMLElement {
     }, 2500);
   }
 
-  async _ws(message, key, done) {
+  async _ws(message, key, done, mark = false) {
     if (key) this._busy.add(key);
     this._render();
     try {
       const result = await this._hass.callWS(message);
-      if (key) this._done[key] = done;
+      if (key && mark) this._done[key] = done;
       if (done) this._toastShow(done);
       return result;
     } catch (err) {
@@ -418,9 +419,9 @@ export class MediaHubPanel extends HTMLElement {
     const msg = { type: "media_hub/request", media_type: d.type, tmdb_id: d.id };
     if (d.type === "tv" && d.seasons?.length) msg.seasons = d.seasons;
     for (const [k, v] of Object.entries(d.pick || {})) if (v !== "" && v != null) msg[k] = v;
-    const ok = await this._ws(msg, `req:${d.type}:${d.id}`, t.requested_ok);
+    const ok = await this._ws(msg, `req:${d.type}:${d.id}`, t.requested_ok, true);
     if (ok && this._detail === d) {
-      d.data = { ...d.data, status: "pending" };
+      d.data = { ...d.data, status: ok.status || "pending" };
       this._render();
     }
   }
@@ -569,14 +570,14 @@ export class MediaHubPanel extends HTMLElement {
     else if (act === "filter") {
       this._filter = el.dataset.filter;
       this._render();
-    } else if (act === "approve") this._ws({ type: "media_hub/moderate", request_id: Number(el.dataset.id), approve: true }, `mod:${el.dataset.id}`, t.approved_ok);
+    } else if (act === "approve") this._ws({ type: "media_hub/moderate", request_id: Number(el.dataset.id), approve: true }, `mod:${el.dataset.id}`, t.approved_ok, true);
     else if (act === "decline") {
       this._confirm = Number(el.dataset.id);
       this._render();
     } else if (act === "decline-yes") {
       const id = this._confirm;
       this._confirm = null;
-      this._ws({ type: "media_hub/moderate", request_id: id, approve: false }, `mod:${id}`, t.declined_ok);
+      this._ws({ type: "media_hub/moderate", request_id: id, approve: false }, `mod:${id}`, t.declined_ok, true);
     } else if (act === "decline-no") {
       this._confirm = null;
       this._render();
@@ -643,7 +644,7 @@ export class MediaHubPanel extends HTMLElement {
     } else if (act === "delete-yes") {
       const id = this._confirmDel;
       this._confirmDel = null;
-      this._ws({ type: "media_hub/manage", request_id: id, action: "delete" }, `mod:${id}`, t.deleted_ok);
+      this._ws({ type: "media_hub/manage", request_id: id, action: "delete" }, `mod:${id}`, t.deleted_ok, true);
     } else if (act === "delete-no") {
       this._confirmDel = null;
       this._render();
@@ -1169,7 +1170,7 @@ export class MediaHubPanel extends HTMLElement {
       }
     }
     let action = this._tag(x.status, t);
-    if (requested) action = this._tag(this._done[key] ? "pending" : x.status, t);
+    if (requested) action = this._tag(this._done[key] && x.status === "unknown" ? "pending" : x.status, t);
     else if (x.blocked) action = `<p class="text">${mhpEsc(t.blocked)}</p>`;
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
