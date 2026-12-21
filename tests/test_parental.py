@@ -52,6 +52,8 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     assert state["upcoming"] == [] and state["downloads"]["items"] == []  # the *arr titles can't be rated
     details = (await _ws(client, type="media_hub/details", media_type="movie", tmdb_id=603))["result"]
     assert details["age"] == 13 and details["blocked"] is True
+    assert details["poster"] is None and details["backdrop"] is None and details["overview"] == ""
+    assert details["cast"] == [] and details["trailer"] is None and details["media_url"] is None
     found = (await _ws(client, type="media_hub/search", query="glass"))["result"]["results"]
     assert all(i["id"] != 603 for i in found)
     browse = (await _ws(client, type="media_hub/browse", media_type="movie"))["result"]["results"]
@@ -60,3 +62,7 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     assert person["titles"] == []  # PG-13 and TV-MA both above 12
     result = await _ws(client, type="media_hub/request", media_type="movie", tmdb_id=603)
     assert result["error"]["code"] == "unauthorized"
+    report = await _ws(
+        client, type="media_hub/report", media_type="movie", tmdb_id=603, kind="audio", message="No sound"
+    )
+    assert report["error"]["code"] == "unauthorized"

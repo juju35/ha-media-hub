@@ -417,6 +417,11 @@ async def ws_manage(hass, connection, msg, hub) -> None:
 @_with_hub
 async def ws_report(hass, connection, msg, hub) -> None:
     """Report a problem with a title (every user): a Seerr issue, signed with the user's name."""
+    if (limit := _limit(hub, connection)) is not None:
+        details = await hub.details(msg["media_type"], msg["tmdb_id"], hass.config.language, limit)
+        if details["blocked"]:
+            connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Beyond this user's age limit")
+            return
     result = await hub.report(
         msg["media_type"],
         msg["tmdb_id"],

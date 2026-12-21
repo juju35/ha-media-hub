@@ -444,7 +444,21 @@ class MediaHub:
             raise HomeAssistantError(str(err)) from err
         age = age_for(info.get("certifications") or {}, self.region)
         blocked = not allowed(age, bool(info.get("adult")), limit)
-        return {**info, "age": age, "blocked": blocked, "media_url": None if blocked else info.get("media_url")}
+        if blocked:
+            return {
+                **info,
+                "age": age,
+                "blocked": True,
+                "poster": None,
+                "backdrop": None,
+                "overview": "",
+                "tagline": "",
+                "cast": [],
+                "trailer": None,
+                "media_url": None,
+                "play_ids": {},
+            }
+        return {**info, "age": age, "blocked": False}
 
     async def related(self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None) -> list:
         if media_type not in MEDIA_TYPES:
