@@ -168,7 +168,7 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   _admin() {
-    return this._hass?.user?.is_admin !== false;
+    return Boolean(this._hass?.user?.is_admin);
   }
 
   _tabs() {
