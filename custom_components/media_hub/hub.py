@@ -194,18 +194,30 @@ class MediaHub:
                 except Exception:
                     _LOGGER.exception("Could not read the %s", name)
                     data[name] = [] if name != "streams" else {"sessions": [], "tautulli": None, "users": []}
-            empty = {"upcoming": [], "downloads": {"items": [], "speeds": [], "counts": []}, "history": _no_history()}
-            for name, read in (
-                ("upcoming", collect.upcoming(hass, self.days)),
-                ("downloads", collect.downloads(hass)),
-                ("history", history.download_history(hass)),
-            ):
-                try:
-                    data[name] = await read
-                except Exception:
-                    _LOGGER.exception("Could not read the %s", name)
-                    data[name] = empty[name]
-            data["requests"], data["request_counts"] = await self._requests()
+            names = ("upcoming", "downloads", "history", "requests")
+            empty = {
+                "upcoming": [],
+                "downloads": {"items": [], "speeds": [], "counts": []},
+                "history": _no_history(),
+                "requests": (self.data.get("requests", []), self.data.get("request_counts", {})),
+            }
+            results = await asyncio.gather(
+                collect.upcoming(hass, self.days),
+                collect.downloads(hass),
+                history.download_history(hass),
+                self._requests(),
+                return_exceptions=True,
+            )
+            for name, result in zip(names, results, strict=True):
+                if isinstance(result, BaseException):
+                    _LOGGER.exception("Could not read the %s", name, exc_info=result)
+                    value = empty[name]
+                else:
+                    value = result
+                if name == "requests":
+                    data["requests"], data["request_counts"] = value
+                else:
+                    data[name] = value
             data["issues"] = await self._issues()
             self.data = data
             self._announce(data["requests"])
