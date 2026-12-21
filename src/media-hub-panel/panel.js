@@ -273,6 +273,7 @@ export class MediaHubPanel extends HTMLElement {
     this._draft = {};
     this._confirm = null;
     this._historyAll = false;
+    this._historyFailed = false;
     if (push) {
       const url = new URL(location.href);
       url.searchParams.set("tab", tab);
@@ -544,7 +545,14 @@ export class MediaHubPanel extends HTMLElement {
     const t = this._t();
     const act = el.dataset.act;
     if (act === "tab") this._setTab(el.dataset.tab);
-    else if (act === "find") {
+    else if (act === "go-tab") {
+      if (el.dataset.filter) this._filter = el.dataset.filter;
+      this._setTab(el.dataset.tab);
+    } else if (act === "history-failed") {
+      this._historyFailed = !this._historyFailed;
+      this._historyAll = false;
+      this._render();
+    } else if (act === "find") {
       this._setTab("home");
       this.shadowRoot.querySelector("#q")?.focus();
     } else if (act === "refresh") this._ws({ type: "media_hub/refresh" }, "refresh").then((r) => r && (this._data = r) && this._render());
@@ -776,7 +784,7 @@ export class MediaHubPanel extends HTMLElement {
       ".head",
       `<span class="ico">${mhpIcon("tv")}</span>
       <span class="htxt"><span class="title">Media Hub</span><span class="subtitle">${mhpEsc(subtitle)}</span></span>
-      ${pending ? `<span class="pill">${mhpEsc(mhpFill(t.pill_pending, { n: pending }))}</span>` : ""}`,
+      ${pending ? `<button type="button" class="pill" data-act="go-tab" data-tab="requests" data-filter="pending">${mhpEsc(mhpFill(t.pill_pending, { n: pending }))}</button>` : ""}`,
     );
     this._set(
       ".top .btns",
@@ -995,7 +1003,9 @@ export class MediaHubPanel extends HTMLElement {
     const now = this._data?.now || new Date().toISOString();
     const apps = (h.apps || []).map((a) => MHP_APPS[a] || a).join(", ");
     const failed = items.filter((i) => i.status === "failed").length;
-    const shown = this._historyAll ? items : items.slice(0, MHP_HISTORY_FIRST);
+    if (!failed) this._historyFailed = false;
+    const list = this._historyFailed ? items.filter((i) => i.status === "failed") : items;
+    const shown = this._historyAll ? list : list.slice(0, MHP_HISTORY_FIRST);
     const hm = mhpFmt(lang, { hour: "2-digit", minute: "2-digit" });
     const days = mhpByDay(shown)
       .map((g) => {
@@ -1019,9 +1029,9 @@ export class MediaHubPanel extends HTMLElement {
         return `<section class="day"><h2>${mhpEsc(label)}</h2><div class="list">${rows}</div></section>`;
       })
       .join("");
-    const more = !this._historyAll && items.length > MHP_HISTORY_FIRST ? `<button type="button" class="btn hmore" data-act="history-more">${mhpEsc(mhpFill(t.show_more, { n: items.length - MHP_HISTORY_FIRST }))}</button>` : "";
+    const more = !this._historyAll && list.length > MHP_HISTORY_FIRST ? `<button type="button" class="btn hmore" data-act="history-more">${mhpEsc(mhpFill(t.show_more, { n: list.length - MHP_HISTORY_FIRST }))}</button>` : "";
     const err = errors.length ? `<div class="card note warn"><p class="text">${mhpEsc(mhpFill(t.history_error, { apps: errors.join(", ") }))}</p></div>` : "";
-    const pill = failed ? `<span class="chip static t-bad">${mhpEsc(mhpFill(t.history_failed, { n: failed }))}</span>` : "";
+    const pill = failed ? `<button type="button" class="chip${this._historyFailed ? " on" : ""}" data-act="history-failed" aria-pressed="${!!this._historyFailed}">${mhpEsc(mhpFill(t.history_failed, { n: failed }))}</button>` : "";
     return `<div class="hhead"><h2>${mhpEsc(apps ? mhpFill(t.history_title, { apps }) : t.history)}</h2>${pill}</div>${err}${days}${more}`;
   }
 
@@ -1029,13 +1039,18 @@ export class MediaHubPanel extends HTMLElement {
     const c = d.counts || {};
     const disks = d.disks || [];
     const free = disks.length ? mhpSize(disks.reduce((sum, x) => sum + Number(x.free || 0), 0), disks[0].unit) : "—";
+    const tabs = this._tabs();
     const tiles = [
-      ["c_streams", c.streams || 0, c.streams ? "play" : "idle"],
-      ["c_pending", c.pending || 0, c.pending ? "warn" : "idle"],
-      ["c_downloads", c.downloads || 0, c.downloads ? "info" : "idle"],
-      ["c_free", free, "idle"],
+      ["c_streams", c.streams || 0, c.streams ? "play" : "idle", "", ""],
+      ["c_pending", c.pending || 0, c.pending ? "warn" : "idle", d.seerr?.configured ? "requests" : "", "pending"],
+      ["c_downloads", c.downloads || 0, c.downloads ? "info" : "idle", tabs.includes("downloads") ? "downloads" : "", ""],
+      ["c_free", free, "idle", "", ""],
     ]
-      .map(([k, v, tone]) => `<div class="tile t-${tone}"><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></div>`)
+      .map(([k, v, tone, tab, filter]) =>
+        tab
+          ? `<button type="button" class="tile tile-btn t-${tone}" data-act="go-tab" data-tab="${tab}"${filter ? ` data-filter="${filter}"` : ""}><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></button>`
+          : `<div class="tile t-${tone}"><span class="n">${mhpEsc(v)}</span><span class="k">${mhpEsc(t[k])}</span><span class="badge"></span></div>`,
+      )
       .join("");
     const st = d.streams || {};
     const tau = st.tautulli;

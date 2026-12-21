@@ -31,7 +31,9 @@ export var MHP_STYLES = `
   .night .title { color: #fff; } .night .subtitle { color: rgba(255,255,255,.78); }
   .head::after { content: ""; flex: 1; }
   .pill { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 18px; font-size: 12px; line-height: 14px; font-weight: 600;
-          padding: 4px 12px; border-radius: 999px; color: color-mix(in srgb, var(--warn) 55%, #111); background: color-mix(in srgb, var(--warn) 22%, #fff); }
+          padding: 4px 12px; border-radius: 999px; border: 0; font-family: inherit; cursor: pointer; color: color-mix(in srgb, var(--warn) 55%, #111); background: color-mix(in srgb, var(--warn) 22%, #fff); }
+  .pill:hover { filter: brightness(.95); }
+  .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .night .pill { color: color-mix(in srgb, var(--warn) 40%, #fff); background: color-mix(in srgb, var(--warn) 22%, #2b2436); }
   .round { all: unset; box-sizing: border-box; flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
            color: #33506b; border: 1px solid rgba(13,42,69,.16); background: rgba(255,255,255,.55); }
@@ -156,6 +158,9 @@ export var MHP_STYLES = `
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .tile { padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .tile-btn { font: inherit; color: inherit; text-align: left; border: 0; cursor: pointer; }
+  .tile-btn:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.08)); }
+  .tile-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tile .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .tile .k { font-size: 13px; color: var(--secondary-text-color); }
   .tile.t-play .n { color: var(--play); }
   .badge { position: absolute; right: 12px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--tc, var(--idle)); }
