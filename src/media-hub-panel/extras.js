@@ -6,6 +6,19 @@ export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
 export var MHP_ISSUE_TONES = { open: "warn", resolved: "ok" };
 // The parental limits offered in the Settings tab ("" : none).
 export var MHP_AGES = ["", 0, 6, 10, 12, 14, 16, 18];
+export var MHP_DECADES = [
+  { id: 2020, name: "2020+" },
+  { id: 2010, name: "2010–2019" },
+  { id: 2000, name: "2000–2009" },
+  { id: 1990, name: "1990–1999" },
+  { id: 1980, name: "1980–1989" },
+  { id: 1970, name: "≤ 1979" },
+];
+export var MHP_RATINGS = [
+  { id: 8, name: "8+" },
+  { id: 7, name: "7+" },
+  { id: 6, name: "6+" },
+];
 
 /** Whether a ranking is one of Seerr's trends (which take no genre nor platform). */
 export function mhxTrending(ranking) {
@@ -29,7 +42,7 @@ export function mhxVisible(items, browse) {
 export function mhxBrowseBar(panel, t) {
   const b = panel._browse;
   const f = b.filters[b.kind] || {};
-  const active = Boolean(b.selected || b.genre || b.provider);
+  const active = Boolean(b.selected || b.genre || b.provider || b.decade || b.min_rating);
   const kinds = ["movie", "tv"]
     .map((k) => `<button type="button" class="chip${active && b.kind === k ? " on" : ""}" aria-pressed="${active && b.kind === k}" data-act="browse-kind" data-kind="${k}">${mhpEsc(k === "tv" ? t.series_plural : t.films)}</button>`)
     .join("");
@@ -41,11 +54,15 @@ export function mhxBrowseBar(panel, t) {
     ["recent", t.browse_recent], ["upcoming", t.browse_upcoming],
   ];
   const trending = mhxTrending(b.ranking);
+  const dated = b.ranking !== "recent" && b.ranking !== "upcoming";
   const filters = [
     ["genre", f.genres, t.genre, t.all_genres],
     ["provider", f.providers, t.platform, t.all_platforms],
+    ...(dated ? [["decade", MHP_DECADES, t.decade, t.all_decades]] : []),
+    ["min_rating", MHP_RATINGS, t.min_rating, t.all_ratings],
   ];
   const available = `<button type="button" class="chip${b.available ? " on" : ""}" data-act="browse-available" aria-pressed="${!!b.available}">${b.available ? "✓ " : ""}${mhpEsc(t.only_available)}</button>`;
+  const surprise = `<button type="button" class="chip" data-act="browse-surprise">${mhpIcon("dice")}${mhpEsc(t.surprise)}</button>`;
   const applied = filters.filter(([key]) => b[key]);
   const chips = applied.map(([key, items, label]) => {
     const name = items?.find((i) => String(i.id) === b[key])?.name || label;
@@ -58,6 +75,7 @@ export function mhxBrowseBar(panel, t) {
     <select class="sel" data-browse="ranking" aria-label="${mhpEsc(t.browse_sort)}">
       ${rankings.map(([id, label]) => `<option value="${id}"${b.ranking === id ? " selected" : ""}>${mhpEsc(label)}</option>`).join("")}
     </select>
+    ${surprise}
     ${trending ? available : `
       <button type="button" class="chip${b.filtersOpen ? " on" : ""}" data-act="browse-filters" aria-expanded="${!!b.filtersOpen}">${mhpEsc(t.browse_filters)}${applied.length ? `<span class="n">${applied.length}</span>` : ""}<span class="fold${b.filtersOpen ? " open" : ""}">${mhpIcon("down")}</span></button>
       ${b.filtersOpen ? `<div class="browse-filters">${filters.map(([key, items, label, all]) =>

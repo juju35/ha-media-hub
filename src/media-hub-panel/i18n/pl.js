@@ -211,4 +211,10 @@ export default {
   history_failed: "Nieudane: {n}",
   show_more: "Pokaż więcej ({n})",
   history_error: "Nie udało się odczytać historii {apps}.",
+  decade: "Dekada",
+  all_decades: "Wszystkie dekady",
+  min_rating: "Minimalna ocena",
+  all_ratings: "Dowolna ocena",
+  surprise: "Zaskocz mnie",
+  surprise_none: "Brak dostępnych tytułów do wyboru",
 };

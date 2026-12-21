@@ -22,8 +22,10 @@ from homeassistant.exceptions import HomeAssistantError
 from . import collect
 from .const import (
     AGE_LIMITS,
+    BROWSE_DECADES,
     BROWSE_MAX_PAGE,
     BROWSE_RANKINGS,
+    BROWSE_RATINGS,
     CONF_DISK_ALERT,
     CONF_LIMITS,
     CONF_NOTIFY,
@@ -368,6 +370,8 @@ async def ws_filters(hass, connection, msg, hub) -> None:
         vol.Optional("ranking", default="popular"): vol.In(BROWSE_RANKINGS),
         vol.Optional("genre"): vol.All(int, vol.Range(min=1)),
         vol.Optional("provider"): vol.All(int, vol.Range(min=1)),
+        vol.Optional("decade"): vol.In(BROWSE_DECADES),
+        vol.Optional("min_rating"): vol.In(BROWSE_RATINGS),
         vol.Optional("page", default=1): vol.All(int, vol.Range(min=1, max=BROWSE_MAX_PAGE)),
         vol.Optional("language"): str,
     }
@@ -380,6 +384,8 @@ async def ws_browse(hass, connection, msg, hub) -> None:
         ranking=msg["ranking"],
         genre=msg.get("genre"),
         provider=msg.get("provider"),
+        decade=msg.get("decade"),
+        min_rating=msg.get("min_rating"),
         page=msg["page"],
         language=msg.get("language"),
         limit=_limit(hub, connection),

@@ -211,4 +211,10 @@ export default {
   history_failed: "Neúspešné: {n}",
   show_more: "Zobraziť viac ({n})",
   history_error: "Históriu {apps} sa nepodarilo načítať.",
+  decade: "Dekáda",
+  all_decades: "Všetky dekády",
+  min_rating: "Minimálne hodnotenie",
+  all_ratings: "Akékoľvek hodnotenie",
+  surprise: "Prekvap ma",
+  surprise_none: "Žiadne dostupné tituly na výber",
 };

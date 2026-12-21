@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} fehlgeschlagen",
   show_more: "Mehr anzeigen ({n})",
   history_error: "Der Verlauf von {apps} konnte nicht gelesen werden.",
+  decade: "Jahrzehnt",
+  all_decades: "Alle Jahrzehnte",
+  min_rating: "Mindestbewertung",
+  all_ratings: "Alle Bewertungen",
+  surprise: "Überrasch mich",
+  surprise_none: "Kein verfügbarer Titel zur Auswahl",
 };

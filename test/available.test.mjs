@@ -4,9 +4,14 @@ import { mhxBrowseBar, mhxBrowseResults, mhxMediaLink, mhxVisible } from "../src
 import t from "../src/media-hub-panel/i18n/fr.js";
 
 test("available only respects other filters and keeps pagination on an empty page", () => {
-  const b = { kind: "tv", genre: "3", filters: {}, filtersOpen: true, available: true, more: true, items: [{ status: "pending" }] };
+  const b = { kind: "tv", genre: "3", decade: "1990", min_rating: "7", filters: {}, filtersOpen: true, available: true, more: true, items: [{ status: "pending" }] };
   const panel = { _browse: b, _poster: (i) => i.status };
-  assert.match(mhxBrowseBar(panel, t), /Disponibles uniquement/);
+  const bar = mhxBrowseBar(panel, t);
+  assert.match(bar, /Disponibles uniquement/);
+  assert.match(bar, /data-browse="decade"/);
+  assert.match(bar, /data-browse="min_rating"/);
+  assert.match(bar, /data-act="browse-surprise"/);
+  assert.doesNotMatch(mhxBrowseBar({ _browse: { ...b, ranking: "recent" } }, t), /data-browse="decade"/);
   const html = mhxBrowseResults(panel, t);
   assert.match(html, /browse-more/);
   assert.doesNotMatch(html, /pending/);

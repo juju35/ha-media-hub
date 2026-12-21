@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} en échec",
   show_more: "Afficher plus ({n})",
   history_error: "L’historique de {apps} n’a pas pu être lu.",
+  decade: "Décennie",
+  all_decades: "Toutes les décennies",
+  min_rating: "Note minimale",
+  all_ratings: "Toutes les notes",
+  surprise: "Au hasard",
+  surprise_none: "Aucun titre disponible à choisir",
 };

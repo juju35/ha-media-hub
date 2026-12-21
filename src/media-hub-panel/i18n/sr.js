@@ -211,4 +211,10 @@ export default {
   history_failed: "Неуспешно: {n}",
   show_more: "Прикажи још ({n})",
   history_error: "Историја за {apps} није могла да се прочита.",
+  decade: "Деценија",
+  all_decades: "Све деценије",
+  min_rating: "Минимална оцена",
+  all_ratings: "Било која оцена",
+  surprise: "Изненади ме",
+  surprise_none: "Нема доступних наслова за избор",
 };

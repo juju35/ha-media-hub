@@ -211,4 +211,10 @@ export default {
   history_failed: "Neizdevās: {n}",
   show_more: "Rādīt vairāk ({n})",
   history_error: "Neizdevās nolasīt {apps} vēsturi.",
+  decade: "Desmitgade",
+  all_decades: "Visas desmitgades",
+  min_rating: "Minimālais vērtējums",
+  all_ratings: "Jebkurš vērtējums",
+  surprise: "Pārsteidz mani",
+  surprise_none: "Nav pieejamu nosaukumu, ko izvēlēties",
 };

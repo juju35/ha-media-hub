@@ -211,4 +211,10 @@ export default {
   history_failed: "Неуспешни: {n}",
   show_more: "Покажи още ({n})",
   history_error: "Историята на {apps} не можа да бъде прочетена.",
+  decade: "Десетилетие",
+  all_decades: "Всички десетилетия",
+  min_rating: "Минимална оценка",
+  all_ratings: "Всяка оценка",
+  surprise: "Изненадай ме",
+  surprise_none: "Няма налични заглавия за избор",
 };

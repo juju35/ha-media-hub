@@ -24,6 +24,7 @@ from . import announce, collect, history
 from .const import (
     BROWSE_MAX_PAGE,
     BROWSE_RATED_VOTES,
+    BROWSE_RATING_VOTES,
     BROWSE_RECENT_VOTES,
     BROWSE_TRENDING,
     BROWSE_WINDOW_DAYS,
@@ -580,6 +581,8 @@ class MediaHub:
         ranking: str = "popular",
         genre: int | None,
         provider: int | None,
+        decade: int | None = None,
+        min_rating: int | None = None,
         page: int,
         language: str | None,
         limit: int | None = None,
@@ -599,6 +602,15 @@ class MediaHub:
             if provider:
                 params.update({"watchProviders": provider, "watchRegion": self.region})
             params.update(self._ranking(ranking, movie))
+            if min_rating:
+                params["voteAverageGte"] = min_rating
+                params.setdefault("voteCountGte", BROWSE_RATING_VOTES)
+            if decade and ranking not in ("recent", "upcoming"):
+                field = "primaryReleaseDate" if movie else "firstAirDate"
+                if decade > 1970:
+                    params[f"{field}Gte"] = f"{decade}-01-01"
+                if decade < 2020:
+                    params[f"{field}Lte"] = f"{decade + 9}-12-31"
         try:
             found, pages = await self._seerr().lists_page(path, params, media_type, language)
         except SeerrError as err:

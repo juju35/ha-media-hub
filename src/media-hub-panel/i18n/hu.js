@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} sikertelen",
   show_more: "Továbbiak ({n})",
   history_error: "A(z) {apps} előzményei nem olvashatók.",
+  decade: "Évtized",
+  all_decades: "Minden évtized",
+  min_rating: "Minimum értékelés",
+  all_ratings: "Bármilyen értékelés",
+  surprise: "Lepj meg",
+  surprise_none: "Nincs elérhető cím a választáshoz",
 };

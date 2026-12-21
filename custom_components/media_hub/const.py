@@ -90,6 +90,9 @@ BROWSE_MAX_PAGE: Final = 50
 BROWSE_RATED_VOTES: Final = 100
 BROWSE_RECENT_VOTES: Final = 10
 BROWSE_WINDOW_DAYS: Final = 180
+BROWSE_DECADES: Final = (2020, 2010, 2000, 1990, 1980, 1970)
+BROWSE_RATINGS: Final = (6, 7, 8)
+BROWSE_RATING_VOTES: Final = 20
 
 DISCOVER: Final = {
     "trending": "/discover/trending",

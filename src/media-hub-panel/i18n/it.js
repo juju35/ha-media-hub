@@ -211,4 +211,10 @@ export default {
   history_failed: "{n} non riusciti",
   show_more: "Mostra altro ({n})",
   history_error: "Impossibile leggere la cronologia di {apps}.",
+  decade: "Decennio",
+  all_decades: "Tutti i decenni",
+  min_rating: "Voto minimo",
+  all_ratings: "Qualsiasi voto",
+  surprise: "Sorprendimi",
+  surprise_none: "Nessun titolo disponibile da scegliere",
 };
