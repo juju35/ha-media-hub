@@ -7,9 +7,9 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_SEERR_KEY, CONF_SEERR_URL
+from .const import CONF_SEERR_KEY, CONF_SEERR_URL, CONF_WEBHOOK
 
-REDACT = {CONF_SEERR_KEY, CONF_SEERR_URL, "url"}
+REDACT = {CONF_SEERR_KEY, CONF_SEERR_URL, CONF_WEBHOOK, "url"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Any) -> dict[str, Any]:

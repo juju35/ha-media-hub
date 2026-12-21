@@ -121,3 +121,4 @@ async def test_diagnostics_hide_the_key(hass: HomeAssistant, aioclient_mock) -> 
     entry = await setup_hub(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["options"]["seerr_api_key"] == "**REDACTED**" and diag["seerr"]["url"] == "**REDACTED**"
+    assert diag["options"]["webhook_id"] == "**REDACTED**"
