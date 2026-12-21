@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Завантаження"
+      },
+      "open_issues": {
+        "name": "Відкриті проблеми"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Мало місця на диску"
+      },
+      "service_problem": {
+        "name": "Проблема із сервісом"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID запиту в Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Пошук",
+      "description": "Шукає фільми та серіали в Seerr.",
+      "fields": {
+        "query": {
+          "name": "Запит",
+          "description": "Назва для пошуку."
+        },
+        "language": {
+          "name": "Мова",
+          "description": "Мова результатів (наприклад en або uk)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "«{title}» готове до перегляду."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr відхилив API-ключ",
+      "description": "Seerr відхилив API-ключ Media Hub. Перевірте його в параметрах Media Hub (Налаштування → Пристрої та служби → Media Hub → Налаштувати)."
     }
   }
 }

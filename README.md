@@ -59,8 +59,8 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 - **Events for automations** — `media_hub_request_created`, `media_hub_request_approved`, `media_hub_request_declined` and `media_hub_available`
 - **Seerr's webhook** — paste the URL shown in Settings into Seerr: the panel follows each change at once instead of every minute
 - **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB
-- **Actions** — `media_hub.request`, `media_hub.approve_request` and `media_hub.decline_request` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
-- **Entities** — pending requests, streams and downloads sensors, a calendar of what is coming up and a low disk space binary sensor, for automations and cards; a badge on the sidebar item counts the requests waiting for an administrator
+- **Actions** — `media_hub.request`, `media_hub.approve_request`, `media_hub.decline_request` and `media_hub.search` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
+- **Entities** — pending requests, streams, downloads and open issues sensors, a calendar of what is coming up, and low disk space and service problem binary sensors, for automations and cards; a badge on the sidebar item counts the requests waiting for an administrator
 - **Illustrated header** — the living room of ha-media-server-card: the television's picture breathes while something plays and goes dark when idle; the dark theme dims the room and lights the lamp
 - Light and dark themes, 22 languages
 
@@ -142,6 +142,7 @@ Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, t
 | `media_hub.request` | `media_type` (`movie` / `tv`), `tmdb_id`, optional `seasons`, `is_4k`, `server_id`, `profile_id`, `root_folder` | Requests a title (administrators and automations). Returns the request's `id` and `status` |
 | `media_hub.approve_request` | `request_id` | Approves a pending request (administrators and automations) |
 | `media_hub.decline_request` | `request_id` | Declines a pending request (administrators and automations) |
+| `media_hub.search` | `query`, optional `language` | Searches Seerr and returns `{"results": [...]}` (respects the caller's age limit) |
 
 With [ha-media-server-card](https://github.com/juju35/ha-media-server-card), its approve / decline buttons can call them directly:
 
@@ -163,8 +164,10 @@ decline_action:
 | `sensor.media_hub_pending_requests` | Seerr requests waiting for an administrator |
 | `sensor.media_hub_streams` | Streams playing now (sessions, or Tautulli's count) |
 | `sensor.media_hub_downloads` | Items downloading (queues and active transfers) |
+| `sensor.media_hub_open_issues` | Open Seerr issues |
 | `calendar.media_hub_upcoming` | What is coming up (the Calendar tab): episodes and albums at their time, films all day |
 | `binary_sensor.media_hub_low_disk_space` | On when a folder is under the low disk space threshold (attributes: `threshold_gb`, `folders`) |
+| `binary_sensor.media_hub_service_problem` | On when a watched integration is in error or Seerr is unreachable (attribute: `services`) |
 
 ### Events
 

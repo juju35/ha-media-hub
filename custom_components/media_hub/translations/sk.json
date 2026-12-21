@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Sťahovanie"
+      },
+      "open_issues": {
+        "name": "Otvorené problémy"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Málo miesta na disku"
+      },
+      "service_problem": {
+        "name": "Problém so službou"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID žiadosti v Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Hľadať",
+      "description": "Hľadá filmy a seriály v Seerr.",
+      "fields": {
+        "query": {
+          "name": "Hľadaný výraz",
+          "description": "Názov, ktorý sa má vyhľadať."
+        },
+        "language": {
+          "name": "Jazyk",
+          "description": "Jazyk výsledkov (napríklad en alebo sk)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}“ je pripravený na pozeranie."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr odmietol kľúč API",
+      "description": "Seerr odmietol kľúč API aplikácie Media Hub. Skontrolujte ho v možnostiach Media Hub (Nastavenia → Zariadenia a služby → Media Hub → Konfigurovať)."
     }
   }
 }

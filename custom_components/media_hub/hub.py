@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -45,6 +46,7 @@ from .const import (
     MEDIA_TYPES,
     MIN_UPCOMING_DAYS,
     REFRESH_SECONDS,
+    REPAIR_SEERR_AUTH,
     REQUESTS_EVERYONE,
     SIGNAL_UPDATED,
     VERSION,
@@ -154,6 +156,7 @@ class MediaHub:
         if self._pending:
             self._pending()
             self._pending = None
+        ir.async_delete_issue(self.hass, DOMAIN, REPAIR_SEERR_AUTH)
 
     @callback
     def async_refresh_later(self) -> None:
@@ -244,6 +247,7 @@ class MediaHub:
 
     async def _requests(self) -> tuple[list[dict[str, Any]], dict[str, int]]:
         if self.client is None:
+            ir.async_delete_issue(self.hass, DOMAIN, REPAIR_SEERR_AUTH)
             return [], {}
         try:
             items, counts = await asyncio.gather(
@@ -253,9 +257,18 @@ class MediaHub:
                 status = await self.client.status()
                 self.seerr["version"] = status.get("version")
             self.seerr.update({"ok": True, "error": None})
+            ir.async_delete_issue(self.hass, DOMAIN, REPAIR_SEERR_AUTH)
             return items, counts
         except SeerrAuthError:
             self.seerr.update({"ok": False, "error": "invalid_auth"})
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                REPAIR_SEERR_AUTH,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key=REPAIR_SEERR_AUTH,
+            )
         except SeerrError as err:
             self.seerr.update({"ok": False, "error": "cannot_connect"})
             _LOGGER.debug("Seerr unreachable: %s", err)
@@ -279,6 +292,19 @@ class MediaHub:
     @property
     def downloading(self) -> int:
         return len((self.data.get("downloads") or {}).get("items") or [])
+
+    @property
+    def open_issues(self) -> int:
+        return sum(i.get("status") == "open" for i in self.data.get("issues") or [])
+
+    @property
+    def problem_services(self) -> list[str]:
+        bad = [
+            str(s.get("name") or s.get("domain")) for s in self.data.get("services") or [] if s.get("state") == "error"
+        ]
+        if self.seerr.get("configured") and self.seerr.get("ok") is False:
+            bad.append("Seerr")
+        return bad
 
     @property
     def disk_alert(self) -> float:

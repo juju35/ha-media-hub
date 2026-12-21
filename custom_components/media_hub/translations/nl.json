@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Downloads"
+      },
+      "open_issues": {
+        "name": "Openstaande problemen"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Weinig schijfruimte"
+      },
+      "service_problem": {
+        "name": "Serviceprobleem"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Het ID van het verzoek in Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Zoeken",
+      "description": "Zoekt films en series in Seerr.",
+      "fields": {
+        "query": {
+          "name": "Zoekopdracht",
+          "description": "De titel om naar te zoeken."
+        },
+        "language": {
+          "name": "Taal",
+          "description": "De taal voor resultaten (bijvoorbeeld en of nl)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "‘{title}’ staat klaar om te kijken."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr weigerde de API-sleutel",
+      "description": "Seerr heeft de API-sleutel van Media Hub geweigerd. Controleer de API-sleutel in de opties van Media Hub (Instellingen → Apparaten en diensten → Media Hub → Configureren)."
     }
   }
 }

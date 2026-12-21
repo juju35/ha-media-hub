@@ -89,3 +89,52 @@ async def test_webhook(hass: HomeAssistant, aioclient_mock, hass_client_no_auth)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.data[CONF_WEBHOOK] == webhook_id
+
+
+async def test_service_problem_and_open_issues(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_seerr(aioclient_mock)
+    entry = await setup_hub(hass)
+    hub = entry.runtime_data
+    assert hass.states.get("sensor.media_hub_open_issues").state == "1"
+    problem = hass.states.get("binary_sensor.media_hub_service_problem")
+    assert problem.state == "off" and problem.attributes["services"] == []
+    hub.data["services"] = [
+        {"domain": "plex", "name": "Plex", "state": "ok"},
+        {"domain": "radarr", "name": "Radarr", "state": "error"},
+    ]
+    hub.seerr["ok"] = False
+    hub.data["issues"] = [{"status": "open"}, {"status": "resolved"}, {"status": "open"}]
+    async_dispatcher_send(hass, SIGNAL_UPDATED)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.media_hub_open_issues").state == "2"
+    problem = hass.states.get("binary_sensor.media_hub_service_problem")
+    assert problem.state == "on" and problem.attributes["services"] == ["Radarr", "Seerr"]
+
+
+async def test_seerr_auth_repair_issue(hass: HomeAssistant, aioclient_mock) -> None:
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.media_hub.const import DOMAIN, REPAIR_SEERR_AUTH
+
+    from .common import API
+
+    mock_seerr(aioclient_mock)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{API}/request", status=401)
+    aioclient_mock.get(f"{API}/request/count", status=401)
+    entry = await setup_hub(hass)
+    reg = ir.async_get(hass)
+    assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is not None
+    # Succeeding later clears the repair issue.
+    aioclient_mock.clear_requests()
+    mock_seerr(aioclient_mock)
+    await entry.runtime_data.async_refresh()
+    assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is None
+    # Re-create and verify unload clears it too.
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{API}/request", status=401)
+    aioclient_mock.get(f"{API}/request/count", status=401)
+    await entry.runtime_data.async_refresh()
+    assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert reg.async_get_issue(DOMAIN, REPAIR_SEERR_AUTH) is None

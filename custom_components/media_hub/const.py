@@ -107,6 +107,9 @@ IMAGE_SIZES: Final = ("w185", "w342", "w780", "original")
 SERVICE_REQUEST: Final = "request"
 SERVICE_APPROVE: Final = "approve_request"
 SERVICE_DECLINE: Final = "decline_request"
+SERVICE_SEARCH: Final = "search"
+ATTR_QUERY: Final = "query"
+ATTR_LANGUAGE: Final = "language"
 ATTR_MEDIA_TYPE: Final = "media_type"
 ATTR_TMDB_ID: Final = "tmdb_id"
 ATTR_SEASONS: Final = "seasons"
@@ -117,4 +120,5 @@ ATTR_ROOT_FOLDER: Final = "root_folder"
 ATTR_REQUEST_ID: Final = "request_id"
 MEDIA_TYPES: Final = ("movie", "tv")
 
+REPAIR_SEERR_AUTH: Final = "seerr_invalid_auth"
 SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"

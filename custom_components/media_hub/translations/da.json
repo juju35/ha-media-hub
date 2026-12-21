@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Downloads"
+      },
+      "open_issues": {
+        "name": "Åbne problemer"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Lidt diskplads"
+      },
+      "service_problem": {
+        "name": "Tjenesteproblem"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Ønskets ID i Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Søg",
+      "description": "Søger efter film og serier i Seerr.",
+      "fields": {
+        "query": {
+          "name": "Søgeord",
+          "description": "Titlen der skal søges efter."
+        },
+        "language": {
+          "name": "Sprog",
+          "description": "Sproget for resultater (for eksempel en eller da)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "“{title}” er klar til at blive set."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr afviste API-nøglen",
+      "description": "Seerr afviste Media Hubs API-nøgle. Tjek API-nøglen i Media Hubs indstillinger (Indstillinger → Enheder og tjenester → Media Hub → Konfigurer)."
     }
   }
 }

@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Downloads"
+      },
+      "open_issues": {
+        "name": "Offene Probleme"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Wenig Speicherplatz"
+      },
+      "service_problem": {
+        "name": "Dienstproblem"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Die ID der Anfrage in Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Suchen",
+      "description": "Sucht Filme und Serien in Seerr.",
+      "fields": {
+        "query": {
+          "name": "Suchbegriff",
+          "description": "Der gesuchte Titel."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Die Sprache für Ergebnisse (z. B. en oder de)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}“ ist bereit zum Anschauen."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr hat den API-Schlüssel abgelehnt",
+      "description": "Seerr hat den API-Schlüssel von Media Hub abgelehnt. Prüfen Sie ihn in den Optionen von Media Hub (Einstellungen → Geräte & Dienste → Media Hub → Konfigurieren)."
     }
   }
 }

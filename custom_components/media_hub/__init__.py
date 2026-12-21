@@ -17,8 +17,10 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     ATTR_IS_4K,
+    ATTR_LANGUAGE,
     ATTR_MEDIA_TYPE,
     ATTR_PROFILE_ID,
+    ATTR_QUERY,
     ATTR_REQUEST_ID,
     ATTR_ROOT_FOLDER,
     ATTR_SEASONS,
@@ -30,6 +32,7 @@ from .const import (
     SERVICE_APPROVE,
     SERVICE_DECLINE,
     SERVICE_REQUEST,
+    SERVICE_SEARCH,
     TITLE,
 )
 from .hub import MediaHub
@@ -55,6 +58,12 @@ REQUEST_SCHEMA = vol.Schema(
     }
 )
 MODERATE_SCHEMA = vol.Schema({vol.Required(ATTR_REQUEST_ID): vol.All(vol.Coerce(int), vol.Range(min=1))})
+SEARCH_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_QUERY): vol.All(cv.string, vol.Length(min=1, max=100)),
+        vol.Optional(ATTR_LANGUAGE): cv.string,
+    }
+)
 
 
 def hub_of(hass: HomeAssistant) -> MediaHub:
@@ -100,10 +109,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await hub_of(hass).moderate(call.data[ATTR_REQUEST_ID], False)
         return {"request_id": call.data[ATTR_REQUEST_ID], "status": "declined"}
 
+    async def search(call: ServiceCall) -> ServiceResponse:
+        hub = hub_of(hass)
+        admin = True
+        if call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            admin = bool(user and user.is_admin)
+        limit = hub.limit_for(call.context.user_id, admin)
+        language = call.data.get(ATTR_LANGUAGE) or hass.config.language
+        return {"results": await hub.search(call.data[ATTR_QUERY].strip(), language, limit)}
+
     optional = SupportsResponse.OPTIONAL
     hass.services.async_register(DOMAIN, SERVICE_REQUEST, request, REQUEST_SCHEMA, supports_response=optional)
     hass.services.async_register(DOMAIN, SERVICE_APPROVE, approve, MODERATE_SCHEMA, supports_response=optional)
     hass.services.async_register(DOMAIN, SERVICE_DECLINE, decline, MODERATE_SCHEMA, supports_response=optional)
+    hass.services.async_register(DOMAIN, SERVICE_SEARCH, search, SEARCH_SCHEMA, supports_response=SupportsResponse.ONLY)
     async_register_websocket(hass)
     if getattr(hass, "http", None) is not None:  # no web server (tests): no posters to serve
         hass.http.register_view(MediaHubImageView(hass))

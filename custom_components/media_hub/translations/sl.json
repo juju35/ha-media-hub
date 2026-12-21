@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Prenosi"
+      },
+      "open_issues": {
+        "name": "Odprte težave"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Malo prostora na disku"
+      },
+      "service_problem": {
+        "name": "Težava s storitvijo"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID zahteve v Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Iskanje",
+      "description": "Poišče filme in serije v Seerr.",
+      "fields": {
+        "query": {
+          "name": "Poizvedba",
+          "description": "Naslov za iskanje."
+        },
+        "language": {
+          "name": "Jezik",
+          "description": "Jezik rezultatov (na primer en ali sl)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "»{title}« je pripravljen za ogled."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr je zavrnil ključ API",
+      "description": "Seerr je zavrnil ključ API za Media Hub. Preverite ga v možnostih Media Hub (Nastavitve → Naprave in storitve → Media Hub → Konfiguriraj)."
     }
   }
 }

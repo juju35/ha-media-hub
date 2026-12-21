@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Descărcări"
+      },
+      "open_issues": {
+        "name": "Probleme deschise"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Spațiu redus pe disc"
+      },
+      "service_problem": {
+        "name": "Problemă de serviciu"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID-ul cererii în Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Caută",
+      "description": "Caută filme și seriale în Seerr.",
+      "fields": {
+        "query": {
+          "name": "Interogare",
+          "description": "Titlul de căutat."
+        },
+        "language": {
+          "name": "Limbă",
+          "description": "Limba rezultatelor (de exemplu en sau ro)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}” e gata de vizionat."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr a refuzat cheia API",
+      "description": "Seerr a respins cheia API a Media Hub. Verifică cheia API în opțiunile Media Hub (Setări → Dispozitive și servicii → Media Hub → Configurare)."
     }
   }
 }

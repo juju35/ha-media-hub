@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Преузимања"
+      },
+      "open_issues": {
+        "name": "Отворени проблеми"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Мало простора на диску"
+      },
+      "service_problem": {
+        "name": "Проблем са сервисом"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "ID захтева у Seerr-у."
         }
       }
+    },
+    "search": {
+      "name": "Претрага",
+      "description": "Претражује филмове и серије у Seerr.",
+      "fields": {
+        "query": {
+          "name": "Упит",
+          "description": "Наслов за претрагу."
+        },
+        "language": {
+          "name": "Језик",
+          "description": "Језик резултата (на пример српски или енглески)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "„{title}” је спреман за гледање."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr је одбио API кључ",
+      "description": "Seerr је одбио API кључ за Media Hub. Проверите API кључ у опцијама за Media Hub (Подешавања → Уређаји и сервиси → Media Hub → Подеси)."
     }
   }
 }

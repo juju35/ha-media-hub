@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Λήψεις"
+      },
+      "open_issues": {
+        "name": "Ανοιχτά προβλήματα"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Λίγος ελεύθερος χώρος στον δίσκο"
+      },
+      "service_problem": {
+        "name": "Πρόβλημα υπηρεσίας"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Το ID του αιτήματος στο Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Αναζήτηση",
+      "description": "Αναζητά ταινίες και σειρές στο Seerr.",
+      "fields": {
+        "query": {
+          "name": "Αναζήτηση",
+          "description": "Ο τίτλος προς αναζήτηση."
+        },
+        "language": {
+          "name": "Γλώσσα",
+          "description": "Η γλώσσα των αποτελεσμάτων (για παράδειγμα en ή el)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "Το «{title}» είναι έτοιμο για προβολή."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Το Seerr απέρριψε το κλειδί API",
+      "description": "Το Seerr απέρριψε το κλειδί API του Media Hub. Ελέγξτε το στις επιλογές του Media Hub (Ρυθμίσεις → Συσκευές και υπηρεσίες → Media Hub → Ρύθμιση)."
     }
   }
 }

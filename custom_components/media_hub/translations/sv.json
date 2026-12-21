@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Nedladdningar"
+      },
+      "open_issues": {
+        "name": "Öppna problem"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Lite diskutrymme"
+      },
+      "service_problem": {
+        "name": "Tjänstproblem"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "Önskemålets ID i Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Sök",
+      "description": "Söker efter filmer och serier i Seerr.",
+      "fields": {
+        "query": {
+          "name": "Sökfråga",
+          "description": "Titeln att söka efter."
+        },
+        "language": {
+          "name": "Språk",
+          "description": "Språket för resultaten (till exempel en eller sv)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "”{title}” är redo att ses."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr nekade API-nyckeln",
+      "description": "Seerr avvisade Media Hubs API-nyckel. Kontrollera API-nyckeln i Media Hubs alternativ (Inställningar → Enheter och tjänster → Media Hub → Konfigurera)."
     }
   }
 }

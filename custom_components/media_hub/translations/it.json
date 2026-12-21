@@ -75,6 +75,9 @@
       },
       "downloads": {
         "name": "Download"
+      },
+      "open_issues": {
+        "name": "Problemi aperti"
       }
     },
     "calendar": {
@@ -85,6 +88,9 @@
     "binary_sensor": {
       "low_disk_space": {
         "name": "Spazio su disco scarso"
+      },
+      "service_problem": {
+        "name": "Problema del servizio"
       }
     }
   },
@@ -142,6 +148,20 @@
           "description": "L'ID della richiesta in Seerr."
         }
       }
+    },
+    "search": {
+      "name": "Cerca",
+      "description": "Cerca film e serie in Seerr.",
+      "fields": {
+        "query": {
+          "name": "Ricerca",
+          "description": "Il titolo da cercare."
+        },
+        "language": {
+          "name": "Lingua",
+          "description": "La lingua dei risultati (ad esempio en o it)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -171,6 +191,12 @@
     },
     "notify_available": {
       "message": "«{title}» è pronto da guardare."
+    }
+  },
+  "issues": {
+    "seerr_invalid_auth": {
+      "title": "Seerr ha rifiutato la chiave API",
+      "description": "Seerr ha rifiutato la chiave API di Media Hub. Controllala nelle opzioni di Media Hub (Impostazioni → Dispositivi e servizi → Media Hub → Configura)."
     }
   }
 }
