@@ -106,11 +106,11 @@ function mhBadgeRedrawSoon(tries = 20) {
 }
 
 // The sidebar rebuilds its items (opened, folded, panels changed): the badge is added again when it is dropped
-function mhBadgeObserve() {
+function mhBadgeObserve(tries = 40) {
   var item = mhSidebarItem();
   var sidebar = item?.getRootNode();
   if (!sidebar) {
-    setTimeout(mhBadgeObserve, 500);
+    if (tries > 1) setTimeout(() => mhBadgeObserve(tries - 1), 500);
     return;
   }
   if (sidebar.__mediaHubBadgeObserved) return;
@@ -152,7 +152,11 @@ function mhActiveState(hass) {
 // The requests waiting for an administrator, reported for the sidebar badge (administrators only)
 function mhFollow() {
   var hass = document.querySelector('home-assistant')?.hass;
-  if (!hass?.user?.is_admin || document.hidden) return;
+  if (!hass?.user || document.hidden) return;
+  if (!hass.user.is_admin) {
+    mhSetBadge(0, 'accent');
+    return;
+  }
   var st = mhActiveState(hass);
   if (!st) return;
   var count = parseInt(st.state, 10);
