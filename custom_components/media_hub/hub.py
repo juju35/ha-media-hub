@@ -215,10 +215,34 @@ class MediaHub:
                 self.stamp = stamp
                 async_dispatcher_send(hass, SIGNAL_UPDATED)
 
+    def _request_of(self, request_id: int) -> dict[str, Any] | None:
+        return next((r for r in self.data.get("requests") or [] if r.get("id") == request_id), None)
+
+    def _forget_media(self, req: dict[str, Any] | None) -> None:
+        if self.client is None or not req:
+            return
+        media_type, tmdb_id = req.get("type"), req.get("tmdb_id")
+        if media_type in MEDIA_TYPES and tmdb_id is not None:
+            self.client.forget(media_type, int(tmdb_id))
+        self.client.forget_quota(req.get("user_id"))
+
+    def _forget_changed(self, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
+        old = {r.get("id"): r for r in before if r.get("id") is not None}
+        new = {r.get("id"): r for r in after if r.get("id") is not None}
+        for rid, req in new.items():
+            prev = old.get(rid)
+            if prev is None or prev.get("status") != req.get("status"):
+                self._forget_media(req)
+        for rid, prev in old.items():
+            if rid not in new:
+                self._forget_media(prev)
+
     def _announce(self, requests: list[dict[str, Any]]) -> None:
         """Fire the events of what changed since the last read, and tell the people who asked."""
         if not self.seerr.get("ok") and self.client is not None:
             return  # Seerr unreachable: the old list was kept, nothing to compare
+        if self._previous is not None:
+            self._forget_changed(self._previous, requests)
         found = announce.changes(self._previous, requests)
         self._previous = list(requests)
         tell = bool(self.options.get(CONF_NOTIFY, DEFAULT_NOTIFY))
@@ -606,7 +630,9 @@ class MediaHub:
                 await client.update_request(request_id, body or {})
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        req = self._request_of(request_id)
         await self.async_refresh()
+        self._forget_media(req)
 
     async def report(
         self,
@@ -659,7 +685,9 @@ class MediaHub:
             await (client.approve(request_id) if approve else client.decline(request_id))
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        req = self._request_of(request_id)
         await self.async_refresh()
+        self._forget_media(req)
 
     async def seerr_users(self) -> list[dict[str, Any]]:
         try:
