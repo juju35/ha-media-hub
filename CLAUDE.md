@@ -115,7 +115,7 @@ No capture that serves no purpose: every file in `screenshots/` is shown in the 
 ## Panel — UX & rendering
 - Check rendering under **WebKit/Safari** (a `subgrid`-at-`:hover` bug has bitten before).
 - New view or visual rework: **propose design options to choose from** before implementing.
-- Layout of the ha-* panels: illustrated top bar (90 px, the living room of ha-media-server-card), text tabs under it,
+- Layout of the ha-* panels: illustrated top bar (90 px, a film evening seen from behind the sofa), text tabs under it,
   the tab in the address, Settings last, folding on scroll (`fold.js`); no filled button.
 - Posters only through the integration's image view (`/api/media_hub/image/<size>/<file>`), never straight from TMDB;
   drawn placeholders in the screenshots.

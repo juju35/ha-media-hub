@@ -62,7 +62,7 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 - **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB. The artwork of **Now playing** is the media player's own: a few players give an outside address, which the browser then loads
 - **Actions** — `media_hub.request`, `media_hub.approve_request`, `media_hub.decline_request` and `media_hub.search` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
 - **Entities** — pending requests, streams, downloads and open issues sensors, a calendar of what is coming up, and low disk space and service problem binary sensors, for automations and cards; a badge on the sidebar item counts the requests waiting for an administrator
-- **Illustrated header** — the living room of ha-media-server-card: the television's picture breathes while something plays and goes dark when idle; the dark theme dims the room and lights the lamp
+- **Illustrated header** — a film evening seen from behind the sofa: while something plays, two people watch a big screen of posters whose chosen one breathes; idle, the screen goes dark and the sofa is empty; the dark theme dims the room
 - Light and dark themes, 22 languages
 
 ## Supported integrations
@@ -214,7 +214,7 @@ actions:
 
 ### Animation
 
-The header's television while something plays: its picture breathes; idle, the screen goes dark.
+The header's big screen while something plays: the chosen poster breathes; idle, the screen goes dark and the sofa is empty.
 
 <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-playing.gif" alt="Header, something playing" width="800">
 

@@ -43,5 +43,5 @@ export const MEDIA_HUB_PHONE_CSS = `
   :host([ph-tall]) .top { height:calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .bar { bottom:48px; }
   :host([ph-tall]) .scene-box { display:block; }
-  :host([ph-tall]) .scene { right:calc(16px + var(--ph-r,0px)); width:145px; height:58px; max-width:none; opacity:1; }
+  :host([ph-tall]) .scene { right:calc(16px + var(--ph-r,0px)); width:167px; height:58px; max-width:none; opacity:1; }
 `;

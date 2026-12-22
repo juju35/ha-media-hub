@@ -7,11 +7,14 @@ export var MHP_STYLES = `
   .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
   .page.tone-play { --c: var(--play); } .page.tone-idle { --c: var(--idle); }
   /* Illustrated header: 90 px, the title on the wall, the living room at the right, a 10 px parquet strip. */
-  .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(180deg, #f3eef7 0%, #e9e1f1 100%); }
-  .night .top { background: linear-gradient(180deg, #231e2c 0%, #2b2436 100%); }
-  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, #8d6e63 0 26px, #9c7b6f 26px 52px); }
-  .night .ground { background: repeating-linear-gradient(90deg, #3e2f2a 0 26px, #4a3830 26px 52px); }
-  .scene { position: absolute; right: 150px; bottom: 10px; height: 80px; width: 200px; max-width: 45%; }
+  .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(180deg, #e9e3fb 0%, #c6b8f0 100%); }
+  .night .top { background: linear-gradient(180deg, #1f1a3a 0%, #2e2654 100%); }
+  .tone-idle .top { background: linear-gradient(180deg, #e6e3ef 0%, #cbc5dd 100%); }
+  .night.tone-idle .top { background: linear-gradient(180deg, #1c1a2c 0%, #282540 100%); }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#b3a4d6, #b3a4d6) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #7d6ba6 0 1px, #9583bd 1px 40px); }
+  .night .ground { background: linear-gradient(#5a4f7d, #5a4f7d) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #2b2344 0 1px, #3a3058 1px 40px); }
+  .scene { position: absolute; right: 150px; bottom: 10px; height: 80px; width: 230px; max-width: 45%;
+           -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 94%, transparent); }
   @media (max-width: 700px) { .scene { right: 96px; opacity: .45; } }
   /* A phone: the room would cover the title and its line, which carry the news. */
   @media (max-width: 600px) { .scene-box { display: none; } }

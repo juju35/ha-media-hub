@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn as a film evening seen from behind the sofa, day and night, with a big screen of posters.
+- While something plays, two people watch it and the chosen poster breathes; idle, the screen is off and the sofa empty.
+
 ## 1.13.0 - 2026-12-22
 
 ### Features
