@@ -33,6 +33,7 @@ from .const import (
     CONF_DISK_ALERT,
     CONF_LIMITS,
     CONF_NOTIFY,
+    CONF_PHONE_HEADER,
     CONF_REQUESTS,
     CONF_SEERR_KEY,
     CONF_SEERR_URL,
@@ -444,6 +445,7 @@ class MediaHub:
             and opts.get(CONF_REQUESTS, REQUESTS_EVERYONE) == REQUESTS_EVERYONE
             and self.seerr_user(user_id) is None,
             "days": self.days,
+            "phone_header": opts.get(CONF_PHONE_HEADER, "normal"),
             "counts": {"streams": self.streaming, "pending": self.pending, "downloads": self.downloading},
             **self.data,
         }
@@ -460,6 +462,7 @@ class MediaHub:
                 CONF_LIMITS: dict(opts.get(CONF_LIMITS) or {}),
                 CONF_NOTIFY: bool(opts.get(CONF_NOTIFY, DEFAULT_NOTIFY)),
                 CONF_DISK_ALERT: self.disk_alert,
+                CONF_PHONE_HEADER: opts.get(CONF_PHONE_HEADER, "normal"),
             }
             out["webhook"] = self.webhook_url
         return out
@@ -854,6 +857,8 @@ class MediaHub:
             options[CONF_LIMITS] = {str(k): int(v) for k, v in changes[CONF_LIMITS].items() if v not in (None, "")}
         if CONF_NOTIFY in changes:
             options[CONF_NOTIFY] = bool(changes[CONF_NOTIFY])
+        if CONF_PHONE_HEADER in changes:
+            options[CONF_PHONE_HEADER] = changes[CONF_PHONE_HEADER]
         if CONF_DISK_ALERT in changes:
             options[CONF_DISK_ALERT] = float(changes[CONF_DISK_ALERT] or 0)
         self.hass.config_entries.async_update_entry(self.entry, options=options)

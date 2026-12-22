@@ -133,6 +133,7 @@ Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, t
 | Age limit | No limit | Per user who is not an administrator: 0+, 6+, 10+, 12+, 14+, 16+ or 18+. Titles with no known rating stay visible |
 | Tell the person who asked | On | Notifies the user linked to the request's Seerr account when it is approved, declined or available |
 | Low disk space alert | `0` (off) | Free space in GB under which a folder is shown in red and `binary_sensor.media_hub_low_disk_space` turns on |
+| Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
 | Seerr webhook | — | The URL to paste in **Seerr → Settings → Notifications → Webhook** (tick the notification types you want); Seerr's payload is not read, the hub only reads Seerr again at once |
 
 ### Actions
@@ -207,6 +208,8 @@ actions:
 | Downloads | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads.png" alt="Downloads" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-downloads-dark.png" alt="Downloads, dark" width="400"> |
 | Server | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server.png" alt="Server" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-server-dark.png" alt="Server, dark" width="400"> |
 | Settings | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |
+| On a phone | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
+| On a phone, tall header | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ### Animation
 

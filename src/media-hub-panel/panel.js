@@ -21,6 +21,7 @@ import {
 import { mhpCalendar, mhpCalendarClick, mhpDate, mhpDayDiff, mhpFmt, mhpPatchCalendar } from "./calendar.js";
 import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxMediaLink, mhxVisible, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
+import { MEDIA_HUB_PHONE_CSS, mediaHubPhoneWatch } from "./phone.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
 import { mediaHubScene } from "./scene.js";
 import { MHP_STYLES } from "./styles.js";
@@ -809,6 +810,9 @@ export class MediaHubPanel extends HTMLElement {
       const id = el.dataset.entity;
       const done = el.dataset.kind === "pause" ? t.paused_ok : el.dataset.kind === "resume" ? t.resumed_ok : "";
       this._ws({ type: "media_hub/downloader_control", entity_id: id }, `dl:${id}`, done).then((r) => r && this._load());
+    } else if (act === "phone-set") {
+      this._draft.phone_header = el.dataset.value;
+      this._render();
     } else if (act === "notify-set") {
       this._draft.notify_requester = el.dataset.on === "true";
       this._render();
@@ -911,7 +915,7 @@ export class MediaHubPanel extends HTMLElement {
     const playing = (d?.streams?.sessions || []).some((s) => !s.paused) || Number(d?.streams?.tautulli?.count) > 0;
     if (!this._built) {
       this._built = true;
-      this.shadowRoot.innerHTML = `<style>${MHP_STYLES}</style>
+      this.shadowRoot.innerHTML = `<style>${MHP_STYLES}${MEDIA_HUB_PHONE_CSS}</style>
         <div class="page">
           <header class="top"><div class="scene-box"></div><div class="ground"></div><div class="bar"><span class="menu-slot"></span><span class="head"></span><span class="btns"></span></div></header>
           <div class="tabbar"><nav class="tabs" role="tablist"></nav></div>
@@ -920,6 +924,7 @@ export class MediaHubPanel extends HTMLElement {
           <div class="toast" role="status" aria-live="polite"></div>
         </div>`;
     }
+    this._phone?.();
     this.shadowRoot.querySelector(".page").className = `page ${playing ? "tone-play" : "tone-idle"}${dark ? " night" : ""}`;
     this._set(".scene-box", mediaHubScene({ night: dark, playing }));
     const subtitle = !d ? "" : [playing ? mhpFill(t.subtitle_playing, { n: counts.streams || 0 }) : t.subtitle_idle, counts.downloads ? mhpFill(t.subtitle_downloads, { n: counts.downloads }) : ""].filter(Boolean).join(" · ");
@@ -1289,6 +1294,8 @@ export class MediaHubPanel extends HTMLElement {
         <p class="text">${mhpEsc(t.notify_note)}</p></div>
       <div class="card"><h3>${mhpEsc(t.settings_disk)}</h3><span class="inline"><input class="num" type="number" min="0" step="10" data-opt="disk_alert_gb" value="${mhpEsc(opts.disk_alert_gb || 0)}"> GB</span>
         <p class="text">${mhpEsc(t.disk_note)}</p></div>
+      <div class="card"><h3>${mhpEsc(t.phone_header)}</h3>
+        <div class="chips">${["normal", "tall"].map((v) => `<button type="button" class="chip${(opts.phone_header || "normal") === v ? " on" : ""}" data-act="phone-set" data-value="${v}" aria-pressed="${(opts.phone_header || "normal") === v}">${mhpEsc(t[`phone_${v}`])}</button>`).join("")}</div></div>
       </div><div class="col wide">
       <div class="card"><h3>${mhpEsc(t.settings_users)}</h3><p class="text">${mhpEsc(t.users_note)}</p><p class="text">${mhpEsc(t.limits_note)}</p>${mapping}</div>
       ${d.webhook ? `<div class="card"><h3>${mhpEsc(t.settings_webhook)}</h3><p class="text">${mhpEsc(t.webhook_note)}</p><span class="copyline"><code>${mhpEsc(d.webhook)}</code><button type="button" class="btn" data-act="copy" data-text="${mhpEsc(d.webhook)}">${mhpEsc(t.copy)}</button></span></div>` : ""}
@@ -1378,4 +1385,5 @@ export class MediaHubPanel extends HTMLElement {
 }
 
 MediaHubPanel.version = MEDIA_HUB_PANEL_VERSION;
+mediaHubPhoneWatch(MediaHubPanel, (panel) => panel._data?.phone_header);
 if (!customElements.get("media-hub-panel")) customElements.define("media-hub-panel", MediaHubPanel);

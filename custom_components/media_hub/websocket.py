@@ -29,6 +29,7 @@ from .const import (
     CONF_DISK_ALERT,
     CONF_LIMITS,
     CONF_NOTIFY,
+    CONF_PHONE_HEADER,
     CONF_REQUESTS,
     CONF_UPCOMING_DAYS,
     CONF_USERS,
@@ -37,6 +38,7 @@ from .const import (
     MAX_UPCOMING_DAYS,
     MEDIA_TYPES,
     MIN_UPCOMING_DAYS,
+    PHONE_HEADERS,
     REQUESTS_EVERYONE,
     REQUESTS_FOR,
 )
@@ -293,13 +295,14 @@ async def ws_users(hass, connection, msg, hub) -> None:
         vol.Optional(CONF_USERS): {str: vol.Any(None, "", vol.All(int, vol.Range(min=1)))},
         vol.Optional(CONF_LIMITS): {str: vol.Any(None, "", vol.In(AGE_LIMITS))},
         vol.Optional(CONF_NOTIFY): bool,
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
         vol.Optional(CONF_DISK_ALERT): vol.All(vol.Coerce(float), vol.Range(min=0, max=100000)),
     }
 )
 @websocket_api.async_response
 @_with_hub
 async def ws_save(hass, connection, msg, hub) -> None:
-    keys = (CONF_REQUESTS, CONF_UPCOMING_DAYS, CONF_USERS, CONF_LIMITS, CONF_NOTIFY, CONF_DISK_ALERT)
+    keys = (CONF_REQUESTS, CONF_UPCOMING_DAYS, CONF_USERS, CONF_LIMITS, CONF_NOTIFY, CONF_DISK_ALERT, CONF_PHONE_HEADER)
     await hub.save({k: v for k, v in msg.items() if k in keys})
     connection.send_result(msg["id"], {"saved": True})
 

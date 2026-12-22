@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.10.0"
+VERSION: Final = "1.11.0"
 
 PANEL_URL: Final = "media-hub"
 PANEL_ICON: Final = "mdi:movie-open-play"
@@ -24,6 +24,9 @@ CONF_DISK_ALERT: Final = "disk_alert_gb"  # free space under which a folder is l
 CONF_WEBHOOK: Final = "webhook_id"  # Seerr's webhook into Home Assistant (in the entry's data)
 
 DEFAULT_UPCOMING_DAYS: Final = 14
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER: Final = "phone_header"
+PHONE_HEADERS: Final = ("normal", "tall")
 DEFAULT_NOTIFY: Final = True
 DEFAULT_DISK_ALERT: Final = 0
 AGE_LIMITS: Final = (0, 6, 10, 12, 14, 16, 18)

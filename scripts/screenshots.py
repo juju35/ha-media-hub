@@ -460,6 +460,18 @@ def shoot_panel(page, tmp, stem, tab, step, theme):
     save(tmp / name, OUT / name)
 
 
+def shoot_phone(page, tmp, theme, choice):
+    """On a phone, with the normal header and the tall one (Settings › Header on phones)."""
+    page.set_viewport_size({"width": 390, "height": 520})
+    STATE["phone_header"] = choice
+    mount(page, theme, "home", 390)
+    STATE.pop("phone_header")
+    settle(page)
+    name = f"phone{'-tall' if choice == 'tall' else ''}{'-dark' if theme == 'dark' else ''}.png"
+    page.screenshot(path=tmp / name, animations="disabled")
+    save(tmp / name, OUT / name)
+
+
 def gif_playing(page, tmp):
     """The header's television, its picture breathing while something plays."""
     if not shutil.which(FFMPEG):
@@ -511,6 +523,8 @@ def main():
         for theme in THEMES:
             for stem, tab, step in PANEL_SHOTS:
                 shoot_panel(page, tmp, stem, tab, step, theme)
+            for choice in ("normal", "tall"):
+                shoot_phone(page, tmp, theme, choice)
         gif_playing(page, tmp)
         browser.close()
     print(json.dumps(sorted(p.name for p in OUT.iterdir())))
