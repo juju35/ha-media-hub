@@ -9,6 +9,8 @@
 
 ### Fixes
 - Going back to a title's page returns to where it was, no longer to its top.
+- A person's page is laid out from top to bottom: its text ran off the side of the screen and the close button sat at the bottom.
+- A long status (such as French *En partie disponible*) no longer runs off a small poster.
 
 ## 1.11.0 - 2026-12-22
 

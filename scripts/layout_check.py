@@ -184,7 +184,8 @@ async () => {
   fresh.hass = { ...hass, callWS: answer };
   document.body.appendChild(fresh);
   await wait(80);
-  const loaded = fresh._detail?.personId === 7 && !!fresh.shadowRoot.querySelector('.drawer.person');
+  const page = fresh.shadowRoot.querySelector('.drawer');
+  const loaded = fresh._detail?.personId === 7 && !!page?.querySelector('.dhead.plain') && getComputedStyle(page).flexDirection === 'column' && page.scrollWidth <= page.clientWidth;
   fresh._closeDetail();
   fresh.remove();
   const nav = { opened, person, returned, closed, forward, backCloses, linked, cleaned, loaded };

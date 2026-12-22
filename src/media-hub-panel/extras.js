@@ -107,7 +107,7 @@ export function mhxPerson(panel, det, t, opening = false) {
   const close = `<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
   if (!p) return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true">${close}${back}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
   const photo = mhpImage(p.photo, "w185");
-  return `<div class="scrim${enter}"></div><aside class="drawer person${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(p.name)}">${close}${back}
+  return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(p.name)}">${close}${back}
     <div class="dhead plain">${photo ? `<span class="art big face"><img src="${mhpEsc(photo)}" alt="" loading="lazy"></span>` : ""}
       <div class="dtxt"><h1>${mhpEsc(p.name)}</h1><span class="sub">${mhpEsc(p.known_for || "")}</span></div></div>
     ${p.biography ? `<p class="overview${det.bioOpen ? "" : " clamp"}" data-act="bio-toggle" role="button" tabindex="0" aria-expanded="${!!det.bioOpen}">${mhpEsc(p.biography)}</p>` : ""}
