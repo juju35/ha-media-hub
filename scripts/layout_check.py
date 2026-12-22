@@ -43,7 +43,7 @@ async () => {
   const session = (p) => ({ player: 'media_player.tv', app: 'jellyfin', title: 'Film', episode: '', season: null, number: null, device: 'TV', paused: false, progress: p, controls: true });
   data.streams = { sessions: [session(10)], tautulli: null, users: [] };
   const detail = { id: 9, type: 'tv', title: 'Series', year: 2025, poster: null, backdrop: null, overview: 'x '.repeat(400), rating: 7, status: 'unknown',
-    genres: [{ id: 18, name: 'Drama' }], makers: [{ id: 21, name: 'Ada Finch' }],
+    genres: [{ id: 18, name: 'Drama' }, { id: 35, name: 'Comedy' }], makers: [{ id: 21, name: 'Ada Finch' }],
     cast: Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, name: 'Actor ' + i, character: 'Role', photo: null })), trailer: null, runtime: 40, tagline: '', requested: [],
     seasons: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, name: 'Season ' + (i + 1), episodes: 8, status: 'unknown' })) };
   const answer = async (m) => {
@@ -181,6 +181,14 @@ async () => {
   el._closeDetail();
   await wait(40);
   const cleaned = !params().has('title') && !drawer();
+  // Back then close before the browser has gone back: the panel's own entry, not the one before it.
+  history.pushState(null, '', '/media-hub?tab=home&own=1');
+  await el._open('tv', 9);
+  await el._openPerson(7);
+  el._back();
+  el._closeDetail();
+  await wait(100);
+  const quickClose = !drawer() && params().get('own') === '1' && !params().has('title') && el._depth === 0;
   // A new panel (a page loaded on a link) opens it too.
   history.replaceState(null, '', '/media-hub?tab=home&person=7');
   const fresh = document.createElement('media-hub-panel');
@@ -196,6 +204,10 @@ async () => {
   const few = drawer().querySelectorAll('.cast .person').length;
   drawer().querySelector('[data-act="cast-all"]').click();
   const castAll = few === 8 && drawer().querySelectorAll('.cast .person').length === 12 && !drawer().querySelector('[data-act="cast-all"]');
+  drawer().querySelector('[data-act="genre"][data-id="35"]').focus();
+  el._detail.castAll = false;
+  el._render();
+  const genreFocus = el.shadowRoot.activeElement?.dataset.id === '35';
   const maker = drawer().querySelector('.makers .who')?.dataset.id === '21';
   el._closeDetail();
   await wait(60);
@@ -213,7 +225,7 @@ async () => {
   const genre = !drawer() && !params().has('title') && !params().has('person') && el._depth === 0 && el._results === null && b.kind === 'tv' && b.genre === '18'
     && el.shadowRoot.querySelector('.grid .poster')?.dataset.id === '18' && !el.shadowRoot.querySelector('#q')?.value;
   el.shadowRoot.querySelector('[data-act="browse-clear"]').click();
-  const nav = { castAll, maker, people, genre, opened, person, returned, closed, forward, backCloses, linked, cleaned, loaded };
+  const nav = { quickClose, genreFocus, castAll, maker, people, genre, opened, person, returned, closed, forward, backCloses, linked, cleaned, loaded };
   // A day alone: on its own day (in two days), without a time.
   el._setTab('calendar');
   await wait(40);

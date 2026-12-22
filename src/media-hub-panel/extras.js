@@ -126,7 +126,7 @@ export function mhxMakers(item, type, t) {
 
 /** The people a search found, above its titles. */
 export function mhxPeople(people, t) {
-  return people.length ? `<h2>${mhpEsc(t.people)}</h2><div class="cast">${people.map((p) => mhxPersonRow(p, (p.known_for || []).join(", "))).join("")}</div>` : "";
+  return people.length ? `<h2>${mhpEsc(t.people)}</h2><div class="cast people">${people.map((p) => mhxPersonRow(p, (p.known_for || []).join(", "))).join("")}</div>` : "";
 }
 
 /** A person's page, in the drawer: photo, name, biography, the titles they were in. */
