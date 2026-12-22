@@ -341,6 +341,8 @@ export var MHP_STYLES = `
   .overview { margin: 0; font-size: 14px; line-height: 1.55; }
   .block { display: flex; flex-direction: column; gap: 8px; }
   .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 12px; }
+  /* The people found: room for the titles they are known for. */
+  .cast.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .person { display: flex; flex-direction: row; align-items: center; gap: 10px; min-width: 0; }
   .ptxt { min-width: 0; display: flex; flex-direction: column; }
   .avatar { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, var(--a), var(--b)); }

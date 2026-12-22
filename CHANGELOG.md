@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.1 - 2026-12-22
+
+### Fixes
+- Going back then closing a title's page at once (**Escape** twice) no longer leaves the panel.
+- A genre reached with the keyboard keeps its focus when the title's page updates.
+- The titles a person found by the search is known for are no longer cut short when there is room for them.
+
 ## 1.15.0 - 2026-12-22
 
 ### Features

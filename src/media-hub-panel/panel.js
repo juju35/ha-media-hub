@@ -493,8 +493,11 @@ export class MediaHubPanel extends HTMLElement {
       return;
     }
     this._show(back);
-    if (this._depth > 0) history.back();
-    else history.replaceState(history.state, "", mhlUrl(location.href, back, this._tab));
+    if (this._depth > 0) {
+      // Counted at once: a close asked before the browser has gone back must not go one entry too far.
+      this._depth -= 1;
+      history.back();
+    } else history.replaceState(history.state, "", mhlUrl(location.href, back, this._tab));
   }
 
   // Each page opened gets its own address and history entry: the browser's (or the phone's) Back closes it.
@@ -1481,7 +1484,7 @@ export class MediaHubPanel extends HTMLElement {
     // A genre opens the titles of that genre on Home.
     const genres = (x.genres || [])
       .map((g) => (g.id
-        ? `<button type="button" class="chip" data-act="genre" data-kind="${mhpEsc(det.type)}" data-id="${mhpEsc(g.id)}">${mhpEsc(g.name)}</button>`
+        ? `<button type="button" class="chip" data-act="genre" data-id="${mhpEsc(g.id)}" data-kind="${mhpEsc(det.type)}">${mhpEsc(g.name)}</button>`
         : `<span class="chip static">${mhpEsc(g.name)}</span>`))
       .join("");
     // Each actor opens their page (their other titles).
