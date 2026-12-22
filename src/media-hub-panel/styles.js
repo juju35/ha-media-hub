@@ -6,25 +6,27 @@ export var MHP_STYLES = `
           --idle: var(--secondary-text-color, #727272); --info: #1c7ed6; --play: ${MHP_ACCENT}; --accent: ${MHP_ACCENT}; }
   .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
   .page.tone-play { --c: var(--play); } .page.tone-idle { --c: var(--idle); }
-  /* Illustrated header: 90 px, the title on the wall, the living room at the right, a 10 px parquet strip. */
-  .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(180deg, #e9e3fb 0%, #c6b8f0 100%); }
-  .night .top { background: linear-gradient(180deg, #1f1a3a 0%, #2e2654 100%); }
-  .tone-idle .top { background: linear-gradient(180deg, #e6e3ef 0%, #cbc5dd 100%); }
-  .night.tone-idle .top { background: linear-gradient(180deg, #1c1a2c 0%, #282540 100%); }
-  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#b3a4d6, #b3a4d6) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #7d6ba6 0 1px, #9583bd 1px 40px); }
-  .night .ground { background: linear-gradient(#5a4f7d, #5a4f7d) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #2b2344 0 1px, #3a3058 1px 40px); }
-  .scene { position: absolute; right: 150px; bottom: 10px; height: 80px; width: 230px; max-width: 45%;
-           -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 94%, transparent); }
-  @media (max-width: 700px) { .scene { right: 96px; opacity: .45; } }
-  /* A phone: the room would cover the title and its line, which carry the news. */
-  @media (max-width: 600px) { .scene-box { display: none; } }
+  .page.tone-ok { --c: var(--ok); } .page.tone-warn { --c: var(--warn); } .page.tone-bad { --c: var(--bad); } .page.tone-info { --c: var(--info); }
+  /* Illustrated header: 90 px, the open tab's title on the wall, its scene at the right, a 10 px floor (see scene.js). */
+  .top { position: relative; height: 90px; overflow: hidden; background: #efe7f8; }
+  .night .top { background: #221b36; }
+  .scene-box svg { font-family: Roboto, var(--paper-font-body1_-_font-family, sans-serif); }
+  .wall { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 10px); }
+  .ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 62px; }
+  .wash { position: absolute; left: 0; top: 0; bottom: 10px; width: min(480px, 100%); background: linear-gradient(90deg, rgba(255,255,255,.62) 65%, rgba(255,255,255,0)); }
+  .night .wash { background: linear-gradient(90deg, rgba(14,14,28,.5) 65%, rgba(14,14,28,0)); }
+  /* The whole scene, smaller when the room between the title and the buttons is narrower. */
+  .scene { position: absolute; overflow: visible; right: calc(136px + var(--ph-r, 0px)); bottom: 10px; height: 80px; width: min(534px, calc(100% - 516px)); }
+  @media (max-width: 860px) { .scene { width: 300px; opacity: .45; } }
+  /* A phone: the scene would cover the title and its line, which carry the news. */
+  @media (max-width: 600px) { .scene, .wash { display: none; } }
   .bar { position: absolute; left: 24px; right: 24px; top: 0; bottom: 10px; display: flex; align-items: center; gap: 12px; }
   .head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
   .btns, .menu-slot { flex: none; display: flex; align-items: center; gap: 12px; }
   .menu-slot:empty, .btns:empty { display: none; }
   .menu { color: #0d2a45; } .night .menu { color: #fff; }
   .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: color-mix(in srgb, var(--c) 85%, #10283f);
-         background: rgba(255,255,255,.62); box-shadow: inset 0 0 0 1px rgba(13,42,69,.12); }
+         background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(13,42,69,.08); }
   .night .ico { color: color-mix(in srgb, var(--c) 72%, #fff); background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
   .tone-idle .ico { color: #6b7680; } .night.tone-idle .ico { color: #a7b0b8; }
   .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
@@ -39,8 +41,8 @@ export var MHP_STYLES = `
   .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .night .pill { color: color-mix(in srgb, var(--warn) 40%, #fff); background: color-mix(in srgb, var(--warn) 22%, #2b2436); }
   .round { all: unset; box-sizing: border-box; flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
-           color: #33506b; border: 1px solid rgba(13,42,69,.16); background: rgba(255,255,255,.55); }
-  .night .round { color: #fff; border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.1); }
+           color: #33506b; border: 1px solid rgba(13,42,69,.16); background: rgba(255,255,255,.86); }
+  .night .round { color: #fff; border-color: rgba(255,255,255,.2); background: rgba(34,34,54,.8); }
   .round.sm { width: 32px; height: 32px; color: var(--primary-text-color); background: transparent; border-color: color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
   .round.sm .ic { width: 18px; height: 18px; }
   .round:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }

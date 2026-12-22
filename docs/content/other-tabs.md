@@ -8,6 +8,9 @@ subtitle: Calendar, Downloads and Server — what's coming, what's on its way, h
 > [!SUMMARY]
 > **Calendar**: the episodes, films and albums coming up. **Downloads**: what is downloading and how fast. **Server**: the streams, the storage, the libraries and whether each app is connected.
 
+> [!TIP]
+> Each tab's header sums it up: a line under the title, and a picture that follows your data. Downloads shows the progress of up to three items, Calendar the releases of the next four weeks, Server the storage used (in red when a disk is low).
+
 ## Calendar
 
 What Sonarr, Radarr and Lidarr expect in the next days (14 by default). **Month** opens on larger screens, **Week** on phones. **Agenda** shows a chronological poster grid with the date and available time on each card. Undated releases appear last, marked **Later**. Your choice of view is saved for your user in this browser.

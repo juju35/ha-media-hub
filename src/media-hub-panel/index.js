@@ -5,6 +5,7 @@ import "./base.js";
 import "./folded-top-bar.js";
 import "./fold.js";
 import "./phone.js";
+import "./scene-kit.js";
 import "./scene.js";
 import "./styles.js";
 import "./links.js";

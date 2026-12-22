@@ -62,7 +62,7 @@ Home Assistant integration with a **sidebar panel for your whole media server**:
 - **Real posters, privately** — the posters and backdrops come through Home Assistant (`/api/media_hub/image/…`): the browsers never talk to TMDB. The artwork of **Now playing** is the media player's own: a few players give an outside address, which the browser then loads
 - **Actions** — `media_hub.request`, `media_hub.approve_request`, `media_hub.decline_request` and `media_hub.search` for automations, scripts and cards (such as the approve / decline buttons of [ha-media-server-card](https://github.com/juju35/ha-media-server-card))
 - **Entities** — pending requests, streams, downloads and open issues sensors, a calendar of what is coming up, and low disk space and service problem binary sensors, for automations and cards; a badge on the sidebar item counts the requests waiting for an administrator
-- **Illustrated header** — a film evening seen from behind the sofa: while something plays, two people watch a big screen of posters whose chosen one breathes; idle, the screen goes dark and the sofa is empty; the dark theme dims the room
+- **An illustrated header per tab** — each tab has its title, its line of news and a scene drawn from your data: the living room's big screen (Home), the box office with the last requests' states (Requests), the repair bench (Issues), the cinema and the next four weeks' releases (Calendar), the conveyor with each download's progress (Downloads), the rack, the storage used and the screens served (Server), the projection booth (Settings). It calms down when nothing goes on, and the dark theme dims it
 - Light and dark themes, 22 languages
 
 ## Supported integrations
@@ -134,7 +134,7 @@ Copy `custom_components/media_hub/` to `/config/custom_components/media_hub/`, t
 | Age limit | No limit | Per user who is not an administrator: 0+, 6+, 10+, 12+, 14+, 16+ or 18+. Titles with no known rating stay visible |
 | Tell the person who asked | On | Notifies the user linked to the request's Seerr account when it is approved, declined or available |
 | Low disk space alert | `0` (off) | Free space in GB under which a folder is shown in red and `binary_sensor.media_hub_low_disk_space` turns on |
-| Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
+| Header on phones | Normal | Tall: a 118 px header on phones, with each tab's scene under its title and the buttons |
 | Seerr webhook | — | The URL to paste in **Seerr → Settings → Notifications → Webhook** (tick the notification types you want); Seerr's payload is not read, the hub only reads Seerr again at once |
 
 ### Actions
@@ -214,9 +214,17 @@ actions:
 
 ### Animation
 
-The header's big screen while something plays: the chosen poster breathes; idle, the screen goes dark and the sofa is empty.
+Each tab's header, moving with what goes on:
 
-<img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-playing.gif" alt="Header, something playing" width="800">
+| Tab | Header |
+|---|---|
+| **Home**<br>The big screen lights up with its posters while something plays; idle, it is off | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-playing.gif" alt="Home header, something playing" width="640"> |
+| **Requests**<br>The last four requests with their state; the stamp moves while one waits | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-requests.gif" alt="Requests header, two requests waiting" width="640"> |
+| **Issues**<br>The picture is broken while a problem is open, its kind in red; all green once solved | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-issues.gif" alt="Issues header, two problems open" width="640"> |
+| **Calendar**<br>Four weeks from this Monday, a mark per day with a release, today outlined | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-calendar.gif" alt="Calendar header, releases coming up" width="640"> |
+| **Downloads**<br>Up to three downloads with their progress, and the storage used | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-downloads.gif" alt="Downloads header, three downloads" width="640"> |
+| **Server**<br>The storage used (red when a disk is low) and a screen lit per stream | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-server.gif" alt="Server header, two streams" width="640"> |
+| **Settings**<br>The projector, the mixing desk and the remote | <img src="https://raw.githubusercontent.com/juju35/ha-media-hub/main/screenshots/panel-header-settings.gif" alt="Settings header, the projection booth" width="640"> |
 
 The posters and logos in the screenshots are drawn placeholders; the panel shows the real posters.
 

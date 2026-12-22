@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0 - 2026-12-22
+
+### Features
+- Each tab has its own header: its title, its line of news and an illustrated scene, day and night. Home gets a living room, Requests a box office, Issues a repair bench, Calendar a cinema street, Downloads a conveyor, Server a server room, Settings a projection booth.
+- The scenes follow your data: the last requests' states, the kinds of problem open, the releases of the next four weeks, each download's progress, the storage used, a screen per stream.
+- The header's icon takes the colour of its tab's state.
+- On phones, the **Tall** header shows the whole scene of each tab under its title.
+
 ## 1.14.0 - 2026-12-22
 
 ### Features

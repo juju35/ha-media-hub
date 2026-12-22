@@ -326,6 +326,17 @@ PANEL_SHOTS = [
     ("settings", "settings", None),
 ]
 
+# The headers' GIFs: (tab, file stem)
+HEADER_GIFS = [
+    ("home", "playing"),
+    ("requests", "requests"),
+    ("issues", "issues"),
+    ("calendar", "calendar"),
+    ("downloads", "downloads"),
+    ("server", "server"),
+    ("settings", "settings"),
+]
+
 SEARCH = [ROWS["trending"][1], ROWS["recent"][1], ROWS["tv"][0], ROWS["movies"][2]]
 
 
@@ -475,21 +486,21 @@ def shoot_phone(page, tmp, theme, choice):
     save(tmp / name, OUT / name)
 
 
-def gif_playing(page, tmp):
-    """The header's television, its picture breathing while something plays."""
+def gif_header(page, tmp, tab, stem):
+    """A tab's header, its scene moving: one loop (MHP_LOOP, 3 s)."""
     if not shutil.which(FFMPEG):
         print("ffmpeg missing: GIF skipped")
         return
     page.set_viewport_size({"width": 1100, "height": 900})
-    mount(page, "light", "home")
+    mount(page, "light", tab)
     settle(page)
-    frames = tmp / "frames"
+    frames = tmp / f"frames-{tab}"
     frames.mkdir(exist_ok=True)
     top = page.locator("media-hub-panel >> .top")
     for i in range(15):
         page.evaluate("(t) => mhFreeze(t)", i * 0.2)
         top.screenshot(path=frames / f"{i:03d}.png")
-    gif = tmp / "panel-header-playing.gif"
+    gif = tmp / f"panel-header-{stem}.gif"
     subprocess.run(
         [FFMPEG, "-loglevel", "error", "-y", "-framerate", "5", "-i", str(frames / "%03d.png"),
          "-vf", "split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse=dither=none", "-loop", "0", str(gif)],
@@ -528,7 +539,8 @@ def main():
                 shoot_panel(page, tmp, stem, tab, step, theme)
             for choice in ("normal", "tall"):
                 shoot_phone(page, tmp, theme, choice)
-        gif_playing(page, tmp)
+        for tab, stem in HEADER_GIFS:
+            gif_header(page, tmp, tab, stem)
         browser.close()
     print(json.dumps(sorted(p.name for p in OUT.iterdir())))
 

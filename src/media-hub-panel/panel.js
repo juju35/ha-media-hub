@@ -24,7 +24,7 @@ import { mediaHubPanelFold } from "./fold.js";
 import { mhlName, mhlSame, mhlTarget, mhlUrl } from "./links.js";
 import { MEDIA_HUB_PHONE_CSS, mediaHubPhoneWatch } from "./phone.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
-import { mediaHubScene } from "./scene.js";
+import { MHS_CSS, mediaHubScene } from "./scene.js";
 import { MHP_STYLES } from "./styles.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -83,6 +83,17 @@ const mhpTotalFree = (disks) => {
     gb += Number(x.free || 0) * factor;
   }
   return gb >= 1000 ? mhpSize(gb / 1000, "TB") : mhpSize(gb, "GB");
+};
+// The share of the disks in use (0 to 1), or null when no disk tells its size.
+const mhpUsed = (disks) => {
+  const sum = { free: 0, total: 0 };
+  for (const x of disks) {
+    const factor = MHP_DISK_GB[String(x.unit || "GB").trim().toUpperCase()];
+    if (!x.total || factor == null) continue;
+    sum.free += Number(x.free || 0) * factor;
+    sum.total += Number(x.total) * factor;
+  }
+  return sum.total ? Math.min(1, Math.max(0, 1 - sum.free / sum.total)) : null;
 };
 // Only same-origin relative paths or http(s) URLs for media player artwork.
 const mhpSafeUrl = (u) => (typeof u === "string" && (/^\/(?!\/)/.test(u) || /^https?:\/\//i.test(u)) ? u : "");
@@ -1002,6 +1013,63 @@ export class MediaHubPanel extends HTMLElement {
     nav._mhEdges();
   }
 
+  // The header of the open tab: its icon, the tone of its state, its line of news and what its scene shows.
+  _header(d, t) {
+    const sessions = d?.streams?.sessions || [];
+    const requests = d?.requests || [];
+    const issues = (d?.issues || []).filter((i) => i.status === "open");
+    const items = d?.downloads?.items || [];
+    const speeds = d?.downloads?.speeds || [];
+    const disks = d?.disks || [];
+    const services = [...(d?.seerr?.configured ? [{ state: d.seerr.ok === false ? "error" : "ok" }] : []), ...(d?.services || [])];
+    const today = d?.now || Date.now();
+    const weekday = (mhpDate(today).getDay() + 6) % 7;
+    const dated = (d?.upcoming || []).filter((i) => i.date && mhpDayDiff(i.date, today) >= 0);
+    const days = [];
+    for (const i of dated) days[weekday + mhpDayDiff(i.date, today)] ??= i.app;
+    // The number of streams, one at least when Tautulli sees one that Home Assistant does not
+    const live = sessions.filter((s) => !s.paused).length;
+    const streams = live || Number(d?.streams?.tautulli?.count) || 0;
+    const count = (list) => requests.filter((r) => list.includes(r.status)).length;
+    const pending = count(["pending"]);
+    const agreed = count(["approved", "processing", "available", "partial", "completed"]);
+    const resolved = (d?.issues || []).length - issues.length;
+    const connected = services.filter((s) => s.state === "ok").length;
+    const trouble = connected < services.length;
+    const low = Boolean(d?.low_disks?.length);
+    const playing = streams ? mhpFill(t.subtitle_playing, { n: d?.counts?.streams || streams }) : t.subtitle_idle;
+    const speed = speeds.length && speeds.every((s) => s.unit === speeds[0].unit) ? speeds.reduce((sum, s) => sum + Number(s.value || 0), 0) : 0;
+    const say = (key, n, more) => (n ? mhpFill(t[key], { n, ...more }) : "");
+    const [icon, tone, ...news] = {
+      home: ["tv", streams ? "play" : "idle", playing, say("subtitle_downloads", d?.counts?.downloads)],
+      requests: ["ticket", pending ? "warn" : agreed ? "ok" : "idle", say("sub_pending", pending), say("sub_approved", agreed), requests.length ? "" : t.no_requests],
+      issues: ["alert", issues.length ? "bad" : "ok", say("sub_open", issues.length), say("sub_resolved", resolved), d?.issues?.length ? "" : t.no_issues],
+      calendar: ["month", dated.length ? "info" : "idle", mhpFill(dated.length ? t.sub_upcoming : t.no_upcoming, { n: dated.length || d?.days || 14, days: d?.days || 14 })],
+      downloads: ["download", items.length ? "info" : "idle", say("subtitle_downloads", items.length) || t.no_downloads, speed ? mhpSize(speed, speeds[0].unit) : ""],
+      server: ["server", low ? "bad" : trouble ? "warn" : "ok", playing, disks.length ? mhpFill(t.free, { free: mhpTotalFree(disks) }) : ""],
+      settings: ["cog", trouble ? "warn" : "idle", services.length ? mhpFill(t.sub_services, { n: connected, total: services.length }) : ""],
+    }[this._tab];
+    const tones = { ok: "good", info: "good", warn: "warn", bad: "bad" };
+    return {
+      icon,
+      tone: d ? tone : "idle",
+      sub: d ? news.filter(Boolean).join(" · ") : "",
+      scene: {
+        streams: streams && Math.max(streams, sessions.length),
+        requests: requests.slice(0, 4).map((r) => tones[MHP_TONES[r.status]]),
+        issues: issues.map((i) => i.type),
+        releases: dated.map((i) => i.app),
+        days,
+        weekday,
+        day: mhpDate(today).getDate(),
+        downloads: items,
+        used: mhpUsed(disks),
+        low,
+        trouble,
+      },
+    };
+  }
+
   _render(fromLoad = false) {
     if (!this._hass) return;
     const t = this._t();
@@ -1010,12 +1078,12 @@ export class MediaHubPanel extends HTMLElement {
     if (!tabs.includes(this._tab)) this._tab = tabs[0];
     const dark = this._dark();
     const counts = d?.counts || {};
-    const playing = (d?.streams?.sessions || []).some((s) => !s.paused) || Number(d?.streams?.tautulli?.count) > 0;
+    const head = this._header(d, t);
     if (!this._built) {
       this._built = true;
-      this.shadowRoot.innerHTML = `<style>${MHP_STYLES}${MEDIA_HUB_PHONE_CSS}</style>
+      this.shadowRoot.innerHTML = `<style>${MHP_STYLES}${MHS_CSS}${MEDIA_HUB_PHONE_CSS}</style>
         <div class="page">
-          <header class="top"><div class="scene-box"></div><div class="ground"></div><div class="bar"><span class="menu-slot"></span><span class="head"></span><span class="btns"></span></div></header>
+          <header class="top"><div class="scene-box"></div><div class="bar"><span class="menu-slot"></span><span class="head"></span><span class="btns"></span></div></header>
           <div class="tabbar"><nav class="tabs" role="tablist"></nav></div>
           <main class="wrap"><div class="searchbar" hidden>${mhpIcon("search")}<input id="q" type="search" autocomplete="off"><button type="button" class="x" data-act="clear" hidden>${mhpIcon("close")}</button></div><div class="body"></div></main>
           <div class="drawer-box"></div>
@@ -1023,14 +1091,13 @@ export class MediaHubPanel extends HTMLElement {
         </div>`;
     }
     this._phone?.();
-    this.shadowRoot.querySelector(".page").className = `page ${playing ? "tone-play" : "tone-idle"}${dark ? " night" : ""}`;
-    this._set(".scene-box", mediaHubScene({ night: dark, playing }));
-    const subtitle = !d ? "" : [playing ? mhpFill(t.subtitle_playing, { n: counts.streams || 0 }) : t.subtitle_idle, counts.downloads ? mhpFill(t.subtitle_downloads, { n: counts.downloads }) : ""].filter(Boolean).join(" · ");
+    this.shadowRoot.querySelector(".page").className = `page tone-${head.tone}${dark ? " night" : ""}`;
+    this._set(".scene-box", mediaHubScene(this._tab, { ...head.scene, night: dark }));
     const pending = this._admin() ? Number(counts.pending) || 0 : 0;
     this._set(
       ".head",
-      `<span class="ico">${mhpIcon("tv")}</span>
-      <span class="htxt"><span class="title">Media Hub</span><span class="subtitle">${mhpEsc(subtitle)}</span></span>
+      `<span class="ico">${mhpIcon(head.icon)}</span>
+      <span class="htxt"><span class="title">${mhpEsc(this._tab === "home" ? "Media Hub" : t[`tab_${this._tab}`])}</span><span class="subtitle">${mhpEsc(head.sub)}</span></span>
       ${pending ? `<button type="button" class="pill" data-act="go-tab" data-tab="requests" data-filter="pending">${mhpEsc(mhpFill(t.pill_pending, { n: pending }))}</button>` : ""}`,
     );
     this._set(

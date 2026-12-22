@@ -41,7 +41,8 @@ export const MEDIA_HUB_PHONE_CSS = `
   .top { height:calc(90px + var(--ph-t,0px)); }
   .bar { top:var(--ph-t,0px); left:calc(24px + var(--ph-l,0px)); right:calc(24px + var(--ph-r,0px)); }
   :host([ph-tall]) .top { height:calc(118px + var(--ph-t,0px)); }
-  :host([ph-tall]) .bar { bottom:48px; }
-  :host([ph-tall]) .scene-box { display:block; }
-  :host([ph-tall]) .scene { right:calc(16px + var(--ph-r,0px)); width:167px; height:58px; max-width:none; opacity:1; }
+  :host([ph-tall]) .bar { bottom:66px; }
+  :host([ph-tall]) .scene { display:block; right:calc(12px + var(--ph-r,0px)); width:calc(100% - 24px - var(--ph-l,0px) - var(--ph-r,0px)); height:58px; opacity:1; }
+  :host([ph-tall]) .wash { display:block; width:100%; bottom:auto; height:calc(66px + var(--ph-t,0px)); background:linear-gradient(180deg, rgba(255,255,255,.68) 60%, rgba(255,255,255,0)); }
+  :host([ph-tall]) .night .wash { background:linear-gradient(180deg, rgba(14,14,28,.68) 60%, rgba(14,14,28,0)); }
 `;
