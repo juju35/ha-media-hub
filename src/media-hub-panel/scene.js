@@ -18,11 +18,11 @@ export function mediaHubScene({ night, playing }) {
   return `<svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
     <defs><linearGradient id="mhp-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7048e8"/><stop offset="1" stop-color="#e64980"/>${shift}</linearGradient></defs>
     <rect x="70" y="10" width="86" height="50" rx="3" fill="${tv}"/>${screen}
-    <rect x="104" y="60" width="18" height="4" fill="${tv}"/>
+    <path d="M76 27l11 -11m-5 14 14 -14" stroke="#fff" opacity=".15" stroke-width="2"/><circle cx="150" cy="58.5" r=".9" fill="${playing ? "#5ee79d" : "#dc686a"}"/><rect x="104" y="60" width="18" height="4" fill="${tv}"/>
     <rect x="60" y="64" width="110" height="6" rx="1" fill="${night ? '#4a372f' : '#6d4c41'}"/>
     <rect x="164" y="34" width="12" height="30" rx="2" fill="${night ? '#241f2c' : '#3b3346'}"/><circle cx="170" cy="44" r="3" fill="#6b5f7a"/><circle cx="170" cy="55" r="4" fill="#6b5f7a"/>
     <path d="M8 80 V58 Q8 50 16 50 H52 Q60 50 60 58 V80Z" fill="${sofa[0]}"/><rect x="4" y="60" width="60" height="20" rx="6" fill="${sofa[1]}"/>
-    <rect x="182" y="40" width="3" height="28" fill="#6b5f7a"/><path d="M176 40 H192 L188 30 H180Z" fill="${night ? '#ffd75e' : '#ffe8a3'}"/>
+    <path d="M8 70h52M34 61v18" stroke="#f8e8ff" opacity=".36"/><rect x="15" y="53" width="14" height="12" rx="3" fill="#e1ae55" transform="rotate(-12 22 59)"/><circle cx="170" cy="55" r="2" fill="#212234"/><circle cx="170" cy="44" r="1.4" fill="#212234"/><rect x="182" y="40" width="3" height="28" fill="#6b5f7a"/><path d="M176 40 H192 L188 30 H180Z" fill="${night ? '#ffd75e' : '#ffe8a3'}"/>
     ${night ? '<path d="M178 40 L170 72 H198 L190 40Z" fill="#ffd75e" opacity=".12"/>' : ''}
   </svg>`;
 }

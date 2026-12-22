@@ -6,7 +6,7 @@
  * an illustrated header across the whole width, the tabs under it, the current tab in the address.
  * https://github.com/juju35/ha-media-hub
  */
-export var MEDIA_HUB_PANEL_VERSION = '1.9.0';
+export var MEDIA_HUB_PANEL_VERSION = '1.10.0';
 
 export var MHP_TABS = ['home', 'requests', 'issues', 'calendar', 'downloads', 'server', 'settings'];
 // The Settings tab is the administrators' only.

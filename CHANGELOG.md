@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 - 2026-12-22
+
+### Features
+- Add detail to the living room in the illustrated header.
+
 ## 1.9.0 - 2026-12-22
 
 ### Features
