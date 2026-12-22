@@ -148,7 +148,8 @@ DETAIL = {
     "overview": "A radio operator on a remote island picks up a broadcast that should not exist, and the small town around "
     "her starts to listen.",
     "tagline": "Some signals are meant to be found.",
-    "genres": ["Drama", "Mystery", "Sci-Fi"],
+    "genres": [{"id": 18, "name": "Drama"}, {"id": 9648, "name": "Mystery"}, {"id": 10765, "name": "Sci-Fi"}],
+    "makers": [{"id": 21, "name": "Ada Finch"}],
     "runtime": 48,
     "trailer": "https://example.com/trailer",
     "cast": [
@@ -386,7 +387,7 @@ MOCK_WS = """
     if (m.type === 'media_hub/details') return detail;
     if (m.type === 'media_hub/users') return users;
     if (m.type === 'media_hub/request_options') return options;
-    if (m.type === 'media_hub/search') return { results: search };
+    if (m.type === 'media_hub/search') return { results: search, people: [{ id: 7, name: 'Robin Vale', photo: null, known_for: ['The Quiet Signal', 'North Line'] }] };
     if (m.type === 'media_hub/related') return { results: search };
     if (m.type === 'media_hub/filters') return { genres: [{ id: 16, name: 'Animation' }, { id: 18, name: 'Drama' }],
       providers: [{ id: 8, name: 'Netflix' }, { id: 337, name: 'Disney+' }] };

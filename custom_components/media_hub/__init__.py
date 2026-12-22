@@ -117,7 +117,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             admin = bool(user and user.is_admin)
         limit = hub.limit_for(call.context.user_id, admin)
         language = call.data.get(ATTR_LANGUAGE) or hass.config.language
-        return {"results": await hub.search(call.data[ATTR_QUERY].strip(), language, limit)}
+        found = await hub.search(call.data[ATTR_QUERY].strip(), language, limit)
+        return {"results": found["results"]}
 
     optional = SupportsResponse.OPTIONAL
     hass.services.async_register(DOMAIN, SERVICE_REQUEST, request, REQUEST_SCHEMA, supports_response=optional)

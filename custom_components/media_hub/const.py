@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "media_hub"
 TITLE: Final = "Media Hub"
-VERSION: Final = "1.12.0"
+VERSION: Final = "1.13.0"
 
 PANEL_URL: Final = "media-hub"
 PANEL_ICON: Final = "mdi:movie-open-play"
@@ -52,6 +52,9 @@ DETAILS_CACHE_SIZE: Final = 500
 CAROUSEL_SIZE: Final = 20
 REQUESTS_TAKE: Final = 50
 SEARCH_MAX: Final = 40
+PEOPLE_MAX: Final = 6  # the people a search shows
+CAST_MAX: Final = 40
+MAKERS_MAX: Final = 4
 
 # The integrations Media Hub reads, by role.
 PLAYERS: Final = ("jellyfin", "plex", "emby", "embymedia", "music_assistant")

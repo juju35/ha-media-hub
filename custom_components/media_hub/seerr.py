@@ -17,6 +17,7 @@ from homeassistant.util.json import json_loads
 
 from .const import (
     CAROUSEL_SIZE,
+    CAST_MAX,
     DETAILS_CACHE_SIZE,
     DETAILS_TTL,
     DISCOVER,
@@ -24,7 +25,9 @@ from .const import (
     ISSUE_STATUS,
     ISSUE_TYPES,
     LISTS_TTL,
+    MAKERS_MAX,
     MEDIA_STATUS,
+    PEOPLE_MAX,
     QUOTA_TTL,
     REQUEST_STATUS,
     REQUESTS_TAKE,
@@ -135,8 +138,29 @@ def _media_url(info: dict[str, Any]) -> str | None:
     return None
 
 
+def makers_of(media_type: str, data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Who made a title: a film's directors, a series' creators."""
+    if media_type == "tv":
+        people = data.get("createdBy") or []
+    else:
+        people = [c for c in (data.get("credits") or {}).get("crew") or [] if c.get("job") == "Director"]
+    found = {p.get("id") or p["name"]: {"id": p.get("id"), "name": p["name"]} for p in people if p.get("name")}
+    return list(found.values())[:MAKERS_MAX]
+
+
+def person_of(item: dict[str, Any]) -> dict[str, Any]:
+    """A person found by a search, with the titles they are known for."""
+    known = [k.get("title") or k.get("name") for k in item.get("knownFor") or [] if not k.get("adult")]
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "photo": item.get("profilePath"),
+        "known_for": [k for k in known if k][:2],
+    }
+
+
 def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
-    """A title's page: the result's fields, plus genres, cast, trailer, runtime and seasons."""
+    """A title's page: the result's fields, plus genres, makers, cast, trailer, runtime and seasons."""
     out = title_of({**data, "mediaType": media_type})
     # A link the panel opens: http(s) only.
     videos = [
@@ -150,7 +174,8 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
     }
     out.update(
         {
-            "genres": [g.get("name") for g in data.get("genres") or [] if g.get("name")],
+            "genres": [{"id": g.get("id"), "name": g["name"]} for g in data.get("genres") or [] if g.get("name")],
+            "makers": makers_of(media_type, data),
             "cast": [
                 {
                     "id": c.get("id"),
@@ -158,7 +183,7 @@ def details_of(media_type: str, data: dict[str, Any]) -> dict[str, Any]:
                     "character": c.get("character") or "",
                     "photo": c.get("profilePath"),
                 }
-                for c in (data.get("credits") or {}).get("cast", [])[:12]
+                for c in (data.get("credits") or {}).get("cast", [])[:CAST_MAX]
                 if c.get("name")
             ],
             "media_url": _media_url(info),
@@ -285,12 +310,21 @@ class SeerrClient:
         await self._call("GET", "/auth/me")
         return status
 
-    async def search(self, query: str, language: str | None = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, language: str | None = None
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """The titles and the people a search finds."""
         # Seerr wants the query encoded as encodeURIComponent does (a space as %20, never "+").
         path = f"/search?query={quote(query, safe='')}&page=1&language={quote(lang_of(language))}"
         data = await self._call("GET", path)
-        results = [title_of(r) for r in (data or {}).get("results", []) if r.get("mediaType") in ("movie", "tv")]
-        return results[:SEARCH_MAX]
+        found = (data or {}).get("results", [])
+        titles = [title_of(r) for r in found if r.get("mediaType") in ("movie", "tv")]
+        people = [
+            person_of(r)
+            for r in found
+            if r.get("mediaType") == "person" and r.get("id") and r.get("name") and not r.get("adult")
+        ]
+        return titles[:SEARCH_MAX], people[:PEOPLE_MAX]
 
     async def discover(self, kind: str, language: str | None = None) -> list[dict[str, Any]]:
         path = DISCOVER[kind]

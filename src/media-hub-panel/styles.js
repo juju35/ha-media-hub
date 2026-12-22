@@ -342,6 +342,13 @@ export var MHP_STYLES = `
   .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .avatar .initial { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.9); }
   .person .nm { font-size: 13px; }
+  .makers { margin: 0; font-size: 14px; line-height: 1.5; }
+  .makers > span { color: var(--secondary-text-color); }
+  .who { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline dotted color-mix(in srgb, var(--secondary-text-color) 60%, transparent); text-underline-offset: 3px; }
+  .who:hover { color: var(--accent); text-decoration: underline; }
+  .who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  @media (pointer: coarse) { .who { padding-block: 10px; margin-block: -10px; } }
+  .block > .btn.link { align-self: flex-start; }
   .seasons { display: flex; flex-direction: column; gap: 6px; }
   .season { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px;
             background: var(--secondary-background-color, rgba(127,127,127,.08)); cursor: pointer; }

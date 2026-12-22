@@ -19,7 +19,7 @@ import {
   mhpImage,
 } from "./base.js";
 import { mhpCalendar, mhpCalendarClick, mhpDate, mhpDayDiff, mhpFmt, mhpPatchCalendar } from "./calendar.js";
-import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxMediaLink, mhxVisible, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
+import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxCast, mhxMakers, mhxPeople, mhxMediaLink, mhxVisible, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
 import { mhlName, mhlSame, mhlTarget, mhlUrl } from "./links.js";
 import { MEDIA_HUB_PHONE_CSS, mediaHubPhoneWatch } from "./phone.js";
@@ -275,6 +275,29 @@ export class MediaHubPanel extends HTMLElement {
     return Boolean(b.selected || b.genre || b.provider || b.decade || b.min_rating);
   }
 
+  // The titles of a genre on Home, from a title's page: the drawer, the search and the other filters go.
+  _browseGenre(kind, id) {
+    this._opener = null;
+    this._closeDetail();
+    clearTimeout(this._searchTimer);
+    this._query = "";
+    this._results = null;
+    const q = this.shadowRoot.querySelector("#q");
+    if (q) q.value = "";
+    const b = this._browse;
+    Object.assign(b, { kind, selected: true, ranking: "popular", genre: String(id), provider: "", decade: "", min_rating: "", available: false, filtersOpen: false });
+    this._setTab("home");
+    this._loadBrowse();
+    // Once the drawer's entries have left the history: the browser puts the page back where it was when they do.
+    if (this._closing) this._toTop = true;
+    else this._scrollTop();
+  }
+
+  _scrollTop() {
+    this._toTop = false;
+    this.shadowRoot.querySelector(".page")?.scrollIntoView({ block: "start" });
+  }
+
   _browseMsg(page) {
     const b = this._browse;
     const msg = { type: "media_hub/browse", media_type: b.kind, ranking: b.ranking, page, language: this._lang() };
@@ -478,6 +501,7 @@ export class MediaHubPanel extends HTMLElement {
       this._closing = false;
       history.replaceState(history.state, "", mhlUrl(location.href, null, this._tab));
       if (this._detail) this._pushDetail(); // another page opened meanwhile
+      if (this._toTop) requestAnimationFrame(() => this._scrollTop());
       return;
     }
     const tab = new URLSearchParams(location.search).get("tab");
@@ -527,6 +551,7 @@ export class MediaHubPanel extends HTMLElement {
 
   // A person's page in the drawer; Back returns to the title it was opened from.
   async _openPerson(id, inside = true, push = true) {
+    if (!inside) this._opener = this.shadowRoot.activeElement;
     const det = { personId: Number(id), person: null, back: inside ? this._detail : null };
     this._show(det);
     if (push) this._pushDetail();
@@ -620,7 +645,7 @@ export class MediaHubPanel extends HTMLElement {
     this._searchTimer = setTimeout(async () => {
       try {
         const r = await this._hass.callWS({ type: "media_hub/search", query: query.trim(), language: this._lang() });
-        if (this._query === query) this._results = { query, items: r.results || [] };
+        if (this._query === query) this._results = { query, items: r.results || [], people: r.people || [] };
       } catch (err) {
         if (this._query === query) this._results = { query, items: [], error: err?.message || String(err) };
       }
@@ -804,7 +829,11 @@ export class MediaHubPanel extends HTMLElement {
     const b = this._browse;
     if (act === "play-title" && d?.player && !this._busy.has("play-title")) {
       this._ws({ type: "media_hub/play", media_type: d.type, tmdb_id: d.id, player: d.player, language: this._lang() }, "play-title");
-    } else if (act === "person") this._openPerson(el.dataset.id);
+    } else if (act === "person") this._openPerson(el.dataset.id, !!el.closest(".drawer"));
+    else if (act === "cast-all" && d) {
+      d.castAll = true;
+      this._render();
+    } else if (act === "genre") this._browseGenre(el.dataset.kind, el.dataset.id);
     else if (act === "back") this._back();
     else if (act === "report" && d) {
       d.report = { kind: "video", message: "" };
@@ -1128,8 +1157,8 @@ export class MediaHubPanel extends HTMLElement {
       const items = r.items || [];
       content = r.loading
         ? `<div class="empty">${mhpEsc(t.searching)}</div>`
-        : items.length
-          ? `<h2>${mhpEsc(mhpFill(t.results_for, { q: r.query }))}</h2><div class="grid">${items.map((i) => this._poster(i, t)).join("")}</div>`
+        : items.length || r.people?.length
+          ? `${mhxPeople(r.people || [], t)}<h2>${mhpEsc(mhpFill(t.results_for, { q: r.query }))}</h2>${items.length ? `<div class="grid">${items.map((i) => this._poster(i, t)).join("")}</div>` : `<div class="empty">${mhpEsc(t.nothing_here)}</div>`}`
           : `<div class="empty">${mhpEsc(r.error || mhpFill(t.search_none, { q: r.query }))}</div>`;
     } else if (this._browseActive()) {
       content = `${mhxBrowseBar(this, t)}${mhxBrowseResults(this, t)}`;
@@ -1382,20 +1411,14 @@ export class MediaHubPanel extends HTMLElement {
     const back = mhpImage(x.backdrop, "w780");
     const meta = [x.year, x.type === "tv" ? t.series : t.film, x.runtime ? mhpFill(t.runtime_min, { n: x.runtime }) : "", x.age != null ? mhpFill(t.age_n, { n: x.age }) : ""].filter(Boolean).join(" · ");
     const rating = x.rating ? `<span class="rating">${mhpIcon("star")}${mhpEsc(x.rating)}</span>` : "";
-    const genres = (x.genres || []).map((g) => `<span class="chip static">${mhpEsc(g)}</span>`).join("");
-    // Each actor opens their page (their other titles).
-    const cast = (x.cast || [])
-      .slice(0, 8)
-      .map((c) => {
-        const [ca, cb] = mhpHue(c.name || "");
-        const photo = mhpImage(c.photo, "w185");
-        const avatar = `<span class="avatar" style="--a:${ca};--b:${cb}"><span class="initial">${mhpEsc((c.name || "?").slice(0, 1))}</span>${photo ? `<img src="${mhpEsc(photo)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
-        const body = `${avatar}<span class="ptxt"><span class="nm">${mhpEsc(c.name)}</span><span class="sub">${mhpEsc(c.character)}</span></span>`;
-        return c.id
-          ? `<button type="button" class="person" data-act="person" data-id="${mhpEsc(c.id)}">${body}</button>`
-          : `<span class="person">${body}</span>`;
-      })
+    // A genre opens the titles of that genre on Home.
+    const genres = (x.genres || [])
+      .map((g) => (g.id
+        ? `<button type="button" class="chip" data-act="genre" data-kind="${mhpEsc(det.type)}" data-id="${mhpEsc(g.id)}">${mhpEsc(g.name)}</button>`
+        : `<span class="chip static">${mhpEsc(g.name)}</span>`))
       .join("");
+    // Each actor opens their page (their other titles).
+    const cast = mhxCast(x.cast || [], det.castAll, t);
     // Beyond the user's parental limit: no request.
     const can = this._data?.can_request && !x.blocked;
     const key = `req:${det.type}:${det.id}`;
@@ -1435,6 +1458,7 @@ export class MediaHubPanel extends HTMLElement {
     return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
       <div class="hero"${back ? ` style="background-image:url('${mhpEsc(back)}')"` : ""}>${head}</div>
       <div class="dhead">${this._art(x, "w342", "art big")}<div class="dtxt"><h1>${mhpEsc(x.title)}</h1><span class="sub">${mhpEsc(meta)}</span>${rating}</div></div>
+      ${mhxMakers(x, det.type, t)}
       ${x.tagline ? `<p class="tagline">${mhpEsc(x.tagline)}</p>` : ""}
       ${genres ? `<div class="chips">${genres}</div>` : ""}
       <p class="overview">${mhpEsc(x.overview)}</p>
@@ -1444,7 +1468,7 @@ export class MediaHubPanel extends HTMLElement {
         <select class="sel" data-player-target="1" aria-label="${mhpEsc(t.play_on)}"><option value="">${mhpEsc(t.play_on)}</option>
         ${x.players.map((p) => `<option value="${mhpEsc(p.entity_id)}"${det.player === p.entity_id ? " selected" : ""}>${mhpEsc(p.name)}</option>`).join("")}</select>
         <button type="button" class="btn" data-act="play-title"${!det.player || this._busy.has("play-title") ? " disabled" : ""}>${mhpEsc(t.play_title)}</button></div>` : ""}
-      ${cast ? `<div class="block"><h3>${mhpEsc(t.cast)}</h3><div class="cast">${cast}</div></div>` : ""}
+      ${cast}
       ${can && !requested ? seasons : ""}${advanced}
       <div class="dact">${mhxReport(det, t)}<span class="grow"></span>${action}</div>
       ${det.collection?.parts?.length > 1 ? `<div class="block">${det.collection.name ? `<h3>${mhpEsc(det.collection.name)}</h3>` : ""}<div class="strip small" data-row="collection">${det.collection.parts.map((i) => this._poster(i, t)).join("")}</div></div>` : ""}

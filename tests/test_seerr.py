@@ -45,6 +45,9 @@ def test_shapes() -> None:
     assert movie["cast"][0] == {"id": 7, "name": "Robin Vale", "character": "Ivy", "photo": "/robin123.jpg"}
     assert movie["media_id"] == 31 and movie["certifications"] == {"US": "PG-13"}
     assert movie["requested"] == [7]
+    assert movie["genres"] == [{"id": 18, "name": "Drama"}]
+    assert movie["makers"] == [{"id": 21, "name": "Ada Finch"}]  # the directors, each once
+    assert tv["makers"] == [{"id": 23, "name": "Mia Rowe"}]
     assert movie["collection"] is None
     saga = details_of("movie", {**MOVIE, "collection": {"id": 10, "name": "Garden Saga"}})
     assert saga["collection"] == {"id": 10, "name": "Garden Saga"}
@@ -54,8 +57,12 @@ def test_shapes() -> None:
 async def test_search_and_cache(hass: HomeAssistant, aioclient_mock) -> None:
     mock_seerr(aioclient_mock)
     client = SeerrClient(async_get_clientsession(hass), URL, "secret")
-    found = await client.search("glass garden", "fr")
-    assert [r["title"] for r in found] == ["Glass Garden"]  # people left out
+    found, people = await client.search("glass garden", "fr")
+    assert [r["title"] for r in found] == ["Glass Garden"]
+    # Someone without an id has no page: left out.
+    assert people == [
+        {"id": 7, "name": "Robin Vale", "photo": "/robin123.jpg", "known_for": ["Glass Garden", "North Line"]}
+    ]
     url = str(aioclient_mock.mock_calls[-1][1])
     assert "query=glass%20garden" in url and "language=fr" in url
     assert aioclient_mock.mock_calls[-1][3]["X-Api-Key"] == "secret"

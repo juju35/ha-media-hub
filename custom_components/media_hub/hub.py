@@ -549,11 +549,17 @@ class MediaHub:
             rows = dict(zip(names, filtered, strict=True))
         return rows
 
-    async def search(self, query: str, language: str | None, limit: int | None = None) -> list[dict[str, Any]]:
+    async def search(self, query: str, language: str | None, limit: int | None = None) -> dict[str, Any]:
+        """The titles found (`results`) and the people (`people`)."""
         try:
-            return await self._filter(await self._seerr().search(query, language), limit, language)
+            titles, people = await self._seerr().search(query, language)
+            results = await self._filter(titles, limit, language)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
+        if limit is not None:
+            # The titles a person is known for are not rated: not named to someone limited.
+            people = [{**p, "known_for": []} for p in people]
+        return {"results": results, "people": people}
 
     async def details(
         self, media_type: str, tmdb_id: int, language: str | None, limit: int | None = None
@@ -576,6 +582,7 @@ class MediaHub:
                 "backdrop": None,
                 "overview": "",
                 "tagline": "",
+                "makers": [],
                 "cast": [],
                 "trailer": None,
                 "media_url": None,

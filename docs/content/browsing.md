@@ -20,7 +20,7 @@ Each poster carries its state (top) and its **TMDB rating** out of 10 (bottom): 
 
 ## Search
 
-Type in **Search films and series**: the results come as you type. Clear the bar to come back to the carousels.
+Type in **Search films and series**: the results come as you type, the **People** found first. Tap a person to open their page. Clear the bar to come back to the carousels.
 
 ![Searching](shot:panel-search|700)
 
@@ -56,7 +56,9 @@ Tap **Available only** (inside **Filters**, or straight in the bar for trends) t
 
 Tap a poster: its page opens on the side with the year, runtime, **age rating** (*14+*), rating, genres, synopsis and a **Watch the trailer** link.
 
-- **Cast**: tap a name (dotted underline) to open that person's page.
+- **Directed by** (a film) or **Created by** (a series): tap a name to open that person's page.
+- **Genres**: tap one to browse the films or series of that genre on **Home**.
+- **Cast**: tap a name (dotted underline) to open that person's page. **Show more** lists the rest of the cast.
 - **Watch or play**: when the title is available, open it in Jellyfin, Plex or Emby (if Seerr supplies its link), or pick a compatible online player under **Play on…** and tap **Play** (Jellyfin, Plex or Emby players supporting playback; audio speakers aren't listed here).
 - **The saga**: for a film that belongs to one, its films in release order.
 - **You may also like**: titles of the same kind, at the bottom.

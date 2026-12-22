@@ -21,8 +21,15 @@ MOVIE = {
     "releaseDate": "2025-04-02",
     "voteAverage": 7.43,
     "runtime": 112,
-    "genres": [{"name": "Drama"}],
-    "credits": {"cast": [{"id": 7, "name": "Robin Vale", "character": "Ivy", "profilePath": "/robin123.jpg"}]},
+    "genres": [{"id": 18, "name": "Drama"}],
+    "credits": {
+        "cast": [{"id": 7, "name": "Robin Vale", "character": "Ivy", "profilePath": "/robin123.jpg"}],
+        "crew": [
+            {"id": 21, "name": "Ada Finch", "job": "Director"},
+            {"id": 21, "name": "Ada Finch", "job": "Director"},
+            {"id": 22, "name": "Leo Marsh", "job": "Producer"},
+        ],
+    },
     "relatedVideos": [{"type": "Trailer", "url": "https://www.youtube.com/watch?v=xyz", "site": "YouTube"}],
     "mediaInfo": {"id": 31, "status": 5, "requests": [{"id": 7}]},
     "releases": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "PG-13"}]}]},
@@ -31,6 +38,7 @@ SERIES = {
     "id": 1399,
     "name": "North Line",
     "firstAirDate": "2024-09-10",
+    "createdBy": [{"id": 23, "name": "Mia Rowe", "profilePath": "/mia1234.jpg"}, {"id": 24, "name": ""}],
     "posterPath": "/north12345.jpg",
     "seasons": [
         {"seasonNumber": 0, "name": "Specials", "episodeCount": 2},
@@ -39,6 +47,14 @@ SERIES = {
     ],
     "mediaInfo": {"id": 32, "status": 4, "seasons": [{"seasonNumber": 1, "status": 5}]},
     "contentRatings": {"results": [{"iso_3166_1": "US", "rating": "TV-MA"}]},
+}
+ROBIN = {
+    "id": 7,
+    "mediaType": "person",
+    "name": "Robin Vale",
+    "profilePath": "/robin123.jpg",
+    "adult": False,
+    "knownFor": [{"title": "Glass Garden"}, {"title": "Hidden", "adult": True}, {"name": "North Line"}],
 }
 ISSUES = {
     "results": [
@@ -89,7 +105,7 @@ def mock_seerr(aioclient_mock: AiohttpClientMocker, **over: Any) -> None:
         "/discover/movies": {"results": [MOVIE]},
         "/discover/tv": {"results": [SERIES]},
         "/discover/movies/upcoming": {"results": []},
-        "/search": {"results": [{**MOVIE, "mediaType": "movie"}, {"mediaType": "person", "name": "Robin"}]},
+        "/search": {"results": [{**MOVIE, "mediaType": "movie"}, {"mediaType": "person", "name": "Robin"}, ROBIN]},
         "/service/radarr": [{"id": 0, "name": "Radarr", "isDefault": True, "activeProfileId": 4}],
         "/service/radarr/0": {"profiles": [{"id": 4, "name": "HD-1080p"}], "rootFolders": [{"path": "/movies"}]},
         "/user": {"results": [{"id": 1, "displayName": "Admin"}, {"id": 3, "displayName": "Sam"}]},

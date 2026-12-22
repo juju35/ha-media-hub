@@ -158,8 +158,9 @@ async def ws_home(hass, connection, msg, hub) -> None:
 @websocket_api.async_response
 @_with_hub
 async def ws_search(hass, connection, msg, hub) -> None:
-    results = await hub.search(msg["query"].strip(), msg.get("language"), _limit(hub, connection))
-    connection.send_result(msg["id"], {"results": results})
+    connection.send_result(
+        msg["id"], await hub.search(msg["query"].strip(), msg.get("language"), _limit(hub, connection))
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/details", **_TITLE})
