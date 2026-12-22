@@ -64,9 +64,12 @@ Tap a poster: its page opens on the side with the year, runtime, **age rating** 
 
 ![A title's page](shot:panel-details|700)
 
+> [!TIP]
+> Each page has its own address: copy it from the browser to share a title with someone in the house.
+
 ## A person's page
 
-Their photo, biography (tap it to read it whole) and the titles they are **known for**, each with the role they played. **Back** returns to the title you came from.
+Their photo, biography (tap it to read it whole) and the titles they are **known for**, each with the role they played. **Back** returns to the title you came from, where you left it; so does the Back button of the browser or the phone.
 
 ![A person's page](shot:panel-person|700)
 

@@ -108,6 +108,9 @@ export var MHP_STYLES = `
   .session-ctl { flex: none; display: flex; align-items: center; gap: 6px; }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .nm { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.nm { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: inherit; text-align: start; max-width: 100%; justify-self: start; align-self: flex-start; cursor: pointer; }
+  button.nm:hover { color: var(--accent); }
+  button.nm:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
   .sub, .cell { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   /* Filters: outlined on a see-through face (ha-* charter), the picked one with an accent outline — never filled. */

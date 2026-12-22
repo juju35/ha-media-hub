@@ -21,6 +21,7 @@ import {
 import { mhpCalendar, mhpCalendarClick, mhpDate, mhpDayDiff, mhpFmt, mhpPatchCalendar } from "./calendar.js";
 import { MHP_AGES, mhxBrowseBar, mhxBrowseResults, mhxMediaLink, mhxVisible, mhxEditor, mhxIssues, mhxPerson, mhxQuota, mhxReport, mhxTrending } from "./extras.js";
 import { mediaHubPanelFold } from "./fold.js";
+import { mhlName, mhlSame, mhlTarget, mhlUrl } from "./links.js";
 import { MEDIA_HUB_PHONE_CSS, mediaHubPhoneWatch } from "./phone.js";
 import { MH_PANEL_I18N } from "./i18n/mh-panel-i18n.js";
 import { mediaHubScene } from "./scene.js";
@@ -108,6 +109,8 @@ export class MediaHubPanel extends HTMLElement {
     // Home's browse bar: films or series, a genre and/or a platform, the pages read so far.
     this._browse = { kind: "movie", ranking: "popular", genre: "", provider: "", decade: "", min_rating: "", page: 1, items: null, more: false, filters: {} };
     this._tab = new URLSearchParams(location.search).get("tab") || "home";
+    // The pages opened in the drawer since the panel's own entry in the browser's history.
+    this._depth = Number(history.state?.mhDepth) || 0;
     this._parts = new Map();
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
     this.shadowRoot.addEventListener("input", (ev) => this._input(ev));
@@ -157,21 +160,14 @@ export class MediaHubPanel extends HTMLElement {
     }, 30000);
     this._onVis = this._onVis || (() => !document.hidden && this._load());
     document.addEventListener("visibilitychange", this._onVis);
-    this._onPop =
-      this._onPop ||
-      (() => {
-        const tab = new URLSearchParams(location.search).get("tab");
-        if (this._tabs().includes(tab) && tab !== this._tab) this._setTab(tab, false);
-      });
+    this._path = location.pathname;
+    this._closing = false;
+    this._onPop = this._onPop || (() => this._followUrl());
+    if (this._linked) this._followUrl();
     this._onEsc =
       this._onEsc ||
       ((ev) => {
-        if (ev.key === "Escape" && this._detail) {
-          if (this._detail.back) {
-            this._detail = this._detail.back;
-            this._render();
-          } else this._closeDetail();
-        }
+        if (ev.key === "Escape" && this._detail) this._back();
       });
     this._onSlash =
       this._onSlash ||
@@ -184,6 +180,8 @@ export class MediaHubPanel extends HTMLElement {
         this.shadowRoot.querySelector("#q")?.focus();
       });
     window.addEventListener("popstate", this._onPop);
+    // Home Assistant's own navigation (a notification's or a card's link) while the panel is open.
+    window.addEventListener("location-changed", this._onPop);
     window.addEventListener("keydown", this._onEsc);
     window.addEventListener("keydown", this._onSlash);
   }
@@ -198,6 +196,7 @@ export class MediaHubPanel extends HTMLElement {
     clearTimeout(this._searchTimer);
     document.removeEventListener("visibilitychange", this._onVis);
     window.removeEventListener("popstate", this._onPop);
+    window.removeEventListener("location-changed", this._onPop);
     window.removeEventListener("keydown", this._onEsc);
     window.removeEventListener("keydown", this._onSlash);
   }
@@ -240,6 +239,10 @@ export class MediaHubPanel extends HTMLElement {
       this._error = err?.message || String(err);
     }
     this._render(true);
+    if (this._data && !this._linked) {
+      this._linked = true;
+      this._followUrl();
+    }
     if (this._data?.seerr?.configured && (!this._rows || Date.now() - (this._homeAt || 0) > MHP_HOME_MS)) this._loadHome();
     if (this._tab === "settings" && !this._users && this._admin()) this._loadUsers();
     if (this._tab === "requests") this._loadMe();
@@ -418,20 +421,90 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
-  _closeDetail() {
-    this._detail = null;
+  // The drawer on another page (null: closed), at the place it was left: a page gone back to is not read from its top.
+  _show(det) {
+    const box = this.shadowRoot.querySelector(".drawer");
+    if (this._detail && box) {
+      this._detail.place = { top: box.scrollTop, strips: new Map([...box.querySelectorAll(".strip[data-row]")].map((r) => [r.dataset.row, r.scrollLeft])) };
+    }
+    this._detail = det;
     this._render();
+    const now = det && this.shadowRoot.querySelector(".drawer");
+    if (!now) return;
+    now.scrollTop = det.place?.top || 0;
+    for (const r of now.querySelectorAll(".strip[data-row]")) r.scrollLeft = det.place?.strips.get(r.dataset.row) || 0;
+  }
+
+  _dropDetail() {
+    this._show(null);
     this._opener?.focus?.({ preventScroll: true });
     this._opener = null;
   }
 
+  _closeDetail() {
+    if (!this._detail) return;
+    this._dropDetail();
+    if (this._depth > 0) {
+      // Back to the panel's own entry: the pages opened since leave the history (see _followUrl).
+      this._closing = true;
+      history.go(-this._depth);
+    } else history.replaceState(history.state, "", mhlUrl(location.href, null, this._tab));
+  }
+
+  // The page the open one was reached from, else the drawer closes.
+  _back() {
+    const back = this._detail?.back;
+    if (!back) {
+      this._closeDetail();
+      return;
+    }
+    this._show(back);
+    if (this._depth > 0) history.back();
+    else history.replaceState(history.state, "", mhlUrl(location.href, back, this._tab));
+  }
+
+  // Each page opened gets its own address and history entry: the browser's (or the phone's) Back closes it.
+  _pushDetail() {
+    this._depth += 1;
+    history.pushState({ mhDepth: this._depth }, "", mhlUrl(location.href, this._detail, this._tab));
+  }
+
+  // The panel follows its address: a link opened, Back, Forward.
+  _followUrl() {
+    if (location.pathname !== this._path) return;
+    const depth = this._depth;
+    this._depth = Number(history.state?.mhDepth) || 0;
+    if (this._closing) {
+      this._closing = false;
+      history.replaceState(history.state, "", mhlUrl(location.href, null, this._tab));
+      if (this._detail) this._pushDetail(); // another page opened meanwhile
+      return;
+    }
+    const tab = new URLSearchParams(location.search).get("tab");
+    if (this._tabs().includes(tab) && tab !== this._tab) this._setTab(tab, false);
+    const target = this._data?.seerr?.configured ? mhlTarget(location.search) : null;
+    if (!target) {
+      if (this._detail) this._dropDetail();
+      return;
+    }
+    for (let det = this._detail; det; det = det.back) {
+      if (!mhlSame(det, target)) continue;
+      if (det !== this._detail) this._show(det);
+      return;
+    }
+    const inside = Boolean(this._detail) && this._depth > depth;
+    if (target.personId) this._openPerson(target.personId, inside, false);
+    else this._open(target.type, target.id, inside, false);
+  }
+
   // `inside`: opened from the drawer (a similar title, a person's title): Back returns to the page it came from.
-  async _open(type, id, inside = false) {
+  // `push`: a new address (false: the address already points to it).
+  async _open(type, id, inside = false, push = true) {
     if (!type || !id) return;
     if (!inside) this._opener = this.shadowRoot.activeElement;
-    this._detail = { type, id: Number(id), data: null, seasons: null, options: null, pick: {}, back: inside ? this._detail : null };
-    this._render();
+    this._show({ type, id: Number(id), data: null, seasons: null, options: null, pick: {}, back: inside ? this._detail : null });
     const d = this._detail;
+    if (push) this._pushDetail();
     try {
       d.data = await this._hass.callWS({ type: "media_hub/details", media_type: type, tmdb_id: Number(id), language: this._lang() });
     } catch (err) {
@@ -453,18 +526,16 @@ export class MediaHubPanel extends HTMLElement {
   }
 
   // A person's page in the drawer; Back returns to the title it was opened from.
-  async _openPerson(id) {
-    const det = { personId: Number(id), person: null, back: this._detail };
-    this._detail = det;
-    this._render();
+  async _openPerson(id, inside = true, push = true) {
+    const det = { personId: Number(id), person: null, back: inside ? this._detail : null };
+    this._show(det);
+    if (push) this._pushDetail();
     try {
       det.person = await this._hass.callWS({ type: "media_hub/person", person_id: Number(id), language: this._lang() });
     } catch (err) {
       det.error = err?.message || String(err);
     }
     if (this._detail === det) this._render();
-    const box = this.shadowRoot.querySelector(".drawer");
-    if (box) box.scrollTop = 0;
   }
 
   async _sendReport() {
@@ -734,10 +805,8 @@ export class MediaHubPanel extends HTMLElement {
     if (act === "play-title" && d?.player && !this._busy.has("play-title")) {
       this._ws({ type: "media_hub/play", media_type: d.type, tmdb_id: d.id, player: d.player, language: this._lang() }, "play-title");
     } else if (act === "person") this._openPerson(el.dataset.id);
-    else if (act === "back") {
-      this._detail = d?.back || null;
-      this._render();
-    } else if (act === "report" && d) {
+    else if (act === "back") this._back();
+    else if (act === "report" && d) {
       d.report = { kind: "video", message: "" };
       this._render();
       this.shadowRoot.querySelector('[data-report="message"]')?.focus();
@@ -1111,8 +1180,8 @@ export class MediaHubPanel extends HTMLElement {
         }
         const editor = this._edit?.id === r.id ? mhxEditor(this, this._edit, t) : "";
         return `<div class="row r-${MHP_TONES[r.status] || "idle"}${editor ? " editing" : ""}">
-          <button type="button" class="thumb-btn" data-act="open" data-type="${mhpEsc(r.type)}" data-id="${mhpEsc(r.tmdb_id)}" aria-label="${mhpEsc(r.title)}">${this._art(r, "w185", "thumb")}</button>
-          <span class="txt"><span class="nm">${mhpEsc(r.title)}</span><span class="sub">${mhpEsc(sub)}</span></span>
+          <button type="button" class="thumb-btn" tabindex="-1" aria-hidden="true" data-act="open" data-type="${mhpEsc(r.type)}" data-id="${mhpEsc(r.tmdb_id)}">${this._art(r, "w185", "thumb")}</button>
+          <span class="txt">${mhlName(r.type, r.tmdb_id, r.title, `request-${r.id}`)}<span class="sub">${mhpEsc(sub)}</span></span>
           <span class="cell">${mhpEsc(r.user)}${when ? ` · ${mhpEsc(when)}` : ""}</span>
           <span class="ends">${end}${tools}</span>${editor}
         </div>`;

@@ -408,6 +408,8 @@ MOCK_WS = """
 
 
 def mount(page, theme, tab, width=1100):
+    # The address of the last shot (a title's page, a tab) must not open in this one.
+    page.evaluate("history.replaceState(null, '', '/')")
     page.set_content(page_html(theme, width))
     page.add_script_tag(content=MOCK_WS)
     page.add_script_tag(content=(FRONTEND / "media-hub-panel.js").read_text())
@@ -440,7 +442,7 @@ def shoot_panel(page, tmp, stem, tab, step, theme):
         )
         page.evaluate(f"async () => {{ await {panel}._requestOptions(); }}")
     elif step == "person":
-        page.evaluate(f"async () => {{ await {panel}._openPerson(7); }}")
+        page.evaluate(f"async () => {{ await {panel}._open('tv', 1012); await {panel}._openPerson(7); }}")
     elif step == "browse":
         # Films, top rated, the filters open with a genre picked.
         page.evaluate(f"""async () => {{ const p = {panel}; Object.assign(p._browse, {{ ranking: 'rated', genre: '18', filtersOpen: true }});

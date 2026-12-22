@@ -1,5 +1,6 @@
 // ── Extras: browse by genre or platform, a person's page, reporting a problem, the Issues tab, a request's editor ──
 import { MHP_APPS, mhpEp, mhpEsc, mhpFill, mhpFolderLabel, mhpIcon, mhpImage } from "./base.js";
+import { mhlName } from "./links.js";
 
 // The kinds of problem a title can be reported for (Seerr's issue types).
 export var MHP_ISSUE_KINDS = ["video", "audio", "subtitles", "other"];
@@ -102,7 +103,7 @@ export function mhxBrowseResults(panel, t) {
 export function mhxPerson(panel, det, t, opening = false) {
   const p = det.person;
   const enter = opening ? " entering" : "";
-  const back = `<button type="button" class="btn back" data-act="back">${mhpIcon("left")}${mhpEsc(t.back)}</button>`;
+  const back = det.back ? `<button type="button" class="btn back" data-act="back">${mhpIcon("left")}${mhpEsc(t.back)}</button>` : "";
   const close = `<button type="button" class="round x" data-act="close" aria-label="${mhpEsc(t.close)}">${mhpIcon("close")}</button>`;
   if (!p) return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true">${close}${back}<div class="empty">${mhpEsc(det.error || t.loading)}</div></aside>`;
   const photo = mhpImage(p.photo, "w185");
@@ -153,8 +154,8 @@ export function mhxIssues(panel, d, t) {
         ? `<span class="acts">${panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES)}<button type="button" class="btn${i.status === "open" ? " primary" : ""}" data-act="issue-status" data-id="${i.id}" data-resolved="${i.status === "open"}"${busy ? " disabled" : ""}>${mhpEsc(i.status === "open" ? t.resolve : t.reopen)}</button></span>`
         : panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES);
       return `<div class="row r-${MHP_ISSUE_TONES[i.status] || "idle"}">
-        <button type="button" class="thumb-btn" data-act="open" data-type="${mhpEsc(i.media_type)}" data-id="${mhpEsc(i.tmdb_id)}" aria-label="${mhpEsc(i.title)}">${panel._art(i, "w185", "thumb")}</button>
-        <span class="txt"><span class="nm">${mhpEsc(i.title)}</span><span class="sub">${mhpEsc([t[`issue_${i.type}`], where].filter(Boolean).join(" · "))}</span><span class="sub wrapline">${mhpEsc(i.message)}</span></span>
+        <button type="button" class="thumb-btn" tabindex="-1" aria-hidden="true" data-act="open" data-type="${mhpEsc(i.media_type)}" data-id="${mhpEsc(i.tmdb_id)}">${panel._art(i, "w185", "thumb")}</button>
+        <span class="txt">${mhlName(i.media_type, i.tmdb_id, i.title, `issue-${i.id}`)}<span class="sub">${mhpEsc([t[`issue_${i.type}`], where].filter(Boolean).join(" · "))}</span><span class="sub wrapline">${mhpEsc(i.message)}</span></span>
         <span class="cell">${mhpEsc(i.user)}${when ? ` · ${mhpEsc(when)}` : ""}</span>${end}</div>`;
     })
     .join("");

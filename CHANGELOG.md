@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.0 - 2026-12-22
+
+### Features
+- A title's or a person's page has its own address (`/media-hub?title=movie-603`, `?title=tv-1399`, `?person=287`), to share it or open it from a notification or a card.
+- The browser's or the phone's **Back** goes back one page in the drawer, then closes it.
+- Tap a title in **Requests** or **Issues**, not only its poster, to open its page.
+
+### Fixes
+- Going back to a title's page returns to where it was, no longer to its top.
+
 ## 1.11.0 - 2026-12-22
 
 ### Features
