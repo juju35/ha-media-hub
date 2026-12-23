@@ -251,7 +251,7 @@ python scripts/layout_check.py   # the panel patches its DOM in place on state u
 
 1. Bump the version in `custom_components/media_hub/manifest.json`, `const.py` (`VERSION`) and `MEDIA_HUB_PANEL_VERSION` in `src/media-hub-panel/base.js` (the **Version consistency** check compares them)
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-media-hub/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the GitHub release with the changelog sections as notes
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it creates the tag and the GitHub release with the changelog sections as notes
 
 ## Translations
 
