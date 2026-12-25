@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Ovaj naslov još nije u biblioteci, nema šta da se prijavi."
     },
+    "too_many_reports": {
+      "message": "Prijavili ste više problema zaredom: pokušajte ponovo za nekoliko minuta."
+    },
     "no_torrent_control": {
       "message": "Ovaj klijent za preuzimanje ne može da se pauzira ni nastavi iz Media Hub-a."
     },

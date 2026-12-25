@@ -22,6 +22,9 @@ The problem goes to Seerr with your name, so the administrators know who to ask.
 > [!NOTE]
 > **Report a problem** only shows for a title the server knows (requested or available) — there is nothing to fix in a title nobody asked for.
 
+> [!NOTE]
+> Up to **5 problems in 10 minutes** for a user who isn't an administrator.
+
 ## The Issues tab
 
 Everyone sees the problems reported, filtered by **Open**, **Resolved** or **All**, with the kind, the episode, the message, who reported it and when.

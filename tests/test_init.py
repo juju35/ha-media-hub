@@ -71,7 +71,14 @@ async def test_image_view(hass: HomeAssistant, aioclient_mock) -> None:
     assert "max-age" in ok.headers["Cache-Control"]
     assert ok.headers["Content-Security-Policy"] == "default-src 'none'; sandbox"
     assert ok.headers["X-Content-Type-Options"] == "nosniff"
-    for size, name in (("w9999", "abcdef123.jpg"), ("w342", "../etc.jpg"), ("w342", "abc.exe"), ("w342", "x.jpg")):
+    for size, name in (
+        ("w9999", "abcdef123.jpg"),
+        ("w342", "../etc.jpg"),
+        ("w342", "abc.exe"),
+        ("w342", "x.jpg"),
+        ("w342", "abcdef123.jpg\n"),
+        ("original", "abcdef123.jpg"),
+    ):
         assert (await view.get(SimpleNamespace(), size, name)).status == 404
     aioclient_mock.get("https://image.tmdb.org/t/p/w185/missing12.jpg", status=404)
     assert (await view.get(SimpleNamespace(), "w185", "missing12.jpg")).status == 404
@@ -115,7 +122,7 @@ async def test_image_view_reads_every_chunk(hass: HomeAssistant) -> None:
 
 
 async def test_image_view_size_limit(hass: HomeAssistant) -> None:
-    limit = 8 * 1024 * 1024
+    limit = 4 * 1024 * 1024
     ok = await _fetch(hass, _Chunks([b"x" * (limit - 1), b"x"]))
     assert ok.status == 200 and len(ok.body) == limit
     too_big = await _fetch(hass, _Chunks([b"x" * limit, b"x"]))
@@ -150,7 +157,9 @@ async def test_diagnostics_hide_the_key(hass: HomeAssistant, aioclient_mock) -> 
     mock_seerr(aioclient_mock)
     entry = await setup_hub(hass)
     entry.runtime_data.data["streams"]["sessions"] = [{"title": "Glass Garden", "picture": "/api/x?token=secret-token"}]
+    entry.runtime_data.data["services"] = [{"domain": "qbittorrent", "title": "http://192.0.2.7:8080", "state": "ok"}]
     diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert "192.0.2.7" not in str(diag) and diag["state"]["services"][0]["state"] == "ok"
     assert diag["options"]["seerr_api_key"] == "**REDACTED**" and diag["seerr"]["url"] == "**REDACTED**"
     assert diag["options"]["webhook_id"] == "**REDACTED**"
     assert "secret-token" not in str(diag) and diag["state"]["streams"]["sessions"][0]["title"] == "Glass Garden"

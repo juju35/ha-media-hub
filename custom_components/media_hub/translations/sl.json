@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Tega naslova še ni v knjižnici, zato ni česa prijaviti."
     },
+    "too_many_reports": {
+      "message": "Prijavili ste več težav zapored: poskusite znova čez nekaj minut."
+    },
     "no_torrent_control": {
       "message": "Tega odjemalca za prenos ni mogoče zaustaviti ali nadaljevati iz Media Hub."
     },

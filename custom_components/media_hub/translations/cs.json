@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Tento titul ještě není v knihovně, není co nahlásit."
     },
+    "too_many_reports": {
+      "message": "Nahlásili jste několik problémů za sebou: zkuste to znovu za několik minut."
+    },
     "no_torrent_control": {
       "message": "Tohoto klienta stahování nelze z Media Hub pozastavit ani obnovit."
     },

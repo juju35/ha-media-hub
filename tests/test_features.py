@@ -268,3 +268,16 @@ async def test_downloader_control(hass: HomeAssistant, aioclient_mock, hass_ws_c
     hass_admin_user.groups = []
     res = await _ws(client, type="media_hub/downloader_control", entity_id="button.sab_pause")
     assert res["error"]["code"] == "unauthorized"
+
+
+async def test_reports_are_limited(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
+    mock_seerr(aioclient_mock)
+    await setup_hub(hass)
+    report = {"type": "media_hub/report", "media_type": "movie", "tmdb_id": 603, "kind": "audio", "message": "No sound"}
+    client = await hass_ws_client(hass)
+    for _ in range(6):  # an administrator: no limit
+        assert (await _ws(client, **report))["success"]
+    hass_admin_user.groups = []
+    client = await hass_ws_client(hass)
+    assert [(await _ws(client, **report))["success"] for _ in range(6)] == [True] * 5 + [False]
+    assert len(_calls(aioclient_mock, "POST", "/issue")) == 11

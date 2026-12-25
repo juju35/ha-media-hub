@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.media_hub.const import CONF_REQUESTS, CONF_USERS
 
@@ -45,20 +46,27 @@ async def test_request_for_the_linked_account(
     assert result["result"] == {"id": 99, "status": "pending"}
     post = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
     assert post[2] == {"mediaType": "tv", "mediaId": 1399, "is4k": False, "seasons": [2], "profileId": 6, "userId": 3}
+    assert "X-API-User" not in post[3]
 
 
 async def test_non_admin(hass: HomeAssistant, aioclient_mock, hass_ws_client, hass_admin_user) -> None:
     mock_seerr(aioclient_mock)
+    MockConfigEntry(domain="qbittorrent", title="http://192.0.2.7:8080").add_to_hass(hass)
     entry = await setup_hub(hass, options={CONF_USERS: {"*": 4}})
     hass_admin_user.groups = []  # now a regular user
     client = await hass_ws_client(hass)
     state = (await _ws(client, type="media_hub/state"))["result"]
     assert "options" not in state and "url" not in state["seerr"] and state["admin"] is False
+    # Nor the integrations' titles (some hold an address), nor where a request goes.
+    assert state["services"] and all("title" not in s for s in state["services"])
+    assert state["requests"] and not {"server_id", "profile_id", "root_folder"} & set(state["requests"][0])
     # A request: the advanced options are dropped, made for "everyone else".
     result = await _ws(client, type="media_hub/request", media_type="movie", tmdb_id=603, profile_id=6, is_4k=True)
     assert result["success"]
     post = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
-    assert post[2] == {"mediaType": "movie", "mediaId": 603, "is4k": False, "userId": 4}
+    # As that account, so that Seerr applies its approval rules (not those of the API key's administrator).
+    assert post[2] == {"mediaType": "movie", "mediaId": 603, "is4k": False}
+    assert post[3]["X-API-User"] == "4"
     for msg in (
         {"type": "media_hub/moderate", "request_id": 42, "approve": True},
         {"type": "media_hub/users"},

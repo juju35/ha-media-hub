@@ -14,6 +14,7 @@ from urllib.parse import quote, urlsplit
 
 import aiohttp
 from homeassistant.util.json import json_loads
+from yarl import URL
 
 from .const import (
     CAROUSEL_SIZE,
@@ -35,6 +36,8 @@ from .const import (
 )
 
 DETAILS_CONCURRENCY = 8
+REDIRECTS = (301, 302, 303, 307, 308)
+MAX_REDIRECTS = 5
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 
 
@@ -236,6 +239,21 @@ def issue_of(issue: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _redirect(method: str, url: URL, resp: aiohttp.ClientResponse) -> URL:
+    """Where Seerr's address redirects to: itself, or its https version. The API key goes nowhere else (aiohttp would
+    send it along to any host), and a change is only sent again as it is (307, 308)."""
+    try:
+        target = url.join(URL(resp.headers.get("Location", ""), encoded=True))
+    except ValueError as err:
+        raise SeerrError("Seerr's address redirects to an invalid address") from err
+    same = target.origin() == url.origin() if target.host else False
+    if not same and not (target.host == url.host and target.scheme == "https"):
+        raise SeerrError("Seerr's address redirects to another server: set its final address in the options")
+    if method != "GET" and resp.status not in (307, 308):
+        raise SeerrError("Seerr's address redirects: set its final address in the options")
+    return target
+
+
 class SeerrClient:
     """Seerr's API with a small cache for the slow-changing answers (discover lists, titles' details)."""
 
@@ -248,23 +266,46 @@ class SeerrClient:
         self._sem = asyncio.Semaphore(DETAILS_CONCURRENCY)
         self._inflight: dict[str, asyncio.Task[Any]] = {}
 
-    async def _call(self, method: str, path: str, *, params: dict[str, Any] | None = None, json: Any = None) -> Any:
+    async def _call(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        query: str | None = None,
+        json: Any = None,
+        as_user: int | None = None,
+    ) -> Any:
+        """Seerr's answer. `query` is a query string already encoded, sent as it is; `as_user`, the Seerr account the
+        call is made as (else the API key's, Seerr's administrator)."""
+        headers = {"X-Api-Key": self._key, "Accept": "application/json"}
+        if as_user is not None:
+            headers["X-API-User"] = str(int(as_user))
         try:
-            async with self._session.request(
-                method,
-                f"{self.url}/api/v1{path}",
-                params=params,
-                json=json,
-                headers={"X-Api-Key": self._key, "Accept": "application/json"},
-                ssl=self._ssl,
-                timeout=TIMEOUT,
-            ) as resp:
-                if resp.status >= 400:
-                    refused = resp.status in (401, 403)
-                    raise (SeerrAuthError if refused else SeerrError)(await _reason(resp))
-                if resp.status == 204:
-                    return None
-                return await resp.json(content_type=None)
+            url = URL(f"{self.url}/api/v1{path}")
+            if query is not None:
+                url = URL(f"{url}?{query}", encoded=True)
+            for _ in range(MAX_REDIRECTS + 1):
+                async with self._session.request(
+                    method,
+                    url,
+                    params=params,
+                    json=json,
+                    headers=headers,
+                    ssl=self._ssl,
+                    timeout=TIMEOUT,
+                    allow_redirects=False,
+                ) as resp:
+                    if resp.status in REDIRECTS:
+                        url, params = _redirect(method, url, resp), None  # the target carries its own query
+                        continue
+                    if resp.status >= 400:
+                        refused = resp.status in (401, 403)
+                        raise (SeerrAuthError if refused else SeerrError)(await _reason(resp))
+                    if resp.status == 204:
+                        return None
+                    return await resp.json(content_type=None)
+            raise SeerrError("Seerr's address redirects too many times")
         except (aiohttp.ClientError, TimeoutError) as err:
             raise SeerrError(str(err) or type(err).__name__) from err
         except ValueError as err:  # not JSON: a proxy's sign-in page, another server at this address
@@ -314,9 +355,10 @@ class SeerrClient:
         self, query: str, language: str | None = None
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """The titles and the people a search finds."""
-        # Seerr wants the query encoded as encodeURIComponent does (a space as %20, never "+").
-        path = f"/search?query={quote(query, safe='')}&page=1&language={quote(lang_of(language))}"
-        data = await self._call("GET", path)
+        # Seerr refuses (HTTP 400) a query with a reserved character left as it is: a space is %20, never "+", and
+        # ":" or "'" stay encoded, which yarl would undo by itself.
+        encoded = f"query={quote(query, safe='')}&page=1&language={quote(lang_of(language), safe='')}"
+        data = await self._call("GET", "/search", query=encoded)
         found = (data or {}).get("results", [])
         titles = [title_of(r) for r in found if r.get("mediaType") in ("movie", "tv")]
         people = [
@@ -424,8 +466,8 @@ class SeerrClient:
     async def decline(self, request_id: int) -> None:
         await self._call("POST", f"/request/{int(request_id)}/decline")
 
-    async def create_request(self, body: dict[str, Any]) -> dict[str, Any]:
-        result = await self._call("POST", "/request", json=body)
+    async def create_request(self, body: dict[str, Any], as_user: int | None = None) -> dict[str, Any]:
+        result = await self._call("POST", "/request", json=body, as_user=as_user)
         self.forget(body["mediaType"], body["mediaId"])
         return {"id": (result or {}).get("id"), "status": REQUEST_STATUS.get((result or {}).get("status"), "pending")}
 

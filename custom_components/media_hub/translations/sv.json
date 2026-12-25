@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Den här titeln finns inte i biblioteket än, så det finns inget att rapportera."
     },
+    "too_many_reports": {
+      "message": "Du har rapporterat flera problem i rad: försök igen om några minuter."
+    },
     "no_torrent_control": {
       "message": "Den här nedladdningsklienten kan inte pausas eller återupptas från Media Hub."
     },

@@ -69,6 +69,11 @@ def _no_history() -> dict[str, list]:
 
 # "Everyone else": the Seerr user the requests of the Home Assistant users left out of the list are made for.
 OTHERS = "*"
+# What only the administrators see of a request.
+ADMIN_REQUEST_KEYS = ("server_id", "profile_id", "root_folder")
+# The problems a user who is not an administrator may report within REPORTS_WINDOW seconds.
+REPORTS_MAX = 5
+REPORTS_WINDOW = 600
 # A refresh asked from the panel within this many seconds of the last one returns the state already read.
 REFRESH_MIN_SECONDS = 10
 # Signs an issue reported from the panel (made with the API key, so Seerr shows Seerr's administrator as its author).
@@ -95,6 +100,7 @@ class MediaHub:
         self.seerr: dict[str, Any] = {"configured": False}
         self.stamp = ""
         self._refreshed = 0.0
+        self._reports: dict[str, list[float]] = {}  # user id -> when their last problems were reported
         # The requests of the previous read (None until a first read: no event for what was already there).
         self._previous: list[dict[str, Any]] | None = None
         self._ratings = asyncio.Semaphore(RATING_LOOKUPS)
@@ -452,6 +458,11 @@ class MediaHub:
         # The download clients' history: for the administrators only (the jobs' names, read with the clients' keys).
         if not admin:
             out["history"] = _no_history()
+            # Nor a request's server, profile and folder, nor the integrations' titles (some hold the app's address).
+            out["requests"] = [
+                {k: v for k, v in r.items() if k not in ADMIN_REQUEST_KEYS} for r in out.get("requests") or []
+            ]
+            out["services"] = [{k: v for k, v in s.items() if k != "title"} for s in out.get("services") or []]
         out["low_disks"] = [d.get("path") for d in self.low_disks()]
         out["age_limit"] = self.limit_for(user_id, admin)
         if admin:
@@ -578,6 +589,15 @@ class MediaHub:
                 **info,
                 "age": age,
                 "blocked": True,
+                "title": "",
+                "year": None,
+                "rating": None,
+                "runtime": None,
+                "genres": [],
+                "seasons": [],
+                "certifications": {},
+                "requested": [],
+                "media_id": None,
                 "poster": None,
                 "backdrop": None,
                 "overview": "",
@@ -742,14 +762,19 @@ class MediaHub:
         extra = (("serverId", server_id), ("profileId", profile_id), ("rootFolder", root_folder))
         body.update({key: value for key, value in extra if value not in (None, "")})
         seerr_user = self.seerr_user(user_id)
-        if seerr_user is not None:
+        as_user = None
+        if seerr_user is not None and admin:
             body["userId"] = seerr_user
+        elif seerr_user is not None:
+            # As that account, not only for it: Seerr approves at once what its administrator (the API key's account)
+            # asks for someone else.
+            as_user = seerr_user
         elif not admin:
             # Never as the API key's account (Seerr's administrator: auto-approved) for someone who is not an
             # administrator in Home Assistant.
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_seerr_account")
         try:
-            result = await self._seerr().create_request(body)
+            result = await self._seerr().create_request(body, as_user)
         except SeerrError as err:
             raise HomeAssistantError(str(err)) from err
         self._seerr().forget_quota(seerr_user)
@@ -781,10 +806,18 @@ class MediaHub:
         kind: str,
         message: str,
         reporter: str | None,
+        limited_id: str | None = None,
         season: int | None = None,
         episode: int | None = None,
     ) -> dict[str, Any]:
-        """Report a problem with a title (Seerr issue). Made with the API key: the reporter's name is added."""
+        """Report a problem with a title (Seerr issue). Made with the API key: the reporter's name is added.
+        `limited_id`: the user the number of reports is limited for (None: an administrator)."""
+        if limited_id is not None:
+            now = time.monotonic()
+            recent = [at for at in self._reports.get(limited_id, []) if now - at < REPORTS_WINDOW]
+            if len(recent) >= REPORTS_MAX:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="too_many_reports")
+            self._reports[limited_id] = [*recent, now]
         info = await self.details(media_type, tmdb_id, self.hass.config.language)
         if not info.get("media_id"):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_in_library")

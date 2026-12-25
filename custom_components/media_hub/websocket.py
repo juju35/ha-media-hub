@@ -461,6 +461,7 @@ async def ws_report(hass, connection, msg, hub) -> None:
         kind=msg["kind"],
         message=msg["message"],
         reporter=connection.user.name if connection.user else None,
+        limited_id=None if _admin(connection) else _user_id(connection) or "",
         season=msg.get("season"),
         episode=msg.get("episode"),
     )

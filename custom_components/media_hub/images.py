@@ -22,8 +22,8 @@ from .const import DOMAIN, IMAGE_HOST, IMAGE_SIZES, IMAGE_URL
 _FILE = re.compile(r"^[A-Za-z0-9_-]{6,64}\.(?:jpg|jpeg|png|svg|webp)$")
 _TYPES = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "svg": "image/svg+xml", "webp": "image/webp"}
 _TIMEOUT = aiohttp.ClientTimeout(total=20)
-_MAX_BYTES = 8 * 1024 * 1024
-_MAX_CONCURRENT = 16
+_MAX_BYTES = 4 * 1024 * 1024
+_MAX_CONCURRENT = 8
 _CHUNK = 64 * 1024
 
 
@@ -37,7 +37,7 @@ class MediaHubImageView(HomeAssistantView):
         self._sem = asyncio.Semaphore(_MAX_CONCURRENT)
 
     async def get(self, _request: web.Request, size: str, name: str) -> web.StreamResponse:
-        if size not in IMAGE_SIZES or not _FILE.match(name):
+        if size not in IMAGE_SIZES or not _FILE.fullmatch(name):
             return web.Response(status=HTTPStatus.NOT_FOUND)
         session = async_get_clientsession(self.hass)
         try:

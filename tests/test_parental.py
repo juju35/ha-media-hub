@@ -60,7 +60,8 @@ async def test_limited_user(hass: HomeAssistant, aioclient_mock, hass_ws_client,
     assert details["age"] == 13 and details["blocked"] is True
     assert details["poster"] is None and details["backdrop"] is None and details["overview"] == ""
     assert details["cast"] == [] and details["trailer"] is None and details["media_url"] is None
-    assert details["makers"] == []
+    assert details["makers"] == [] and details["genres"] == [] and details["seasons"] == []
+    assert details["title"] == "" and "Glass Garden" not in str(details)
     found = (await _ws(client, type="media_hub/search", query="glass"))["result"]
     assert all(i["id"] != 603 for i in found["results"])
     assert found["people"][0]["id"] == 7 and found["people"][0]["known_for"] == []  # titles above the limit unnamed

@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Acest titlu nu este încă în bibliotecă, nu e nimic de raportat."
     },
+    "too_many_reports": {
+      "message": "Ai raportat mai multe probleme la rând: încearcă din nou peste câteva minute."
+    },
     "no_torrent_control": {
       "message": "Acest client de descărcare nu poate fi pus pe pauză sau reluat din Media Hub."
     },

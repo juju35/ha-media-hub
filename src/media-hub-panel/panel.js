@@ -1267,7 +1267,7 @@ export class MediaHubPanel extends HTMLElement {
           end =
             this._confirm === r.id
               ? `<span class="confirm"><span class="sub">${mhpEsc(mhpFill(t.decline_confirm, { title: r.title }))}</span><button type="button" class="btn danger" data-act="decline-yes">${mhpEsc(t.decline)}</button><button type="button" class="btn" data-act="decline-no">${mhpEsc(t.cancel)}</button></span>`
-              : `<span class="acts"><button type="button" class="btn primary${busy ? " spin" : ""}" data-act="approve" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("ok")}${mhpEsc(t.approve)}</button><button type="button" class="btn danger" data-act="decline" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("close")}${mhpEsc(t.decline)}</button></span>`;
+              : `<span class="acts"><button type="button" class="btn primary${busy ? " spin" : ""}" data-act="approve" data-id="${mhpEsc(r.id)}"${busy ? " disabled" : ""}>${mhpIcon("ok")}${mhpEsc(t.approve)}</button><button type="button" class="btn danger" data-act="decline" data-id="${mhpEsc(r.id)}"${busy ? " disabled" : ""}>${mhpIcon("close")}${mhpEsc(t.decline)}</button></span>`;
         } else if (done) end = `<span class="tag t-${done === t.approved_ok ? "info" : "bad"}">${mhpEsc(done)}</span>`;
         // An administrator's other tools: retry a failed request, change or delete any request.
         let tools = "";
@@ -1275,7 +1275,7 @@ export class MediaHubPanel extends HTMLElement {
           tools =
             this._confirmDel === r.id
               ? `<span class="confirm"><span class="sub">${mhpEsc(mhpFill(t.delete_confirm, { title: r.title }))}</span><button type="button" class="btn danger" data-act="delete-yes">${mhpEsc(t.delete)}</button><button type="button" class="btn" data-act="delete-no">${mhpEsc(t.cancel)}</button></span>`
-              : `<span class="tools">${r.status === "failed" ? `<button type="button" class="btn primary" data-act="retry" data-id="${r.id}"${busy ? " disabled" : ""}>${mhpIcon("refresh")}${mhpEsc(t.retry)}</button>` : ""}${["pending", "approved", "failed"].includes(r.status) ? `<button type="button" class="round sm" data-act="edit" data-id="${r.id}" aria-label="${mhpEsc(t.edit)}" title="${mhpEsc(t.edit)}">${mhpIcon("edit")}</button>` : ""}<button type="button" class="round sm" data-act="delete" data-id="${r.id}" aria-label="${mhpEsc(t.delete)}" title="${mhpEsc(t.delete)}">${mhpIcon("trash")}</button></span>`;
+              : `<span class="tools">${r.status === "failed" ? `<button type="button" class="btn primary" data-act="retry" data-id="${mhpEsc(r.id)}"${busy ? " disabled" : ""}>${mhpIcon("refresh")}${mhpEsc(t.retry)}</button>` : ""}${["pending", "approved", "failed"].includes(r.status) ? `<button type="button" class="round sm" data-act="edit" data-id="${mhpEsc(r.id)}" aria-label="${mhpEsc(t.edit)}" title="${mhpEsc(t.edit)}">${mhpIcon("edit")}</button>` : ""}<button type="button" class="round sm" data-act="delete" data-id="${mhpEsc(r.id)}" aria-label="${mhpEsc(t.delete)}" title="${mhpEsc(t.delete)}">${mhpIcon("trash")}</button></span>`;
         }
         const editor = this._edit?.id === r.id ? mhxEditor(this, this._edit, t) : "";
         return `<div class="row r-${MHP_TONES[r.status] || "idle"}${editor ? " editing" : ""}">
@@ -1500,7 +1500,7 @@ export class MediaHubPanel extends HTMLElement {
       seasons = `<div class="block"><h3>${mhpEsc(t.seasons)}</h3><div class="seasons">${x.seasons
         .map((s) => {
           const taken = !open.includes(s);
-          return `<label class="season${taken ? " taken" : ""}"><input type="checkbox" data-season="${s.number}"${taken ? " disabled checked" : (det.seasons || []).includes(s.number) ? " checked" : ""}><span class="nm">${mhpEsc(s.name || mhpFill(t.season_n, { n: s.number }))}</span><span class="sub">${mhpEsc(taken ? t[`st_${s.status}`] || "" : mhpFill(t.episodes_n, { n: s.episodes }))}</span></label>`;
+          return `<label class="season${taken ? " taken" : ""}"><input type="checkbox" data-season="${mhpEsc(s.number)}"${taken ? " disabled checked" : (det.seasons || []).includes(s.number) ? " checked" : ""}><span class="nm">${mhpEsc(s.name || mhpFill(t.season_n, { n: s.number }))}</span><span class="sub">${mhpEsc(taken ? t[`st_${s.status}`] || "" : mhpFill(t.episodes_n, { n: s.episodes }))}</span></label>`;
         })
         .join("")}</div><p class="text">${mhpEsc(det.seasons?.length ? "" : t.all_seasons)}</p></div>`;
     }
@@ -1521,13 +1521,13 @@ export class MediaHubPanel extends HTMLElement {
     }
     let action = this._tag(x.status, t);
     if (requested) action = this._tag(this._done[key] && x.status === "unknown" ? "pending" : x.status, t);
-    else if (x.blocked) action = `<p class="text">${mhpEsc(t.blocked)}</p>`;
+    else if (x.blocked) action = ""; // said in place of the title
     else if (this._data?.needs_account && x.status !== "available") action = `<p class="text">${mhpEsc(t.no_account)}</p>`;
     else if (can && x.status !== "available" && !(det.type === "tv" && x.seasons?.length && !open.length))
       action = `<button type="button" class="btn primary big${busy ? " spin" : ""}" data-act="request"${busy ? " disabled" : ""}>${mhpIcon("plus")}${mhpEsc(busy ? t.requesting : t.request)}</button>`;
-    return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title)}">
+    return `<div class="scrim${enter}"></div><aside class="drawer${enter}" role="dialog" aria-modal="true" aria-label="${mhpEsc(x.title || (x.blocked ? t.blocked : ""))}">
       <div class="hero"${back ? ` style="background-image:url('${mhpEsc(back)}')"` : ""}>${head}</div>
-      <div class="dhead">${this._art(x, "w342", "art big")}<div class="dtxt"><h1>${mhpEsc(x.title)}</h1><span class="sub">${mhpEsc(meta)}</span>${rating}</div></div>
+      <div class="dhead">${this._art(x, "w342", "art big")}<div class="dtxt"><h1>${mhpEsc(x.title || (x.blocked ? t.blocked : ""))}</h1><span class="sub">${mhpEsc(meta)}</span>${rating}</div></div>
       ${mhxMakers(x, det.type, t)}
       ${x.tagline ? `<p class="tagline">${mhpEsc(x.tagline)}</p>` : ""}
       ${genres ? `<div class="chips">${genres}</div>` : ""}

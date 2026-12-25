@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Ez a cím még nincs a könyvtárban, nincs mit bejelenteni."
     },
+    "too_many_reports": {
+      "message": "Több problémát is jelentettél egymás után: próbáld újra néhány perc múlva."
+    },
     "no_torrent_control": {
       "message": "Ez a letöltőkliens nem szüneteltethető és nem folytatható a Media Hubból."
     },

@@ -22,6 +22,71 @@ test("look up a series once for repeated episodes and disambiguate by year", asy
   assert.deepEqual(calls, ["City"]);
 });
 
+test("retry a failed localized lookup and match punctuation and author variants", async () => {
+  const calls = [];
+  const panel = {
+    _lang: () => "fr", _tab: "calendar", isConnected: true, _render() {},
+    _hass: { async callWS({ query, language }) {
+      calls.push([query, language]);
+      if (language === "fr") throw new Error("HTTP 500");
+      const dexter = query === "Dexter: Resurrection";
+      return { results: [{ type: "tv", title: dexter ? "Dexter: Resurrection" : "Mayfair Witches",
+        id: dexter ? 259909 : 207863, poster: dexter ? "/dexter.jpg" : "/mayfair.jpg" }] };
+    } },
+  };
+  const data = { now: "2026-12-29", seerr: { configured: true },
+    upcoming: ["Dexter: Resurrection", "Anne Rice’s Mayfair Witches"].map((title) =>
+      ({ app: "sonarr", title, date: "2026-12-29" })) };
+  mhpCalendar(panel, data, en);
+  await new Promise((resolve) => setImmediate(resolve));
+  const html = mhpCalendar(panel, data, en);
+  assert.match(html, /dexter\.jpg/);
+  assert.match(html, /mayfair\.jpg/);
+  assert.match(html, /data-act="open" data-type="tv" data-id="259909"/);
+  // The title without its author is a guess: a poster, no page to open.
+  assert.doesNotMatch(html, /data-id="207863"/);
+  assert.deepEqual(calls.filter(([q]) => q === "Dexter: Resurrection").map(([, lang]) => lang), ["fr", "en"]);
+});
+
+async function lookUp(item, callWS) {
+  const calls = [];
+  const panel = {
+    _lang: () => "en", _tab: "calendar", isConnected: true, _render() {},
+    _hass: { async callWS(msg) {
+      calls.push(msg.query);
+      return callWS(msg);
+    } },
+  };
+  const data = { now: "2026-12-29", seerr: { configured: true }, upcoming: [{ app: "sonarr", date: "2026-12-29", ...item }] };
+  mhpCalendar(panel, data, en);
+  await new Promise((resolve) => setImmediate(resolve));
+  return { calls, html: mhpCalendar(panel, data, en) };
+}
+
+test("search the title as it is written, then without its punctuation", async () => {
+  const { calls } = await lookUp({ title: "S.W.A.T." }, () => ({ results: [] }));
+  assert.deepEqual(calls, ["S.W.A.T.", "S W A T"]);
+});
+
+test("without any answer from Seerr, the other attempts are not made", async () => {
+  const { calls } = await lookUp({ title: "S.W.A.T." }, () => {
+    throw new Error("TimeoutError");
+  });
+  assert.deepEqual(calls, ["S.W.A.T."]);
+});
+
+test("the title without its author: not when ambiguous, nor with a TMDB id, and after the full title", async () => {
+  const row = (id, title = "Mayfair Witches") => ({ type: "tv", title, id, poster: `/poster${id}.jpg` });
+  const title = "Anne Rice’s Mayfair Witches";
+  const ambiguous = await lookUp({ title }, () => ({ results: [row(1), row(2)] }));
+  assert.doesNotMatch(ambiguous.html, /<img/);
+  const known = await lookUp({ title, tmdb_id: 3 }, () => ({ results: [row(1)] }));
+  assert.doesNotMatch(known.html, /<img/);
+  const full = await lookUp({ title }, ({ query }) => ({ results: [query.includes("’") ? row(1) : row(2, title)] }));
+  assert.match(full.html, /poster2\.jpg/);
+  assert.match(full.html, /data-id="2"/);
+});
+
 function calendar(upcoming, requests = []) {
   const panel = { _lang: () => "en" };
   const data = { now: "2026-12-29", days: 7, upcoming, requests };

@@ -56,6 +56,9 @@ The rating used is the one of Home Assistant's country (*Settings → System →
 > [!NOTE]
 > A title **without any rating** stays visible: many small titles have none.
 
+> [!WARNING]
+> The limit applies to Media Hub's panel and search. Home Assistant's own **Calendar** page still shows every title coming up, through `calendar.media_hub`: disable that entity if it matters.
+
 > [!EXAMPLE]
 > Your 11-year-old: **10+**. *The Quiet Signal* (14+) isn't shown to them; a 10+ animation is.
 

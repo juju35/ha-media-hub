@@ -181,7 +181,7 @@ export function mhxIssues(panel, d, t) {
       const where = i.media_type === "tv" && (i.season || i.episode) ? mhpEp(i.season || 0, i.episode || 0) : "";
       const busy = panel._busy.has(`issue:${i.id}`);
       const end = admin
-        ? `<span class="acts">${panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES)}<button type="button" class="btn${i.status === "open" ? " primary" : ""}" data-act="issue-status" data-id="${i.id}" data-resolved="${i.status === "open"}"${busy ? " disabled" : ""}>${mhpEsc(i.status === "open" ? t.resolve : t.reopen)}</button></span>`
+        ? `<span class="acts">${panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES)}<button type="button" class="btn${i.status === "open" ? " primary" : ""}" data-act="issue-status" data-id="${mhpEsc(i.id)}" data-resolved="${i.status === "open"}"${busy ? " disabled" : ""}>${mhpEsc(i.status === "open" ? t.resolve : t.reopen)}</button></span>`
         : panel._tag2(i.status, t[`is_${i.status}`], MHP_ISSUE_TONES);
       return `<div class="row r-${MHP_ISSUE_TONES[i.status] || "idle"}">
         <button type="button" class="thumb-btn" tabindex="-1" aria-hidden="true" data-act="open" data-type="${mhpEsc(i.media_type)}" data-id="${mhpEsc(i.tmdb_id)}">${panel._art(i, "w185", "thumb")}</button>
@@ -202,7 +202,7 @@ export function mhxEditor(panel, ed, t) {
   const seasons =
     ed.type === "tv"
       ? `<div class="seasons inline">${(ed.details.seasons || [])
-          .map((s) => `<label class="season"><input type="checkbox" data-edit-season="${s.number}"${(ed.seasons || []).includes(s.number) ? " checked" : ""}><span class="nm">${mhpEsc(mhpFill(t.season_n, { n: s.number }))}</span><span class="sub">${mhpEsc(t[`st_${s.status}`] || "")}</span></label>`)
+          .map((s) => `<label class="season"><input type="checkbox" data-edit-season="${mhpEsc(s.number)}"${(ed.seasons || []).includes(s.number) ? " checked" : ""}><span class="nm">${mhpEsc(mhpFill(t.season_n, { n: s.number }))}</span><span class="sub">${mhpEsc(t[`st_${s.status}`] || "")}</span></label>`)
           .join("")}</div>`
       : "";
   return `<div class="editor">${seasons}<div class="adv">

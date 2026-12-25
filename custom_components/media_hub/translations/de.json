@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Dieser Titel ist noch nicht in der Bibliothek, es gibt nichts zu melden."
     },
+    "too_many_reports": {
+      "message": "Du hast mehrere Probleme hintereinander gemeldet: Versuche es in ein paar Minuten erneut."
+    },
     "no_torrent_control": {
       "message": "Dieser Download-Client kann in Media Hub nicht pausiert oder fortgesetzt werden."
     },

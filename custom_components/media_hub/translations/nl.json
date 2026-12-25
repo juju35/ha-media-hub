@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Deze titel staat nog niet in de bibliotheek, er valt niets te melden."
     },
+    "too_many_reports": {
+      "message": "Je hebt meerdere problemen achter elkaar gemeld: probeer het over een paar minuten opnieuw."
+    },
     "no_torrent_control": {
       "message": "Deze downloadclient kan niet vanuit Media Hub worden gepauzeerd of hervat."
     },

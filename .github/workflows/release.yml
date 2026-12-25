@@ -31,8 +31,10 @@ jobs:
     permissions:
       contents: read
 
+  # Only main is published, whatever branch the workflow is started from (the release job follows this one).
   build:
     needs: [lint, validate, hacs]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}

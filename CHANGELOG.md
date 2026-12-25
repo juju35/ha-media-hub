@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.15.2 - 2026-12-25
+
+### Fixes
+
+- Search: titles with punctuation such as `:`, `'` or `!` (e.g. "Dexter: Resurrection") no longer fail with an HTTP 400 from Seerr, in the panel, the calendar and the `media_hub.search` action.
+- A request made by a user who is not an administrator is now made as their Seerr account, so that Seerr applies its own approval rules: it was always approved at once.
+- Users who are not administrators no longer receive the integrations' titles, nor a request's server, quality profile and folder.
+- A title beyond a user's age limit no longer gives its name, genres and seasons.
+- At most 5 problems reported in 10 minutes by a user who is not an administrator.
+- Seerr's address may redirect to itself or to its https version only; the diagnostics hide the integrations' titles; posters use less memory.
+- Restore calendar posters when Seerr omits an author's name from a series title. Continue with fallback searches after a refused lookup.
+
 ## 1.15.1 - 2026-12-22
 
 ### Fixes

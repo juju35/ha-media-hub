@@ -153,19 +153,26 @@ async function mhcLoadArt(panel, state) {
       const batch = [...state.queue].slice(0, 2);
       await Promise.all(batch.map(async ([key, item]) => {
         let match = null;
-        try {
-          const clean = item.query.replace(/[:–—-]+/g, " ").replace(/\s+/g, " ").trim();
-          const attempts = [...new Set([lang, "en"])].map((language) => [item.query, language]);
-          if (clean && clean !== item.query) attempts.push([clean, "en"]);
-          for (const [query, language] of attempts) {
-            if (!panel.isConnected || panel._tab !== "calendar" || panel._cal !== state || state.cache !== cache) return;
+        let credited = null;
+        const attempts = [...new Set([lang, "en"])].map((language) => [item.query, language]);
+        const clean = item.query.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+        if (clean && clean !== item.query) attempts.push([clean, "en"]);
+        // Some TV listings credit the author, e.g. "Anne Rice’s Mayfair Witches".
+        const short = item.type === "tv" && !item.id && item.query.match(/^\p{L}+\s+\p{L}+['’]s\s+(\S+(?:\s+\S+)+)$/iu)?.[1];
+        for (const [query, language] of attempts) {
+          if (!panel.isConnected || panel._tab !== "calendar" || panel._cal !== state || state.cache !== cache) return;
+          try {
             const result = await panel._hass.callWS({ type: "media_hub/search", query, language });
             match = mhcMatch(result.results || [], item);
             if (match) break;
+            if (short && language === "en") credited ??= mhcMatch(result.results || [], { ...item, title: mhcTitle(short) });
+          } catch (err) {
+            // A refused search leaves the other attempts; without any answer from Seerr, they would only time out too.
+            if (!/\bHTTP \d{3}\b/.test(err?.message)) break;
           }
-        } catch (_err) {
-          // A temporary outage should leave the calendar usable.
         }
+        // The title without its author is a guess: good for a poster, not to open (and request) a page.
+        if (!match && credited) match = { ...credited, id: null };
         cache.set(key, {
           path: match?.path || null,
           id: match?.id || null,

@@ -180,6 +180,9 @@
     "not_in_library": {
       "message": "Šī nosaukuma vēl nav bibliotēkā, nav par ko ziņot."
     },
+    "too_many_reports": {
+      "message": "Jūs ziņojāt par vairākām problēmām pēc kārtas: mēģiniet vēlreiz pēc dažām minūtēm."
+    },
     "no_torrent_control": {
       "message": "Šo lejupielādes klientu nevar apturēt vai atsākt no Media Hub."
     },
