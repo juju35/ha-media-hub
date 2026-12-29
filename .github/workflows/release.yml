@@ -78,6 +78,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           PREVIOUS: ${{ steps.version.outputs.previous }}
         run: |
+          # Home Assistant does not compress the files it serves, but gives the .gz next to one to the browsers that take it
+          find custom_components/media_hub -name '*.js' -exec gzip -9 -n -k {} +
           (cd custom_components/media_hub && zip -r ../../media_hub.zip . -x "__pycache__/*" "*/__pycache__/*" "*.pyc" "*.pyo" ".DS_Store" "*/.DS_Store" "AGENT.md")
           .github/scripts/release-notes.sh "$VERSION" "$PREVIOUS" > notes.md
           test -s notes.md
