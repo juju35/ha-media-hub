@@ -108,7 +108,7 @@ link to each.
 - English is the source. Keep every language in sync when a user-facing string changes.
 - Languages to keep in sync: en, fr, de, es, it, nl, pt, pl, sr, sr-Latn, ro, da, sv, bg, ru, uk, hu, sk, cs, sl, lv, el (no Irish or Maltese).
 - Integration strings: `custom_components/media_hub/translations/*.json` (all languages).
-- The panel keeps every language in its file (a panel is drawn at once, without waiting for a language file);
+- The sources keep every language, which the release splits (see Source layout);
   `test/charter.test.mjs` checks that every language has the English keys and placeholders.
 
 ## Screenshots — do not edit or commit them by hand
