@@ -209,6 +209,11 @@ export class MediaHubPanel extends HTMLElement {
     }
   }
 
+  /** Drawn in English until its language file is in (scripts/i18n-split.mjs), then again in that language. */
+  languageLoaded() {
+    if (this._hass) this._render();
+  }
+
   set narrow(value) {
     if (value === this._narrow) return;
     this._narrow = value;

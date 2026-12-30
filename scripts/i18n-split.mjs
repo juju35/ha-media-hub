@@ -143,7 +143,7 @@ const COMPOSE = `(tables, own, spreads, data, lang, n) => {
     Object.assign(t[lang], ...(spreads[n] || []).map((m) => tables[m]?.[lang] || {}), data[lang]?.[n] || {}, own[n]?.[lang] || {});
   }`;
 
-const prelude = ({ ns, stem, version, langs, spreads, names }) => `// ── Translations loaded on demand (scripts/i18n-split.mjs) ──
+const prelude = ({ ns, stem, version, langs, spreads, names, waitDefine, panels }) => `// ── Translations loaded on demand (scripts/i18n-split.mjs) ──
 // English is inline; every other language is in ${stem}.i18n.<lang>.js next to this file, fetched when needed.
 var ${ns} = (() => {
   const LANGS = new Set(${JSON.stringify(langs)});
@@ -151,7 +151,7 @@ var ${ns} = (() => {
   const tables = [];
   const data = {};
   const loads = {};
-  const tags = new Set();
+  const tags = new Set(${JSON.stringify(panels)});
   let base;
   const baseUrl = () => {
     if (base !== undefined) return base;
@@ -181,6 +181,11 @@ var ${ns} = (() => {
   const redraw = (el, done) => {
     if (done.has(el)) return;
     done.add(el);
+    // A panel has no Lovelace config: it says itself how it is drawn again.
+    if (typeof el.languageLoaded === "function") {
+      el.languageLoaded();
+      return;
+    }
     const config = el[CONFIG] ?? el._config;
     if (config && typeof el.setConfig === "function") {
       try {
@@ -197,8 +202,8 @@ var ${ns} = (() => {
       if (el) redraw(el, done);
       else live.delete(ref);
     }
-    // Without WeakRef, the elements in the page.
-    if (typeof WeakRef === "function" || typeof document === "undefined") return;
+    // ${waitDefine && !panels.length ? "Without WeakRef, the" : "The"} elements in the page${waitDefine && !panels.length ? "" : ": a panel is never given a config, so it is not among the live ones"}.
+    if (${waitDefine && !panels.length ? 'typeof WeakRef === "function" || ' : ""}typeof document === "undefined") return;
     const stack = [document.documentElement];
     while (stack.length) {
       const el = stack.pop();
@@ -302,7 +307,8 @@ var ${ns} = (() => {
       /* no storage */
     }
     const pending = [...new Set(wanted.map((l) => (LANGS.has(l) ? l : String(l).split("-")[0])))].map(load).filter(Boolean);
-    if (pending.length) {
+    // waitDefine off (a panel, see splitI18n): fetched at once all the same, but not waited for.
+    if (pending.length && ${waitDefine}) {
       ready = Promise.race([Promise.all(pending), new Promise((resolve) => setTimeout(resolve, 1500))]).then(() => {
         ready = null;
       });
@@ -331,7 +337,11 @@ var ${ns} = (() => {
         return typeof v === "function" ? v.bind(t) : v;
       },
     });
-  return { register, load, customElements };
+  // The language of Home Assistant (\`fr-CA\` is read in \`fr\`), once its file is in or after 1.5 s: for a page that can
+  // wait for it before it creates the elements.
+  const languageReady = (language) =>
+    Promise.race([load(LANGS.has(language) ? language : String(language || "").split("-")[0]), new Promise((resolve) => setTimeout(resolve, 1500))]);
+  return { register, load, languageReady, customElements };
 })();
 `;
 
@@ -340,8 +350,11 @@ const ownText = (code, part) => `{ ${part.own.map((p) => code.slice(p.start, p.e
 /**
  * Splits `code` (a built bundle). Writes `<outDir>/<stem>.i18n.<lang>.js` and returns the new bundle code
  * with `{ code, langs, tables, kept }`. Throws when a split table does not rebuild to the original one.
+ * `waitDefine: false` is for a panel: Home Assistant creates it as soon as its file has run and hands it its values
+ * right away, so it must be defined at once. It is drawn in English if its language is not in yet, then again by its
+ * `languageLoaded()`. `panels` names the panels of other files that show this one's texts, to draw again as well.
  */
-export function splitI18n(code, { stem, version, outDir, aliases = [] }) {
+export function splitI18n(code, { stem, version, outDir, aliases = [], waitDefine = true, panels = [] }) {
   // One global name per bundle: a bundle injected as a classic script shares the page's global scope.
   const ns = `__i18n_${stem.replace(/[^\w$]/g, "_")}`;
   const tables = findTables(parseScript(code));
@@ -368,7 +381,7 @@ export function splitI18n(code, { stem, version, outDir, aliases = [] }) {
   // The bundle's customElements.define calls go through the proxy that records the element names.
   out = out.replace(/(^|[^.\w$])customElements\.define\(/g, `$1${ns}.customElements.define(`);
   const header = out.match(/^\/\*![\s\S]*?\*\/\n/)?.[0] ?? "";
-  out = header + prelude({ ns, stem, version, langs, spreads, names: [stem, ...aliases] }) + out.slice(header.length);
+  out = header + prelude({ ns, stem, version, langs, spreads, names: [stem, ...aliases], waitDefine, panels }) + out.slice(header.length);
   for (const lang of langs) {
     const body = `// ${stem} ${version}: "${lang}" translations, loaded by ${stem}.js when needed.\nexport default {\n${files[lang].join(",\n")}\n};\n`;
     writeFileSync(`${outDir}/${stem}.i18n.${lang}.js`, body);
