@@ -357,6 +357,7 @@ def hass(theme):
                 "attributes": {"media_hub": True, "stamp": "abc"},
                 "last_updated": NOW,
             },
+            # A Harmony Hub with an activity running: Home shows its activities and "Turn off".
             "remote.living_room": {
                 "entity_id": "remote.living_room",
                 "state": "on",
