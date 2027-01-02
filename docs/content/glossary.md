@@ -22,5 +22,6 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Age limit** | The highest age rating shown to a user | 12+ |
 | **Everyone else** | The Seerr account used by the users not linked to their own | A shared *Family* account |
 | **Webhook** | An address Seerr calls when something changes | `https://…/api/webhook/…` |
+| **Activity** | What a Logitech Harmony Hub starts in one tap: the right devices, on the right inputs | *Watch a film* turns on the TV and the amplifier |
 | **Transcode** | The server converts the video on the fly (heavier than *direct play*) | A 4K film on a phone |
 | **Marketplace** | Where Home Assistant installs community integrations | *Settings → Marketplace* |

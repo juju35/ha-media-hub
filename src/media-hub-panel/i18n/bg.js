@@ -232,4 +232,8 @@ export default {
   stop: "Спри",
   next_track: "Следваща песен",
   speed_limit: "Ограничение на скоростта",
+  row_activities: "Дейности",
+  row_activities_of: "Дейности · {name}",
+  activity_off: "Изключи",
+  activity_offline: "Няма връзка с Harmony Hub.",
 };

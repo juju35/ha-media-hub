@@ -232,4 +232,8 @@ export default {
   stop: "Остановить",
   next_track: "Следующий трек",
   speed_limit: "Ограничение скорости",
+  row_activities: "Действия",
+  row_activities_of: "Действия · {name}",
+  activity_off: "Выключить",
+  activity_offline: "Harmony Hub недоступен.",
 };

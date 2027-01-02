@@ -232,4 +232,8 @@ export default {
   stop: "Leállítás",
   next_track: "Következő szám",
   speed_limit: "Sebességkorlát",
+  row_activities: "Tevékenységek",
+  row_activities_of: "Tevékenységek · {name}",
+  activity_off: "Kikapcsolás",
+  activity_offline: "A Harmony Hub nem érhető el.",
 };

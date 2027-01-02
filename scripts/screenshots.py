@@ -356,8 +356,19 @@ def hass(theme):
                 "state": "2",
                 "attributes": {"media_hub": True, "stamp": "abc"},
                 "last_updated": NOW,
-            }
+            },
+            "remote.living_room": {
+                "entity_id": "remote.living_room",
+                "state": "on",
+                "attributes": {
+                    "friendly_name": "Living room",
+                    "activity_list": ["Watch a film", "Watch TV", "Listen to music"],
+                    "current_activity": "Watch a film",
+                    "activity_starting": None,
+                },
+            },
         },
+        "entities": {"remote.living_room": {"entity_id": "remote.living_room", "platform": "harmony"}},
         "user": {"is_admin": True, "name": "Alex"},
         "themes": {"darkMode": theme == "dark"},
         "locale": {"language": "en"},

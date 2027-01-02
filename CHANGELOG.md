@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.0 - 2027-01-01
+
+### Features
+- **Harmony Hub activities**: Home shows the activities of a Logitech Harmony Hub set up in Home Assistant. Tap one (*Watch a film*…) to start it, **Turn off** to end it; the current one is outlined, and follows the remote control at once.
+
 ## 1.15.5 - 2026-12-30
 
 ### Performance

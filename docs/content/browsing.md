@@ -12,9 +12,13 @@ subtitle: Find something to watch — carousels, search, genres and people.
 
 From top to bottom:
 
+- **Activities**: those of your Logitech Harmony Hub, when Home Assistant has one. Tap one to start it, **Turn off** beside the title to end it; the current one is outlined.
 - **Now playing**: what the TVs, tablets and speakers play right now (with the artist and album for music), the time left, and **play / pause**, **stop** and **next** when the player has them.
 - **All / Films / Series**, the ranking, **Available only** and **Filters**: browse the catalogue (below).
 - The carousels: **Recently added** (what arrived on the server), **Trending**, **Popular films**, **Popular series**, **Coming to cinemas**. Arrows on a computer, a swipe on a phone.
+
+> [!EXAMPLE]
+> Film night: tap **Watch a film** in **Activities**. The hub turns on the TV and the amplifier as its own remote would, then pick a film below.
 
 Each poster carries its state (top) and its **TMDB rating** out of 10 (bottom): **Available**, **Partly available** (some seasons), **Downloading**, **Pending** (asked, waiting for approval), or nothing when nobody asked for it yet.
 

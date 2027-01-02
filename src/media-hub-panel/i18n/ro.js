@@ -232,4 +232,8 @@ export default {
   stop: "Oprește",
   next_track: "Piesa următoare",
   speed_limit: "Limită de viteză",
+  row_activities: "Activități",
+  row_activities_of: "Activități · {name}",
+  activity_off: "Oprește",
+  activity_offline: "Harmony Hub nu poate fi contactat.",
 };

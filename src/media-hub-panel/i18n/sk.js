@@ -232,4 +232,8 @@ export default {
   stop: "Zastaviť",
   next_track: "Ďalšia skladba",
   speed_limit: "Limit rýchlosti",
+  row_activities: "Aktivity",
+  row_activities_of: "Aktivity · {name}",
+  activity_off: "Vypnúť",
+  activity_offline: "Harmony Hub je nedostupný.",
 };

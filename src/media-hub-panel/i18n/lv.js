@@ -232,4 +232,8 @@ export default {
   stop: "Apturēt",
   next_track: "Nākamais celiņš",
   speed_limit: "Ātruma ierobežojums",
+  row_activities: "Aktivitātes",
+  row_activities_of: "Aktivitātes · {name}",
+  activity_off: "Izslēgt",
+  activity_offline: "Harmony Hub nav sasniedzams.",
 };

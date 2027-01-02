@@ -232,4 +232,8 @@ export default {
   stop: "Zatrzymaj",
   next_track: "Następny utwór",
   speed_limit: "Limit prędkości",
+  row_activities: "Aktywności",
+  row_activities_of: "Aktywności · {name}",
+  activity_off: "Wyłącz",
+  activity_offline: "Harmony Hub jest nieosiągalny.",
 };

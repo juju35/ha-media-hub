@@ -232,4 +232,8 @@ export default {
   stop: "Διακοπή",
   next_track: "Επόμενο κομμάτι",
   speed_limit: "Όριο ταχύτητας",
+  row_activities: "Δραστηριότητες",
+  row_activities_of: "Δραστηριότητες · {name}",
+  activity_off: "Απενεργοποίηση",
+  activity_offline: "Δεν είναι δυνατή η σύνδεση με το Harmony Hub.",
 };

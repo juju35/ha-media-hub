@@ -232,4 +232,8 @@ export default {
   stop: "Stoppa",
   next_track: "Nästa spår",
   speed_limit: "Hastighetsgräns",
+  row_activities: "Aktiviteter",
+  row_activities_of: "Aktiviteter · {name}",
+  activity_off: "Stäng av",
+  activity_offline: "Harmony Hub kan inte nås.",
 };

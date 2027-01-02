@@ -11,4 +11,5 @@ import "./styles.js";
 import "./links.js";
 import "./extras.js";
 import "./calendar.js";
+import "./harmony.js";
 import "./panel.js";

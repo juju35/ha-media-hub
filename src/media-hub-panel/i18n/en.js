@@ -232,4 +232,8 @@ export default {
   stop: "Stop",
   next_track: "Next track",
   speed_limit: "Speed limit",
+  row_activities: "Activities",
+  row_activities_of: "Activities · {name}",
+  activity_off: "Turn off",
+  activity_offline: "The Harmony Hub can't be reached.",
 };

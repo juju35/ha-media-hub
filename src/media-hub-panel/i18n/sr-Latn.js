@@ -232,4 +232,8 @@ export default {
   stop: "Zaustavi",
   next_track: "Sledeća numera",
   speed_limit: "Ograničenje brzine",
+  row_activities: "Aktivnosti",
+  row_activities_of: "Aktivnosti · {name}",
+  activity_off: "Isključi",
+  activity_offline: "Harmony Hub nije dostupan.",
 };

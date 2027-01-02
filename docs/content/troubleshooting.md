@@ -48,6 +48,12 @@ Your account has an **age limit**: those tabs are hidden, and so is what is play
 - Your Home Assistant account isn't linked to your Seerr account (**Everyone else** isn't enough: the message wouldn't know who you are).
 - Your person in *Settings → People* isn't linked to your user, or your phone's Companion app isn't linked to your person.
 
+## My Harmony Hub's activities don't show
+
+- The hub must be set up in Home Assistant (*Settings → Devices and services → Logitech Harmony Hub*).
+- Its `remote` entity must be neither disabled nor hidden: hide it to keep the activities out of the panel.
+- They show on **Home**, not among the results of a search or of a filter.
+
 ## The panel updates late
 
 It reads everything every minute; the refresh button at the top reads again at once. For instant updates, set up [Seerr's webhook](administrators.md#instant-updates-seerrs-webhook).

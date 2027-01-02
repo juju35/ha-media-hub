@@ -46,7 +46,7 @@ export var MHP_STYLES = `
   .round.sm { width: 32px; height: 32px; color: var(--primary-text-color); background: transparent; border-color: color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
   .round.sm .ic { width: 18px; height: 18px; }
   .round:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-  .round.spinning .ic, .btn.spin .ic { animation: mhp-spin 1s linear infinite; }
+  .round.spinning .ic, .btn.spin .ic, .chip.spin .ic { animation: mhp-spin 1s linear infinite; }
   @keyframes mhp-spin { to { transform: rotate(360deg); } }
   .round:focus-visible, .tab:focus-visible, .btn:focus-visible, .chip:focus-visible, .poster:focus-visible, .thumb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tabbar { display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.2)); background: var(--card-background-color, #fff); }
@@ -129,6 +129,12 @@ export var MHP_STYLES = `
   .chip:disabled { opacity: .55; cursor: default; }
   .chip .n { font-size: 11px; color: var(--secondary-text-color); }
   .chip .ic { width: 16px; height: 16px; }
+  .activities-box { display: contents; }
+  .hub-head { min-height: 40px; }
+  .hub-off { min-height: 40px; display: flex; align-items: center; }
+  .hub-head h2 { min-width: 0; overflow-wrap: anywhere; }
+  .hub-head .chip { flex: none; min-height: 40px; padding-inline: 14px; }
+  .activities .chip { min-height: 40px; padding-inline: 16px; max-width: 100%; overflow-wrap: anywhere; }
   .list { display: flex; flex-direction: column; gap: 6px; }
   .row { --c: var(--ok); display: grid; grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;
          padding: 8px 14px 8px 8px; border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.06)); }
@@ -432,5 +438,5 @@ export var MHP_STYLES = `
            background: var(--primary-text-color); color: var(--primary-background-color); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
   .toast[hidden] { display: none; }
   @media (max-width: 600px) { .wrap { padding: 14px 12px 32px; } .tabbar { padding: 0 12px; } .bar { left: 12px; right: 12px; } .pill { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .poster:hover .art { transform: none; } .scrim.entering, .drawer.entering, .round.spinning .ic, .btn.spin .ic { animation: none; } .browse .fold { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .poster:hover .art { transform: none; } .scrim.entering, .drawer.entering, .round.spinning .ic, .btn.spin .ic, .chip.spin .ic { animation: none; } .browse .fold { transition: none; } }
 `;

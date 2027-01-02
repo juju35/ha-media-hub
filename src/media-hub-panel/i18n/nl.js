@@ -232,4 +232,8 @@ export default {
   stop: "Stoppen",
   next_track: "Volgend nummer",
   speed_limit: "Snelheidslimiet",
+  row_activities: "Activiteiten",
+  row_activities_of: "Activiteiten · {name}",
+  activity_off: "Uitschakelen",
+  activity_offline: "De Harmony Hub is niet bereikbaar.",
 };
